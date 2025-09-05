@@ -11,6 +11,8 @@ public enum PrimaryButtonStyle {
     case primary  // Orange background
     case destructive  // Dark red/maroon background
     case secondary  // Light gray/white background
+    case darkGray  // Dark gray background
+    case plain  // No background, just text
 }
 
 public enum PrimaryButtonState {
@@ -99,21 +101,31 @@ public struct PrimaryButton: View {
             return Color(.secondaryGray)
         case (.secondary, .disabled):
             return Color(.secondaryGray).opacity(0.5)
+
+        case (.darkGray, .normal), (.darkGray, .hover):
+            return Color(.buttonDarkGray)
+        case (.darkGray, .pressed):
+            return Color(.buttonDarkGray).opacity(0.8)
+        case (.darkGray, .disabled):
+            return Color(.buttonDarkGray).opacity(0.5)
+
+        case (.plain, _):
+            return Color.clear
         }
     }
 
     private var textColor: Color {
         switch (style, state) {
-        case (.primary, _), (.destructive, _):
+        case (.primary, _), (.destructive, _), (.darkGray, _):
             return state == .disabled ? .white.opacity(0.7) : .white
-        case (.secondary, _):
+        case (.secondary, _), (.plain, _):
             return state == .disabled ? .gray : .black
         }
     }
 
     private var borderColor: Color {
         switch style {
-        case .primary, .destructive:
+        case .primary, .destructive, .darkGray, .plain:
             return .clear
         case .secondary:
             return state == .disabled ? .gray.opacity(0.3) : .gray.opacity(0.2)
@@ -122,7 +134,7 @@ public struct PrimaryButton: View {
 
     private var borderWidth: CGFloat {
         switch style {
-        case .primary, .destructive:
+        case .primary, .destructive, .darkGray, .plain:
             return 0
         case .secondary:
             return 1
@@ -134,6 +146,13 @@ public struct PrimaryButton: View {
 struct PrimaryButton_Previews: PreviewProvider {
     static var previews: some View {
         VStack(spacing: 16) {
+            // Plain text buttons
+            HStack(spacing: 12) {
+                PrimaryButton(title: "Mint", style: .plain)
+                PrimaryButton(title: "Mint", style: .plain, hasDropdown: true)
+                PrimaryButton(title: "Mint", style: .plain, hasDropdown: true)
+            }
+
             // Primary style variants
             HStack(spacing: 12) {
                 PrimaryButton(title: "Mint", style: .primary, state: .normal)
@@ -155,6 +174,12 @@ struct PrimaryButton_Previews: PreviewProvider {
                 PrimaryButton(title: "Mint", style: .destructive, state: .disabled)
             }
 
+            // Destructive with dropdown
+            HStack(spacing: 12) {
+                PrimaryButton(title: "Mint", style: .destructive, hasDropdown: true)
+                PrimaryButton(title: "Portfolio", style: .destructive, hasDropdown: true)
+            }
+
             // Secondary style variants
             HStack(spacing: 12) {
                 PrimaryButton(title: "Mint", style: .secondary)
@@ -167,6 +192,19 @@ struct PrimaryButton_Previews: PreviewProvider {
                 PrimaryButton(title: "Portfolio", style: .secondary, hasDropdown: true)
                 PrimaryButton(
                     title: "Portfolio", style: .secondary, state: .pressed, hasDropdown: true)
+            }
+
+            // Dark Gray style variants
+            HStack(spacing: 12) {
+                PrimaryButton(title: "Mint", style: .darkGray)
+                PrimaryButton(title: "Mint", style: .darkGray, state: .pressed)
+                PrimaryButton(title: "Mint", style: .darkGray, state: .disabled)
+            }
+
+            // Dark Gray with dropdown
+            HStack(spacing: 12) {
+                PrimaryButton(title: "Mint", style: .darkGray, hasDropdown: true)
+                PrimaryButton(title: "Mint", style: .darkGray, state: .pressed, hasDropdown: true)
             }
         }
         .padding()
