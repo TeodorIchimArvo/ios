@@ -1,5 +1,5 @@
 //
-//  Untitled.swift
+//  LocalizationOperator.swift
 //  Arvo
 //
 //  Created by Farid Shabonov on 05.09.2025.
