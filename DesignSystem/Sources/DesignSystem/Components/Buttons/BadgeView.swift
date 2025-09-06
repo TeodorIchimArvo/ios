@@ -27,11 +27,11 @@ public struct BadgeView: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 12, height: 12)
-                .foregroundColor(primaryColor)
+                .foregroundStyle(primaryColor)
 
             Text(title)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(primaryColor)
+                .foregroundStyle(primaryColor)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)

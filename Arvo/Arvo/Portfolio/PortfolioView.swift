@@ -11,13 +11,13 @@ import SwiftUI
 struct PortfolioView: View {
     @Binding var path: [PortfolioNavigation]
     @Binding var generalSelectedTab: AppTab
-    
+
     var body: some View {
         NavigationStack(path: $path) {
-           ButtonComponent()
-            .navigationTitle(•"portfolio_tab")
+            ButtonComponent()
+                .navigationTitle(•"portfolio_tab")
         }
-        
+
         NavigationStack(path: $path) {
             Button(action: {
                 generalSelectedTab = .properties
@@ -25,7 +25,7 @@ struct PortfolioView: View {
                 // path = []
             }) {
                 Text("Redirect user the Properties screen")
-                    .foregroundColor(.blue)
+                    .foregroundStyle(.blue)
             }
             .buttonStyle(.plain)
             .navigationTitle(•"portfolio_tab")

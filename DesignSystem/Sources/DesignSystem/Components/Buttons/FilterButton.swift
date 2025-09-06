@@ -44,11 +44,11 @@ public struct FilterButton: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 16, height: 16)
-                    .foregroundColor(iconColor)
+                    .foregroundStyle(iconColor)
 
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(textColor)
+                    .foregroundStyle(textColor)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -181,7 +181,7 @@ struct FilterButton_Previews: PreviewProvider {
             VStack(spacing: 12) {
                 Text("Not Active")
                     .font(.headline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
 
                 FilterButton(type: .highYield, state: .unselected)
                 FilterButton(type: .capitalAppreciation, state: .unselected)
@@ -193,7 +193,7 @@ struct FilterButton_Previews: PreviewProvider {
             VStack(spacing: 12) {
                 Text("Active")
                     .font(.headline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
 
                 FilterButton(type: .highYield, state: .selected)
                 FilterButton(type: .capitalAppreciation, state: .selected)

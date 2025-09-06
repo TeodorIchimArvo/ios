@@ -50,12 +50,12 @@ public struct PrimaryButton: View {
             HStack(spacing: 8) {
                 Text(title)
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(textColor)
+                    .foregroundStyle(textColor)
 
                 if hasDropdown {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(textColor)
+                        .foregroundStyle(textColor)
                 }
             }
             .padding(.horizontal, 16)
