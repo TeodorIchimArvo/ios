@@ -4,4 +4,25 @@
 "portfolio_tab" = "Portfolio";
 "rewards_tab" = "Rewards";
 
+// Filter Button Labels
+"filter_high_yield" = "High Yield";
+"filter_capital_appreciation" = "Capital Appreciation";
+"filter_balanced" = "Balanced";
+"filter_clear_all" = "Clear All";
+
+// Primary Button Labels
+"primary_button_continue" = "Continue";
+"primary_button_cancel" = "Cancel";
+"primary_button_save" = "Save";
+"primary_button_delete" = "Delete";
+"primary_button_confirm" = "Confirm";
+
+// Primary Button Preview Labels
+"primary_button_mint" = "Mint";
+"primary_button_portfolio" = "Portfolio";
+
+// Filter Button Preview Labels
+"filter_preview_not_active" = "Not Active";
+"filter_preview_active" = "Active";
+
 

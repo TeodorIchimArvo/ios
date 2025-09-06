@@ -10,12 +10,12 @@ import SwiftUI
 
 struct PropertiesView: View {
     @Binding var path: [PropertiesNavigation]
-    
+
     var body: some View {
         NavigationStack(path: $path) {
             Button(action: { path.append(.propertyDetails(propertyId: "17")) }) {
                 Text("Show property detail")
-                    .foregroundColor(.blue)
+                    .foregroundStyle(.blue)
             }
             .buttonStyle(.plain)
             .navigationTitle(•"properties_tab")
