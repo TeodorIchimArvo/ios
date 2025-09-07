@@ -74,7 +74,8 @@ public struct TextInputExample: View {
                             phoneNumber: $phoneNumber,
                             phonePlaceholder: "Enter your phone number",
                             countryPickerTitle: "Choose Country",
-                            doneButtonText: "Select"
+                            doneButtonText: "Select",
+                            defaultCountry: Country(name: "United Arab Emirates", code: "AE", flag: "🇦🇪", phoneCode: "+971")
                         )
                     }
                     .padding()

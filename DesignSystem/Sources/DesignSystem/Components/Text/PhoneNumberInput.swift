@@ -11,7 +11,7 @@ import SwiftUI
 public struct PhoneNumberInput: View {
     @Binding private var phoneNumber: String
     @State private var showCountryPicker: Bool = false
-    @State private var selectedCountry: Country = Country(name: "United Arab Emirates", code: "AE", flag: "🇦🇪", phoneCode: "+971")
+    @State private var selectedCountry: Country
     @FocusState private var isFocused: Bool
     
     private let phonePlaceholder: String
@@ -25,6 +25,7 @@ public struct PhoneNumberInput: View {
         phonePlaceholder: String,
         countryPickerTitle: String,
         doneButtonText: String,
+        defaultCountry: Country,
         chevronDownIcon: String = "chevron.down",
         onPhoneChange: ((String) -> Void)? = nil
     ) {
@@ -32,6 +33,7 @@ public struct PhoneNumberInput: View {
         self.phonePlaceholder = phonePlaceholder
         self.countryPickerTitle = countryPickerTitle
         self.doneButtonText = doneButtonText
+        self._selectedCountry = State(initialValue: defaultCountry)
         self.chevronDownIcon = chevronDownIcon
         self.onPhoneChange = onPhoneChange
     }
