@@ -14,45 +14,49 @@ struct TabsHolderView: View {
     @State private var propertiesNavigationStack: [PropertiesNavigation] = []
     @State private var walletNavigationStack: [WalletNavigation] = []
     @State private var portfolioNavigationStack: [PortfolioNavigation] = []
+    @State private var accountsNavigationStack: [AccountsNavigation] = []
     @State private var rewardsNavigationStack: [RewardsNavigation] = []
     
     var body: some View {
-        TabView(selection: tabSelection()) {
+        TabView(selection: $selectedTab) {
             PropertiesView(path: $propertiesNavigationStack)
                 .tabItem {
                     TabLabel(tab: .properties)
                 }
-                .tabTag(.properties)
+                .tag(AppTab.properties)
             WalletView(path: $walletNavigationStack)
                 .tabItem {
                     TabLabel(tab: .wallet)
                 }
-                .tabTag(.wallet)
+                .tag(AppTab.wallet)
             PortfolioView(path: $portfolioNavigationStack, generalSelectedTab: $selectedTab)
                 .tabItem {
                     TabLabel(tab: .portfolio)
                 }
-                .tabTag(.portfolio)
+                .tag(AppTab.portfolio)
+            AccountsView(path: $accountsNavigationStack)
+                .tabItem {
+                    TabLabel(tab: .accounts)
+                }
+                .tag(AppTab.accounts)
             RewardsView(path: $rewardsNavigationStack)
                 .tabItem {
                     TabLabel(tab: .rewards)
                 }
-                .tabTag(.rewards)
+                .tag(AppTab.rewards)
+        }
+        .tint(.primaryOrange)
+        .onAppear {
+            // Ensure tab bar uses our custom tint color
+            UITabBar.appearance().tintColor = UIColor(Color.primaryOrange)
+            UITabBar.appearance().unselectedItemTintColor = UIColor(Color.buttonDarkGray)
+        }
+        .onChange(of: selectedTab) { oldValue, newValue in
+            if newValue == .properties && oldValue == .properties {
+                // User tapped on the properties tab twice - pop to root view
+                propertiesNavigationStack = []
+            }
         }
     }
 }
 
-extension TabsHolderView {
-    private func tabSelection() -> Binding<AppTab> {
-        Binding { //this is the get block
-            self.selectedTab
-        } set: { tappedTab in
-            if tappedTab == self.selectedTab {
-                //User tapped on the tab twice == Pop to root view (remove if not needed)
-                propertiesNavigationStack = []
-            }
-            //Set the tab to the tabbed tab
-            self.selectedTab = tappedTab
-        }
-    }
-}

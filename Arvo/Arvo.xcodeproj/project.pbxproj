@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB892E6B05A3005C7185 /* DesignSystem */; };
 		3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB8B2E6B05A7005C7185 /* Networking */; };
+		4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */; };
+		4C8561012E76BCB800C4D37D /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8561002E76BCB800C4D37D /* GoogleMaps */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,7 +32,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4C8561012E76BCB800C4D37D /* GoogleMaps in Frameworks */,
 				3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */,
+				4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */,
 				3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -86,6 +90,8 @@
 			packageProductDependencies = (
 				3263EB892E6B05A3005C7185 /* DesignSystem */,
 				3263EB8B2E6B05A7005C7185 /* Networking */,
+				4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */,
+				4C8561002E76BCB800C4D37D /* GoogleMaps */,
 			);
 			productName = Arvo;
 			productReference = 3263EAFA2E6AFE46005C7185 /* Arvo.app */;
@@ -121,6 +127,10 @@
 			);
 			mainGroup = 3263EAF12E6AFE46005C7185;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */,
+				4C8560FF2E76BCB800C4D37D /* XCRemoteSwiftPackageReference "ios-maps-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3263EAFB2E6AFE46005C7185 /* Products */;
 			projectDirPath = "";
@@ -364,6 +374,25 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/quassum/SwiftUI-Tooltip";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.2;
+			};
+		};
+		4C8560FF2E76BCB800C4D37D /* XCRemoteSwiftPackageReference "ios-maps-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlemaps/ios-maps-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 10.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		3263EB892E6B05A3005C7185 /* DesignSystem */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -372,6 +401,16 @@
 		3263EB8B2E6B05A7005C7185 /* Networking */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Networking;
+		};
+		4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */;
+			productName = SwiftUITooltip;
+		};
+		4C8561002E76BCB800C4D37D /* GoogleMaps */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C8560FF2E76BCB800C4D37D /* XCRemoteSwiftPackageReference "ios-maps-sdk" */;
+			productName = GoogleMaps;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

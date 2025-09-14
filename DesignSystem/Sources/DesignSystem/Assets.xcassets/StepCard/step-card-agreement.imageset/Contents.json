@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "step-card-agreement.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

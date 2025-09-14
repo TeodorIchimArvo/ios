@@ -15,6 +15,15 @@ public struct TabLabel: View {
     }
 
     public var body: some View {
-        Label(tab.rawValue, image: tab.iconName)
+        VStack(spacing: 4) {
+            Image(tab.iconName, bundle: Bundle.module)
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 24, height: 24)
+
+            Text(tab.rawValue)
+                .font(.system(size: 10, weight: .medium))
+        }
     }
 }

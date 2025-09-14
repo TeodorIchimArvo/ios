@@ -12,11 +12,18 @@ let package = Package(
             name: "DesignSystem",
             targets: ["DesignSystem"]),
     ],
+    dependencies: [
+        // Dependencies declare other packages that this package depends on.
+        .package(url: "https://github.com/quassum/SwiftUI-Tooltip.git", from: "1.4.0"),
+    ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
         .target(
-            name: "DesignSystem"),
+            name: "DesignSystem",
+            dependencies: [
+                .product(name: "SwiftUITooltip", package: "SwiftUI-Tooltip"),
+            ]),
 
     ]
 )

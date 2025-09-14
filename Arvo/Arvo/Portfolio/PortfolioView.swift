@@ -14,20 +14,19 @@ struct PortfolioView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ButtonComponent()
-                .navigationTitle(•"portfolio_tab")
-        }
-
-        NavigationStack(path: $path) {
-            Button(action: {
-                generalSelectedTab = .properties
-                // here we can keep all children in the same state, or simply clean up using:
-                // path = []
-            }) {
-                Text("Redirect user the Properties screen")
-                    .foregroundStyle(.blue)
+            VStack(spacing: 20) {
+                ButtonComponent()
+                
+                Button(action: {
+                    generalSelectedTab = .properties
+                    // here we can keep all children in the same state, or simply clean up using:
+                    // path = []
+                }) {
+                    Text("Redirect user the Properties screen")
+                        .foregroundStyle(.blue)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
             .navigationTitle(•"portfolio_tab")
             .navigationDestination(for: PropertiesNavigation.self) { destination in
                 switch destination {

@@ -19,6 +19,10 @@ enum PortfolioNavigation: Hashable {
     // here have to be described children of portfolio tab view
 }
 
+enum AccountsNavigation: Hashable {
+    // here have to be described children of accounts tab view
+}
+
 enum RewardsNavigation: Hashable {
     // here have to be described children of rewards tab view
 }

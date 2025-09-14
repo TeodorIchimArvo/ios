@@ -22,12 +22,21 @@ public enum PrimaryButtonState {
     case hover
 }
 
+public enum PrimaryButtonBorderMode {
+    case rounded  // Fully rounded corners
+    case square   // Little radius corners
+}
+
 public struct PrimaryButton: View {
     let title: String
     let style: PrimaryButtonStyle
     let state: PrimaryButtonState
     let hasDropdown: Bool
+    let iconName: String?
+    let fontSize: CGFloat
+    let borderMode: PrimaryButtonBorderMode
     let action: () -> Void
+    let disabledAction: (() -> Void)?
 
     @State private var isPressed = false
 
@@ -36,20 +45,42 @@ public struct PrimaryButton: View {
         style: PrimaryButtonStyle = .primary,
         state: PrimaryButtonState = .normal,
         hasDropdown: Bool = false,
-        action: @escaping () -> Void = {}
+        iconName: String? = nil,
+        fontSize: CGFloat = 16,
+        borderMode: PrimaryButtonBorderMode = .square,
+        action: @escaping () -> Void = {},
+        disabledAction: (() -> Void)? = nil
     ) {
         self.title = title
         self.style = style
         self.state = state
         self.hasDropdown = hasDropdown
+        self.iconName = iconName
+        self.fontSize = fontSize
+        self.borderMode = borderMode
         self.action = action
+        self.disabledAction = disabledAction
     }
 
     public var body: some View {
-        Button(action: action) {
+        Button(action: {
+            if state == .disabled {
+                disabledAction?()
+            } else {
+                action()
+            }
+        }) {
             HStack(spacing: 8) {
+                if let iconName = iconName {
+                    Image(iconName, bundle: Bundle.module)
+                        .resizable()
+                        .renderingMode(.template)
+                        .frame(width: 16, height: 16)
+                        .foregroundStyle(iconColor)
+                }
+                
                 Text(title)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: fontSize, weight: .medium))
                     .foregroundStyle(textColor)
 
                 if hasDropdown {
@@ -61,21 +92,18 @@ public struct PrimaryButton: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background(backgroundColor)
-            .cornerRadius(8)
+            .cornerRadius(cornerRadius)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: cornerRadius)
                     .stroke(borderColor, lineWidth: borderWidth)
             )
         }
-        .disabled(state == .disabled)
         .scaleEffect(isPressed ? 0.98 : 1.0)
         .animation(.easeInOut(duration: 0.1), value: isPressed)
         .onLongPressGesture(
             minimumDuration: 0, maximumDistance: .infinity,
             pressing: { pressing in
-                if state != .disabled {
-                    isPressed = pressing
-                }
+                isPressed = pressing
             }, perform: {})
     }
 
@@ -140,6 +168,24 @@ public struct PrimaryButton: View {
             return 1
         }
     }
+    
+    private var iconColor: Color {
+        switch (style, state) {
+        case (.primary, _), (.destructive, _), (.darkGray, _):
+            return state == .disabled ? .white.opacity(0.7) : .white
+        case (.secondary, _), (.plain, _):
+            return state == .disabled ? .gray : .black
+        }
+    }
+    
+    private var cornerRadius: CGFloat {
+        switch borderMode {
+        case .rounded:
+            return 20  // Fully rounded corners
+        case .square:
+            return 8   // Little radius corners
+        }
+    }
 }
 
 // MARK: - Preview
@@ -185,6 +231,20 @@ struct PrimaryButton_Previews: PreviewProvider {
                 PrimaryButton(title: "Mint", style: .secondary)
                 PrimaryButton(title: "Mint", style: .secondary, state: .pressed)
                 PrimaryButton(title: "Mint", style: .secondary, state: .disabled)
+            }
+            
+            // Secondary with icons (square)
+            HStack(spacing: 12) {
+                PrimaryButton(title: "Capital Appreciation", style: .secondary, iconName: "plant_fill", fontSize: 14, borderMode: .square)
+                PrimaryButton(title: "Balanced", style: .secondary, iconName: "mingcute_balance", fontSize: 14, borderMode: .square)
+                PrimaryButton(title: "High Yield", style: .secondary, iconName: "two_coins", fontSize: 14, borderMode: .square)
+            }
+            
+            // Secondary with icons (rounded)
+            HStack(spacing: 12) {
+                PrimaryButton(title: "Capital Appreciation", style: .secondary, iconName: "plant_fill", fontSize: 14, borderMode: .rounded)
+                PrimaryButton(title: "Balanced", style: .secondary, iconName: "mingcute_balance", fontSize: 14, borderMode: .rounded)
+                PrimaryButton(title: "High Yield", style: .secondary, iconName: "two_coins", fontSize: 14, borderMode: .rounded)
             }
 
             // Secondary with dropdown

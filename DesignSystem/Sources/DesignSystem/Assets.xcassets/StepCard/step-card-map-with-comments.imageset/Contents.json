@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "step-card-map-with-comments.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "step-card-calendar-with-bubbles.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
