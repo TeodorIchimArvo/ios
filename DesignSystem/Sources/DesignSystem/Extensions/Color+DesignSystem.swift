@@ -22,7 +22,10 @@ public extension Color {
     
     /// Filter light gray color from the design system
     static let filterLightGray = Color(.filterLightGray)
-    
+
+    /// Filter border gray color from the design system
+    static let filterBorderGray = Color(.filterBorderGray)
+
     /// Filter green color from the design system
     static let filterGreen = Color(.filterGreen)
     
@@ -40,4 +43,7 @@ public extension Color {
     
     /// Sand5 color from the design system
     static let sand5 = Color(.sand5)
+    
+    /// Secondary green2 color from the design system
+    static let secondaryGreen2 = Color(.secondaryGreen2)
 }

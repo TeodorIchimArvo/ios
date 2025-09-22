@@ -29,6 +29,7 @@ struct ArvoApp: App {
     var body: some Scene {
         WindowGroup {
             TabsHolderView()
+                .onboardingOverlay()
         }
     }
 }

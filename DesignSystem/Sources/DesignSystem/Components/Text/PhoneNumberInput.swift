@@ -61,7 +61,7 @@ public struct PhoneNumberInput: View {
             .background(Color.white)
             
             Rectangle()
-                .fill(Color(.filterBorderGray))
+                .fill(Color.filterBorderGray)
                 .frame(width: 1)
                 .padding(.vertical, 8)
             
@@ -92,7 +92,7 @@ public struct PhoneNumberInput: View {
         if isFocused {
             return Color(.primaryOrange)
         } else {
-            return Color(.filterBorderGray)
+            return Color.filterBorderGray
         }
     }
     

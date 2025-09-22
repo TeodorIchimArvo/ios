@@ -113,6 +113,7 @@ public struct LoginForm: View {
                 .zIndex(isPasswordFocused ? 100 : 0)
             }
             
+            // Error message (if any)
             if let errorMessage = errorMessage, !errorMessage.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -124,14 +125,18 @@ public struct LoginForm: View {
                         .foregroundStyle(Color(.primaryOrange))
                     
                     Spacer()
-                    
-                    if let onForgotPassword = onForgotPassword {
-                        Button(forgotPasswordText) {
-                            onForgotPassword()
-                        }
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Color(.darkGray))
+                }
+            }
+            
+            // Forgot password link (always show if provided)
+            if let onForgotPassword = onForgotPassword {
+                HStack {
+                    Spacer()
+                    Button(forgotPasswordText) {
+                        onForgotPassword()
                     }
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color(.darkGray))
                 }
             }
         }
@@ -143,7 +148,7 @@ public struct LoginForm: View {
         } else if isEmailFocused {
             return Color(.primaryOrange)
         } else {
-            return Color(.filterBorderGray)
+            return Color.filterBorderGray
         }
     }
     
@@ -163,7 +168,7 @@ public struct LoginForm: View {
         } else if isPasswordFocused {
             return Color(.primaryOrange)
         } else {
-            return Color(.filterBorderGray)
+            return Color.filterBorderGray
         }
     }
     

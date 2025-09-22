@@ -1,0 +1,150 @@
+//
+//  Image+DesignSystem.swift
+//  DesignSystem
+//
+//  Created by Konrad on 15.01.2025.
+//
+
+import SwiftUI
+
+public extension Image {
+    /// Chart icon from the design system
+    static let chartIcon = Image("chart-icon", bundle: Bundle.module)
+    
+    /// Plant fill icon from the design system
+    static let plantFill = Image("plant_fill", bundle: Bundle.module)
+    
+    /// Two coins icon from the design system
+    static let twoCoins = Image("two_coins", bundle: Bundle.module)
+    
+    /// Bell icon from the design system
+    static let bell = Image("bell", bundle: Bundle.module)
+    
+    /// Sparkles icon from the design system
+    static let sparkles = Image("sparkles", bundle: Bundle.module)
+    
+    /// Close icon from the design system
+    static let close = Image("close", bundle: Bundle.module)
+    
+    /// More vertical icon from the design system
+    static let moreVertical = Image("more-vertical", bundle: Bundle.module)
+    
+    /// Share icon from the design system
+    static let shareIcon = Image("share_icon", bundle: Bundle.module)
+    
+    /// Shopping cart icon from the design system
+    static let shoppingCart = Image("shopping_cart", bundle: Bundle.module)
+    
+    /// Star icon from the design system
+    static let star = Image("star", bundle: Bundle.module)
+    
+    /// Timeline checkmark icon from the design system
+    static let timelineCheckmark = Image("timeLine_checkmark", bundle: Bundle.module)
+    
+    /// X icon from the design system
+    static let x = Image("x", bundle: Bundle.module)
+    
+    /// Mingcute balance icon from the design system
+    static let mingcuteBalance = Image("mingcute_balance", bundle: Bundle.module)
+    
+    // MARK: - Tab Icons
+    /// Award tab icon from the design system
+    static let awardTab = Image("award", bundle: Bundle.module)
+    
+    /// Chart tab icon from the design system
+    static let chartTab = Image("chart", bundle: Bundle.module)
+    
+    /// Home tab icon from the design system
+    static let homeTab = Image("home", bundle: Bundle.module)
+    
+    /// User tab icon from the design system
+    static let userTab = Image("user", bundle: Bundle.module)
+    
+    /// Wallet tab icon from the design system
+    static let walletTab = Image("wallet", bundle: Bundle.module)
+    
+    // MARK: - Property Icons
+    /// Property preview 1 from the design system
+    static let propertyPreview1 = Image("property-preview-1", bundle: Bundle.module)
+    
+    /// Property preview 2 from the design system
+    static let propertyPreview2 = Image("property-preview-2", bundle: Bundle.module)
+    
+    /// Property preview 3 from the design system
+    static let propertyPreview3 = Image("property-preview-3", bundle: Bundle.module)
+    
+    // MARK: - Step Card Icons
+    /// Step card agreement icon from the design system
+    static let stepCardAgreement = Image("step-card-agreement", bundle: Bundle.module)
+    
+    /// Step card calendar with bubbles icon from the design system
+    static let stepCardCalendarWithBubbles = Image("step-card-calendar-with-bubbles", bundle: Bundle.module)
+    
+    /// Step card calendar icon from the design system
+    static let stepCardCalendar = Image("step-card-calendar", bundle: Bundle.module)
+    
+    /// Step card growth icon from the design system
+    static let stepCardGrowth = Image("step-card-growth", bundle: Bundle.module)
+    
+    /// Step card map with comments icon from the design system
+    static let stepCardMapWithComments = Image("step-card-map-with-comments", bundle: Bundle.module)
+    
+    /// Step card map icon from the design system
+    static let stepCardMap = Image("step-card-map", bundle: Bundle.module)
+    
+    /// Step card steps icon from the design system
+    static let stepCardSteps = Image("step-card-steps", bundle: Bundle.module)
+    
+    // MARK: - Tab Icons (Alternative naming)
+    /// Tab account icon from the design system
+    static let tabAccount = Image("tab-account", bundle: Bundle.module)
+    
+    /// Tab portfolio icon from the design system
+    static let tabPortfolio = Image("tab-portfolio", bundle: Bundle.module)
+    
+    /// Tab properties icon from the design system
+    static let tabProperties = Image("tab-properties", bundle: Bundle.module)
+    
+    /// Tab rewards icon from the design system
+    static let tabRewards = Image("tab-rewards", bundle: Bundle.module)
+    
+    /// Tab wallet icon from the design system
+    static let tabWallet = Image("tab-wallet", bundle: Bundle.module)
+    
+    // MARK: - Logo Icons
+    /// Arvo logo from the design system
+    static let arvoLogo = Image("logo", bundle: Bundle.module)
+    
+    // MARK: - Social Icons
+    /// Apple icon from the design system
+    static let apple = Image("apple", bundle: Bundle.module)
+    
+    /// Google icon from the design system
+    static let google = Image("google", bundle: Bundle.module)
+
+    // MARK: - Background Images
+    /// Onboarding background from the design system
+    static let onboardingBackground = Image("onboarding_background", bundle: Bundle.module)
+    
+    // MARK: - Loader Icons
+    /// Loader 1 from the design system
+    static let loader1 = Image("loader-1", bundle: Bundle.module)
+    
+    /// Loader 3 from the design system
+    static let loader3 = Image("loader-3", bundle: Bundle.module)
+    
+    /// Loader 5 from the design system
+    static let loader5 = Image("loader-5", bundle: Bundle.module)
+    
+    /// Loader 9 from the design system
+    static let loader9 = Image("loader-9", bundle: Bundle.module)
+}
+
+// MARK: - Convenience Initializer
+public extension Image {
+    /// Initialize an image from the design system bundle
+    /// - Parameter name: The name of the image asset
+    init(designSystem name: String) {
+        self.init(name, bundle: Bundle.module)
+    }
+}

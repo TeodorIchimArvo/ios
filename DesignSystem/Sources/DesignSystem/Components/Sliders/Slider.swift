@@ -151,7 +151,7 @@ public struct Slider: View {
         case .secondary:
             return Color(.filterTeal)
         case .neutral:
-            return Color(.filterBorderGray)
+            return Color.filterBorderGray
         }
     }
 }

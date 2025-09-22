@@ -27,11 +27,21 @@ public struct VerificationCodeInput: View {
     }
     
     public var body: some View {
-        HStack(spacing: 8) {
-            ForEach(0..<numberOfFields, id: \.self) { index in
-                codeDigitView(for: index)
+        GeometryReader { geometry in
+            let availableWidth = geometry.size.width
+            let spacing: CGFloat = 8
+            let totalSpacing = spacing * CGFloat(numberOfFields - 1)
+            let fieldWidth = (availableWidth - totalSpacing) / CGFloat(numberOfFields)
+            let fieldSize = min(fieldWidth, 60) // Max 60pt to prevent fields from being too large
+            
+            HStack(spacing: spacing) {
+                ForEach(0..<numberOfFields, id: \.self) { index in
+                    codeDigitView(for: index, size: fieldSize)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
+        .frame(height: 60) // Fixed height to maintain square aspect ratio
         .background(
             TextField("", text: $code)
                 .keyboardType(.numberPad)
@@ -53,7 +63,7 @@ public struct VerificationCodeInput: View {
         }
     }
     
-    private func codeDigitView(for index: Int) -> some View {
+    private func codeDigitView(for index: Int, size: CGFloat) -> some View {
         let digit = index < code.count ? String(code[code.index(code.startIndex, offsetBy: index)]) : ""
         let isCurrentDigit = index == cursorPosition && isFocused
         
@@ -64,16 +74,16 @@ public struct VerificationCodeInput: View {
                     RoundedRectangle(cornerRadius: 8)
                         .stroke(digitBorderColor(for: index), lineWidth: digitBorderWidth(for: index))
                 )
-                .frame(width: 48, height: 48)
+                .frame(width: size, height: size)
             
             Text(digit)
-                .font(.system(size: 24, weight: .medium))
+                .font(.system(size: size * 0.5, weight: .medium)) // Font size scales with field size
                 .foregroundStyle(.black)
             
             if isCurrentDigit {
                 Rectangle()
                     .fill(Color(.primaryOrange))
-                    .frame(width: 2, height: 24)
+                    .frame(width: 2, height: size * 0.5) // Cursor height scales with field size
                     .opacity(1)
                     .animation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: isCurrentDigit)
             }
@@ -85,7 +95,7 @@ public struct VerificationCodeInput: View {
     }
     
     private func digitBorderColor(for index: Int) -> Color {
-        return Color(.filterBorderGray)
+        return Color.filterBorderGray
     }
     
     private func digitBorderWidth(for index: Int) -> CGFloat {

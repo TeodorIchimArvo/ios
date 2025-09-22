@@ -142,13 +142,13 @@ public struct TextInput: View {
     private var borderColor: Color {
         switch currentState {
         case .normal:
-            return Color(.filterBorderGray)
+            return Color.filterBorderGray
         case .focused:
             return Color(.primaryOrange)
         case .error:
             return Color(.primaryOrange)
         case .disabled:
-            return Color(.filterBorderGray).opacity(0.5)
+            return Color.filterBorderGray.opacity(0.5)
         }
     }
     

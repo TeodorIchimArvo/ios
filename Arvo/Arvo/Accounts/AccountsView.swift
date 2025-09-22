@@ -33,6 +33,13 @@ struct AccountsView: View {
                     .background(Color.filterLightGray)
                     .cornerRadius(8)
                 }
+
+               PrimaryButton(title: "Run SignUp", action: {
+                 OnboardingManager.shared.startOnboarding(flow: .signUp)
+               })
+               PrimaryButton(title: "Run LogIn", action: {
+                 OnboardingManager.shared.startOnboarding(flow: .logIn)
+               })
             }
             .navigationTitle(•"accounts_tab")
             .refreshable {

@@ -27,6 +27,11 @@ public enum PrimaryButtonBorderMode {
     case square   // Little radius corners
 }
 
+public enum PrimaryButtonWidthMode {
+    case fitContent  // Size to content
+    case fullWidth   // Fill available width
+}
+
 public struct PrimaryButton: View {
     let title: String
     let style: PrimaryButtonStyle
@@ -35,6 +40,7 @@ public struct PrimaryButton: View {
     let iconName: String?
     let fontSize: CGFloat
     let borderMode: PrimaryButtonBorderMode
+    let widthMode: PrimaryButtonWidthMode
     let action: () -> Void
     let disabledAction: (() -> Void)?
 
@@ -48,6 +54,7 @@ public struct PrimaryButton: View {
         iconName: String? = nil,
         fontSize: CGFloat = 16,
         borderMode: PrimaryButtonBorderMode = .square,
+        widthMode: PrimaryButtonWidthMode = .fitContent,
         action: @escaping () -> Void = {},
         disabledAction: (() -> Void)? = nil
     ) {
@@ -58,6 +65,7 @@ public struct PrimaryButton: View {
         self.iconName = iconName
         self.fontSize = fontSize
         self.borderMode = borderMode
+        self.widthMode = widthMode
         self.action = action
         self.disabledAction = disabledAction
     }
@@ -71,6 +79,10 @@ public struct PrimaryButton: View {
             }
         }) {
             HStack(spacing: 8) {
+                if widthMode == .fullWidth {
+                    Spacer()
+                }
+                
                 if let iconName = iconName {
                     Image(iconName, bundle: Bundle.module)
                         .resizable()
@@ -88,6 +100,10 @@ public struct PrimaryButton: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(textColor)
                 }
+                
+                if widthMode == .fullWidth {
+                    Spacer()
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -98,6 +114,7 @@ public struct PrimaryButton: View {
                     .stroke(borderColor, lineWidth: borderWidth)
             )
         }
+        .frame(maxWidth: widthMode == .fullWidth ? .infinity : nil)
         .scaleEffect(isPressed ? 0.98 : 1.0)
         .animation(.easeInOut(duration: 0.1), value: isPressed)
         .onLongPressGesture(

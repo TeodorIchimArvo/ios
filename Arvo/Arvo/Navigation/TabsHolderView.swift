@@ -16,6 +16,7 @@ struct TabsHolderView: View {
     @State private var portfolioNavigationStack: [PortfolioNavigation] = []
     @State private var accountsNavigationStack: [AccountsNavigation] = []
     @State private var rewardsNavigationStack: [RewardsNavigation] = []
+    @StateObject private var onboardingManager = OnboardingManager.shared
     
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -55,6 +56,16 @@ struct TabsHolderView: View {
             if newValue == .properties && oldValue == .properties {
                 // User tapped on the properties tab twice - pop to root view
                 propertiesNavigationStack = []
+            }
+        }
+        .fullScreenCover(isPresented: $onboardingManager.isOnboardingPresented) {
+            OnboardingView(
+                configuration: onboardingManager.getConfiguration(
+                    for: onboardingManager.currentFlow
+                )
+            )
+            .onDisappear {
+                onboardingManager.dismissOnboarding()
             }
         }
     }
