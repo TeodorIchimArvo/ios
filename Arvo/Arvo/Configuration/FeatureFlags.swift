@@ -11,13 +11,14 @@ import Foundation
 enum MapProvider: String, CaseIterable {
     case googleMaps = "google_maps"
     case appleMaps = "apple_maps"
+    case mapTiles = "map_tiles"
 }
 
 // MARK: - Feature Flags Manager
 class FeatureFlags: ObservableObject {
     static let shared = FeatureFlags()
     
-    @Published var selectedMapProvider: MapProvider = .googleMaps
+    @Published var selectedMapProvider: MapProvider = .mapTiles
     
     private init() {
         loadMapProvider()

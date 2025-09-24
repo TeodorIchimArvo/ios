@@ -45,6 +45,11 @@ struct ABTestDebugView: View {
                             featureFlags.setMapProvider(.appleMaps)
                         }
                         .buttonStyle(DebugButtonStyle())
+                        
+                        Button("Open Map Tiles") {
+                            featureFlags.setMapProvider(.mapTiles)
+                        }
+                        .buttonStyle(DebugButtonStyle())
                     }
                 }
                 

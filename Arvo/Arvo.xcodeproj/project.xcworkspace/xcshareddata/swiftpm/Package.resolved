@@ -19,6 +19,15 @@
       }
     },
     {
+      "identity" : "maptiler-sdk-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/maptiler/maptiler-sdk-swift.git",
+      "state" : {
+        "revision" : "0dd165b3b24d2f56402cdd074c8747cc049782f8",
+        "version" : "1.0.2"
+      }
+    },
+    {
       "identity" : "swiftui-tooltip",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/quassum/SwiftUI-Tooltip",

@@ -9,13 +9,6 @@ import DesignSystem
 import SwiftUI
 import GoogleMaps
 
-// MARK: - Color Extension for UIKit
-extension Color {
-    var uiColor: UIColor {
-        return UIColor(self)
-    }
-}
-
 struct PropertiesView: View {
     @Binding var path: [PropertiesNavigation]
     @StateObject private var featureFlags = FeatureFlags.shared
@@ -72,14 +65,13 @@ struct PropertiesView: View {
                 PropertiesMapView()
             case .appleMaps:
                 AppleMapsView()
+            case .mapTiles:
+                MapTilerView(path: $path, viewModel: MockMapTilerViewModel.shared)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(.all, edges: .top)
     }
-    
-    
-    
     
     // MARK: - Filter Tabs View
     private var filterTabsView: some View {
@@ -143,10 +135,10 @@ struct PropertiesView: View {
                     state: viewModel.selectedStrategy == strategy ? .pressed : .normal,
                     iconName: strategy.iconName,
                     fontSize: 10,
-                    borderMode: .rounded
-                ) {
-                    viewModel.selectedStrategy = strategy
-                }
+                    borderMode: .rounded, disabledAction:  {
+                        viewModel.selectedStrategy = strategy
+                    }
+                )
             }
         }
         .padding(.bottom, 20)
@@ -176,9 +168,6 @@ struct PropertiesView: View {
     
     
 }
-
-
-
 
 // MARK: - Property Model (Legacy - keeping for compatibility)
 struct Property {

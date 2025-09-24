@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB892E6B05A3005C7185 /* DesignSystem */; };
 		3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB8B2E6B05A7005C7185 /* Networking */; };
+		32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 32FE3EC12E7A99E000305589 /* MapTilerSDK */; };
 		4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */; };
 		4C8561012E76BCB800C4D37D /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8561002E76BCB800C4D37D /* GoogleMaps */; };
 /* End PBXBuildFile section */
@@ -36,6 +37,7 @@
 				3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */,
 				4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */,
 				3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */,
+				32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -92,6 +94,7 @@
 				3263EB8B2E6B05A7005C7185 /* Networking */,
 				4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */,
 				4C8561002E76BCB800C4D37D /* GoogleMaps */,
+				32FE3EC12E7A99E000305589 /* MapTilerSDK */,
 			);
 			productName = Arvo;
 			productReference = 3263EAFA2E6AFE46005C7185 /* Arvo.app */;
@@ -130,6 +133,7 @@
 			packageReferences = (
 				4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */,
 				4C8560FF2E76BCB800C4D37D /* XCRemoteSwiftPackageReference "ios-maps-sdk" */,
+				32FE3EC02E7A99E000305589 /* XCRemoteSwiftPackageReference "maptiler-sdk-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3263EAFB2E6AFE46005C7185 /* Products */;
@@ -375,6 +379,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		32FE3EC02E7A99E000305589 /* XCRemoteSwiftPackageReference "maptiler-sdk-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maptiler/maptiler-sdk-swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.2;
+			};
+		};
 		4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/quassum/SwiftUI-Tooltip";
@@ -401,6 +413,11 @@
 		3263EB8B2E6B05A7005C7185 /* Networking */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Networking;
+		};
+		32FE3EC12E7A99E000305589 /* MapTilerSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 32FE3EC02E7A99E000305589 /* XCRemoteSwiftPackageReference "maptiler-sdk-swift" */;
+			productName = MapTilerSDK;
 		};
 		4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -7,15 +7,30 @@
 
 import SwiftUI
 import GoogleMaps
+import MapTilerSDK
 
 @main
 struct ArvoApp: App {
     
     init() {
+        thirdPartyLibsInitialization()
+    }
+    
+    var body: some Scene {
+        WindowGroup {
+            TabsHolderView()
+                .onboardingOverlay()
+        }
+    }
+    
+    private func thirdPartyLibsInitialization() {
+        //MARK: Open map tiles
+        MapTilerConfig.configure()
+        
         // Initialize Google Maps SDK with your API key
         // Try to get API key from environment variables first, then fallback to config
-        let apiKey = GoogleMapsConfig.apiKeyFromEnvironment ?? 
-                    GoogleMapsConfig.apiKeyFromPlist ?? 
+        let apiKey = GoogleMapsConfig.apiKeyFromEnvironment ??
+                    GoogleMapsConfig.apiKeyFromPlist ??
                     GoogleMapsConfig.apiKey
         
         // Only initialize if we have a valid API key (not the placeholder)
@@ -23,13 +38,6 @@ struct ArvoApp: App {
             GMSServices.provideAPIKey(apiKey)
         } else {
             print("⚠️ Google Maps API key not configured. Please add your API key to GoogleMapsConfig.swift")
-        }
-    }
-    
-    var body: some Scene {
-        WindowGroup {
-            TabsHolderView()
-                .onboardingOverlay()
         }
     }
 }
