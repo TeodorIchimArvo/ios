@@ -244,7 +244,7 @@ public struct PropertyCard: View {
                     
                     // Price and Funding Section
                     HStack(alignment: .center) {
-                        Text(model.price)
+                        Text(String(model.price))
                             .font(.system(size: 20, weight: .bold))
                             .foregroundStyle(Color.darkGray)
 

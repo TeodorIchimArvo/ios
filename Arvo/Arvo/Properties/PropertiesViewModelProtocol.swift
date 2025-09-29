@@ -23,8 +23,8 @@ protocol PropertiesViewModelProtocol: ObservableObject {
     // MARK: - Methods
     func loadProperties()
     func refreshProperties()
-    func togglePropertyLike(propertyId: String)
-    func selectProperty(propertyId: String)
+    func togglePropertyLike(propertyId: UUID)
+    func selectProperty(propertyId: UUID)
 }
 
 // MARK: - Property Status Enum

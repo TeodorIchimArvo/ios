@@ -14,6 +14,7 @@ public enum CircledButtonType {
     case cart
     case close
     case more
+    case back
 }
 
 public enum CircledButtonState {
@@ -27,9 +28,9 @@ public struct CircledButton: View {
     let state: CircledButtonState
     let badgeCount: Int?
     let action: () -> Void
-    
+
     @State private var isPressed = false
-    
+
     public init(
         type: CircledButtonType,
         state: CircledButtonState = .normal,
@@ -41,7 +42,7 @@ public struct CircledButton: View {
         self.badgeCount = badgeCount
         self.action = action
     }
-    
+
     public var body: some View {
         Button(action: action) {
             ZStack {
@@ -54,21 +55,21 @@ public struct CircledButton: View {
                             .stroke(borderColor, lineWidth: borderWidth)
                     )
                     .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
-                
+
                 // Icon
                 Image(iconResource)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 16, height: 16)
                     .foregroundStyle(iconColor)
-                
+
                 // Badge
                 if let badgeCount = badgeCount, badgeCount > 0 {
                     ZStack {
                         Circle()
                             .fill(Color(.primaryOrange))
                             .frame(width: 18, height: 18)
-                        
+
                         Text("\(badgeCount)")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(.white)
@@ -88,7 +89,7 @@ public struct CircledButton: View {
                 }
             }, perform: {})
     }
-    
+
     private var iconResource: ImageResource {
         switch type {
         case .share: return .shareIcon
@@ -97,9 +98,10 @@ public struct CircledButton: View {
         case .cart: return .shoppingCart
         case .close: return .x
         case .more: return .moreVertical
+        case .back: return .arrowLeft
         }
     }
-    
+
     private var backgroundColor: Color {
         switch state {
         case .normal, .pressed:
@@ -108,22 +110,22 @@ public struct CircledButton: View {
             return .white.opacity(0.5)
         }
     }
-    
+
     private var iconColor: Color {
         switch state {
         case .normal:
-            return Color(.buttonDarkGray)
+            return .buttonDarkGray
         case .pressed:
-            return Color(.buttonDarkGray).opacity(0.7)
+            return .buttonDarkGray.opacity(0.7)
         case .disabled:
-            return Color(.buttonDarkGray).opacity(0.3)
+            return .buttonDarkGray.opacity(0.3)
         }
     }
-    
+
     private var borderColor: Color {
         return .clear
     }
-    
+
     private var borderWidth: CGFloat {
         return 0
     }
@@ -134,25 +136,25 @@ public struct CircledButton: View {
         Text("Circled Buttons")
             .font(.title2)
             .fontWeight(.bold)
-        
+
         HStack(spacing: 16) {
-            CircledButton(type: .share) { }
-            
-            CircledButton(type: .star) { }
-            
-            CircledButton(type: .bell, badgeCount: 9) { }
-            
-            CircledButton(type: .cart, badgeCount: 9) { }
-            
-            CircledButton(type: .close) { }
+            CircledButton(type: .share) {}
+
+            CircledButton(type: .star) {}
+
+            CircledButton(type: .bell, badgeCount: 9) {}
+
+            CircledButton(type: .cart, badgeCount: 9) {}
+
+            CircledButton(type: .close) {}
         }
-        
+
         HStack(spacing: 16) {
-            CircledButton(type: .more) { }
-            
-            CircledButton(type: .bell, state: .pressed) { }
-            
-            CircledButton(type: .cart, state: .disabled) { }
+            CircledButton(type: .more) {}
+
+            CircledButton(type: .bell, state: .pressed) {}
+
+            CircledButton(type: .cart, state: .disabled) {}
         }
     }
     .padding()

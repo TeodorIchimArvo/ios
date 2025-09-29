@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import CoreLocation
 
 // MARK: - Investment Strategy Enum
 public enum InvestmentStrategy: String, CaseIterable {
@@ -31,12 +32,14 @@ public enum InvestmentStrategy: String, CaseIterable {
 }
 
 // MARK: - Property Card Model
-public struct PropertyCardModel {
-    public let id: String
+public struct PropertyCardModel: Identifiable {
+    public let id: UUID
+    public let coordinate: CLLocationCoordinate2D
     public let title: String
     public let specifications: String
     public let location: String
-    public let price: String
+    public let price: Double
+    public let type: PropertyType
     public let netRentalYield: String
     public let capitalAppreciation: String
     public let fiveYearReturn: String
@@ -48,11 +51,13 @@ public struct PropertyCardModel {
     public let distanceFromBurjKhalifa: String
     
     public init(
-        id: String,
+        id: UUID,
+        coordinate: CLLocationCoordinate2D,
         title: String,
         specifications: String,
         location: String,
-        price: String,
+        price: Double,
+        type: PropertyType,
         netRentalYield: String,
         capitalAppreciation: String,
         fiveYearReturn: String,
@@ -60,14 +65,17 @@ public struct PropertyCardModel {
         fundingStatusText: String,
         likesCount: Int,
         imageNames: [String],
+        features: [String],
         investmentStrategy: InvestmentStrategy,
         distanceFromBurjKhalifa: String
     ) {
         self.id = id
+        self.coordinate = coordinate
         self.title = title
         self.specifications = specifications
         self.location = location
         self.price = price
+        self.type = type
         self.netRentalYield = netRentalYield
         self.capitalAppreciation = capitalAppreciation
         self.fiveYearReturn = fiveYearReturn
@@ -77,6 +85,31 @@ public struct PropertyCardModel {
         self.imageNames = imageNames
         self.investmentStrategy = investmentStrategy
         self.distanceFromBurjKhalifa = distanceFromBurjKhalifa
+    }
+    
+    public enum PropertyType: String, CaseIterable {
+        case apartment = "Apartment"
+        case villa = "Villa"
+        case townhouse = "Townhouse"
+        case penthouse = "Penthouse"
+        
+        var icon: String {
+            switch self {
+            case .apartment: return "building.2.fill"
+            case .villa: return "house.fill"
+            case .townhouse: return "building.2.crop.circle.fill"
+            case .penthouse: return "crown.fill"
+            }
+        }
+        
+        var color: UIColor {
+            switch self {
+            case .apartment: return UIColor.systemBlue
+            case .villa: return UIColor.systemGreen
+            case .townhouse: return UIColor.systemOrange
+            case .penthouse: return UIColor.systemPurple
+            }
+        }
     }
 }
 

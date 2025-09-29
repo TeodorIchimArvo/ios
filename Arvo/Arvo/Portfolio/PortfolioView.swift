@@ -28,12 +28,12 @@ struct PortfolioView: View {
                 .buttonStyle(.plain)
             }
             .navigationTitle(•"portfolio_tab")
-            .navigationDestination(for: PropertiesNavigation.self) { destination in
-                switch destination {
-                case .propertyDetails(let propertyId):
-                    PropertyDetailView(propertyId: propertyId)
-                }
-            }
+//            .navigationDestination(for: PropertiesNavigation.self) { destination in
+//                switch destination {
+//                case .propertyDetails(let propertyId):
+//                    PropertyDetailView(propertyCard: PropertyCardModel)
+//                }
+//            }
             .refreshable {
                 // here trigger some pull down to refresh from view model
                 print("here trigger some pull down to refresh from view model")

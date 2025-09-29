@@ -73,6 +73,9 @@ public extension Image {
     /// Property preview 3 from the design system
     static let propertyPreview3 = Image("property-preview-3", bundle: Bundle.module)
     
+    /// Test property image from the design system
+    static let testPropertyImage = Image("testPropertyImage", bundle: Bundle.module)
+    
     // MARK: - Step Card Icons
     /// Step card agreement icon from the design system
     static let stepCardAgreement = Image("step-card-agreement", bundle: Bundle.module)
@@ -138,6 +141,15 @@ public extension Image {
     
     /// Loader 9 from the design system
     static let loader9 = Image("loader-9", bundle: Bundle.module)
+    
+    /// coupons icon
+    static let coupons = Image("coupons", bundle: Bundle.module)
+    
+    /// coins icon
+    static let coins = Image("coins", bundle: Bundle.module)
+    
+    /// chartLine icon
+    static let chartLine = Image("chart-line", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

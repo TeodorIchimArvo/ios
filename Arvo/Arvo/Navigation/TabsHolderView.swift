@@ -14,13 +14,13 @@ struct TabsHolderView: View {
     @State private var propertiesNavigationStack: [PropertiesNavigation] = []
     @State private var walletNavigationStack: [WalletNavigation] = []
     @State private var portfolioNavigationStack: [PortfolioNavigation] = []
-    @State private var accountsNavigationStack: [AccountsNavigation] = []
+    @State private var accountNavigationStack: [AccountNavigation] = []
     @State private var rewardsNavigationStack: [RewardsNavigation] = []
     @StateObject private var onboardingManager = OnboardingManager.shared
     
     var body: some View {
         TabView(selection: $selectedTab) {
-            PropertiesView(path: $propertiesNavigationStack)
+            PropertiesView(path: $propertiesNavigationStack, generalSelectedTab: $selectedTab)
                 .tabItem {
                     TabLabel(tab: .properties)
                 }
@@ -35,16 +35,16 @@ struct TabsHolderView: View {
                     TabLabel(tab: .portfolio)
                 }
                 .tag(AppTab.portfolio)
-            AccountsView(path: $accountsNavigationStack)
-                .tabItem {
-                    TabLabel(tab: .accounts)
-                }
-                .tag(AppTab.accounts)
             RewardsView(path: $rewardsNavigationStack)
                 .tabItem {
                     TabLabel(tab: .rewards)
                 }
                 .tag(AppTab.rewards)
+            AccountView(path: $accountNavigationStack, generalSelectedTab: $selectedTab)
+                .tabItem {
+                    TabLabel(tab: .account)
+                }
+                .tag(AppTab.account)
         }
         .tint(.primaryOrange)
         .onAppear {

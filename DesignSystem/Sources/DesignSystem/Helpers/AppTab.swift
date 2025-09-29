@@ -10,7 +10,7 @@ public enum AppTab: String, CaseIterable, Hashable {
     case wallet = "Wallet"
     case portfolio = "Portfolio"
     case rewards = "Rewards"
-    case accounts = "Accounts"
+    case account = "Account"
 
     var iconName: String {
         switch self {
@@ -18,7 +18,7 @@ public enum AppTab: String, CaseIterable, Hashable {
         case .wallet: return "wallet"
         case .portfolio: return "chart"
         case .rewards: return "award"
-        case .accounts: return "user"
+        case .account: return "user"
         }
     }
 }

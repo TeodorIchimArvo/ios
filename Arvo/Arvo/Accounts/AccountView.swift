@@ -1,5 +1,5 @@
 //
-//  AccountsView.swift
+//  AccountView.swift
 //  Arvo
 //
 //  Created by Konrad on 15.01.2025.
@@ -8,8 +8,9 @@
 import DesignSystem
 import SwiftUI
 
-struct AccountsView: View {
-    @Binding var path: [AccountsNavigation]
+struct AccountView: View {
+    @Binding var path: [AccountNavigation]
+    @Binding var generalSelectedTab: AppTab
     
     var body: some View {
         NavigationStack(path: $path) {
@@ -41,7 +42,7 @@ struct AccountsView: View {
                  OnboardingManager.shared.startOnboarding(flow: .logIn)
                })
             }
-            .navigationTitle(•"accounts_tab")
+            .navigationTitle(•"account_tab")
             .refreshable {
                 // here trigger some pull down to refresh from view model
                 print("here trigger some pull down to refresh from view model")

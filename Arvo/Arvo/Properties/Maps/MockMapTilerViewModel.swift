@@ -7,6 +7,7 @@
 
 import MapTilerSDK
 import MapKit
+import DesignSystem
 
 // MARK: - Mock ViewModel for Testing
 @MainActor
@@ -20,38 +21,11 @@ final class MockMapTilerViewModel: MapTilerViewModel {
     override func loadProperties() {
         // Mock implementation - load some test data
         properties = [
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.2048, longitude: 55.2708),
-                title: "Mock Property 1",
-                subtitle: "Downtown Dubai",
-                price: "AED 10,000/month",
-                type: .apartment,
-                features: ["2 Bedrooms", "1 Bathroom", "Test Feature"]
-            ),
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744),
-                title: "Mock Property 2",
-                subtitle: "Burj Khalifa Area",
-                price: "AED 15,000/month",
-                type: .penthouse,
-                features: ["3 Bedrooms", "2 Bathrooms", "City View"]
-            ),
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.2284, longitude: 55.2603),
-                title: "Mock Property 3",
-                subtitle: "Dubai Marina",
-                price: "AED 12,000/month",
-                type: .villa,
-                features: ["4 Bedrooms", "3 Bathrooms", "Marina View"]
-            ),
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.0657, longitude: 55.1713),
-                title: "Mock Property 4",
-                subtitle: "JBR",
-                price: "AED 8,000/month",
-                type: .townhouse,
-                features: ["2 Bedrooms", "2 Bathrooms", "Beach Access"]
-            )
+            PropertyCardModel.mockedFirstProperty,
+            PropertyCardModel.mockedSecondProperty,
+            PropertyCardModel.mockedThirdProperty,
+            PropertyCardModel.mockedForthProperty,
+            PropertyCardModel.mockedFifthProperty
         ]
         
         addMarkers()
@@ -70,8 +44,9 @@ final class MockMapTilerViewModel: MapTilerViewModel {
     }
     
     override func removeAllMarkers() {
-        // Mock implementation - just clear the array
+        // Mock implementation - just clear the arrays
         mapItems.removeAll()
+        customAnnotations.removeAll()
     }
     
     override func selectPropertyAtCoordinate(_ coordinate: CLLocationCoordinate2D) async {
@@ -79,7 +54,7 @@ final class MockMapTilerViewModel: MapTilerViewModel {
         await super.selectPropertyAtCoordinate(coordinate)
     }
     
-    override func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyData? {
+    override func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyCardModel? {
         // Mock implementation - delegate to parent
         return await super.findClosestProperty(to: coordinate)
     }

@@ -3,6 +3,7 @@
 "wallet_tab" = "Wallet";
 "portfolio_tab" = "Portfolio";
 "rewards_tab" = "Rewards";
+"account_tab" = "Account";
 
 // Filter Button Labels
 "filter_high_yield" = "High Yield";

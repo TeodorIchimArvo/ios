@@ -26,11 +26,21 @@ struct MapTilerView: View {
             MTMapViewContainer(map: viewModel.mapView, onMapReady: nil, onMapInitialized: {
                 // Map is ready, load properties and markers
                 viewModel.loadProperties()
+                
+                // Set up annotation tap handler
+                viewModel.onAnnotationTapped = { property in
+                    path.append(.propertyDetails(propertyCard: property))
+                }
+                
+                // Set up zoom level monitoring
+                Task {
+                    await setupZoomLevelMonitoring()
+                }
             }, onMarkerTapped: { coordinate in
                 // Handle marker tap by finding the closest property and navigating
                 Task {
                     if let property = await viewModel.findClosestProperty(to: coordinate) {
-                        path.append(.propertyDetails(propertyId: property.id.uuidString))
+                        path.append(.propertyDetails(propertyCard: property))
                     }
                 }
             })
@@ -99,6 +109,23 @@ struct MapTilerView: View {
                     }
                 }
                 .padding(.bottom, 16)
+            }
+        }
+    }
+    
+    // MARK: - Private Methods
+    
+    private func setupZoomLevelMonitoring() async {
+        // Monitor zoom level changes using a timer
+        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+            Task {
+                // Get current zoom level from map camera
+                let currentZoom = await viewModel.mapView.getZoom()
+                if abs(currentZoom - viewModel.currentZoomLevel) > 0.1 {
+                    await MainActor.run {
+                        viewModel.updateAnnotationsForZoom(currentZoom)
+                    }
+                }
             }
         }
     }

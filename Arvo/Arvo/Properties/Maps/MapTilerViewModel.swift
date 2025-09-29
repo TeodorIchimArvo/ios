@@ -10,20 +10,22 @@ import MapTilerSDK
 import MapKit
 import CoreLocation
 import SwiftUI
+import DesignSystem
 
 // MARK: - MapTilerViewModel Protocol
 @MainActor
 protocol MapTilerViewModelProtocol: ObservableObject {
     var mapView: MTMapView { get }
-    var properties: [PropertyData] { get set }
+    var properties: [PropertyCardModel] { get set }
     var mapItems: [MTMarker] { get set }
+    var customAnnotations: [PropertyAnnotationView] { get set }
     var isLoading: Bool { get }
     var errorMessage: String? { get set }
     
     func loadProperties()
     func resetCamera()
     func selectPropertyAtCoordinate(_ coordinate: CLLocationCoordinate2D) async
-    func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyData?
+    func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyCardModel?
     func addMarkers()
     func removeAllMarkers()
 }
@@ -32,8 +34,9 @@ protocol MapTilerViewModelProtocol: ObservableObject {
 @MainActor
 class MapTilerViewModel: MapTilerViewModelProtocol {
     // MARK: - Published Properties
-    @Published var properties: [PropertyData] = []
+    @Published var properties: [PropertyCardModel] = []
     @Published var mapItems: [MTMarker] = []
+    @Published var customAnnotations: [PropertyAnnotationView] = []
     @Published var isLoading = false
     @Published var errorMessage: String?
     
@@ -44,6 +47,12 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     
     // MapTiler manager for handling all MapTiler-specific operations
     let mapTilerManager: MapTilerManager
+    
+    // Callback for annotation taps
+    var onAnnotationTapped: ((PropertyCardModel) -> Void)?
+    
+    // Current zoom level for annotation scaling
+    @Published var currentZoomLevel: Double = 10.0
     
     // MARK: - Initialization
     init() {
@@ -123,10 +132,19 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     /// Remove all markers from map
     func removeAllMarkers() {
         Task {
-            // MapTilerSDK doesn't have removeAllMarkers method
-            // We need to remove markers individually or clear the mapItems array
+            // Remove all markers
+            for marker in mapItems {
+                await mapView.removeMarker(marker)
+            }
+            
+            // Remove all custom annotations
+            for annotation in customAnnotations {
+                annotation.remove()
+            }
+            
             await MainActor.run {
                 self.mapItems.removeAll()
+                self.customAnnotations.removeAll()
             }
         }
     }
@@ -138,84 +156,68 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         }
     }
     
+    /// Update annotations for zoom level changes
+    func updateAnnotationsForZoom(_ zoomLevel: Double) {
+        currentZoomLevel = zoomLevel
+        
+        // Update all annotations with new zoom level
+        for annotation in customAnnotations {
+            annotation.updateForZoomLevel(zoomLevel)
+        }
+    }
+    
     
     /// Load sample properties (replace with real data source)
-    private func loadSampleProperties() async -> [PropertyData] {
+    private func loadSampleProperties() async -> [PropertyCardModel] {
         // Simulate network delay
         try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
         
         return [
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744),
-                title: "Burj Khalifa Residence",
-                subtitle: "Downtown Dubai",
-                price: "AED 15,000/month",
-                type: .penthouse,
-                features: ["3 Bedrooms", "2 Bathrooms", "City View", "Gym Access"]
-            ),
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.2048, longitude: 55.2708),
-                title: "Downtown Dubai Apartment",
-                subtitle: "Business Bay",
-                price: "AED 12,000/month",
-                type: .apartment,
-                features: ["2 Bedrooms", "2 Bathrooms", "Pool View", "Balcony"],
-            ),
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.1881, longitude: 55.2796),
-                title: "Business Bay Villa",
-                subtitle: "Business Bay",
-                price: "AED 18,000/month",
-                type: .villa,
-                features: ["4 Bedrooms", "3 Bathrooms", "Private Pool", "Garden"]
-            ),
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.2284, longitude: 55.2603),
-                title: "Marina Apartment",
-                subtitle: "Dubai Marina",
-                price: "AED 10,000/month",
-                type: .apartment,
-                features: ["1 Bedroom", "1 Bathroom", "Marina View", "Beach Access"]
-            ),
-            PropertyData(
-                coordinate: CLLocationCoordinate2D(latitude: 25.0657, longitude: 55.1713),
-                title: "JBR Beachfront",
-                subtitle: "Jumeirah Beach Residence",
-                price: "AED 14,000/month",
-                type: .townhouse,
-                features: ["2 Bedrooms", "2 Bathrooms", "Beach View", "Private Beach Access"]
-            )
+            PropertyCardModel.mockedFirstProperty,
+            PropertyCardModel.mockedSecondProperty,
+            PropertyCardModel.mockedThirdProperty,
+            PropertyCardModel.mockedForthProperty,
+            PropertyCardModel.mockedFifthProperty
         ]
     }
     
     /// Add markers to the map view
     private func addMarkersToMap() async {
-        // Clear existing markers first
+        // Clear existing markers and annotations first
         for marker in mapItems {
             await mapView.removeMarker(marker)
         }
         
-        // Create new markers with property type-based icons
-        var newMapItems: [MTMarker] = []
+        for annotation in customAnnotations {
+            annotation.remove()
+        }
+        
+        // Create new custom annotations
+        var newAnnotations: [PropertyAnnotationView] = []
         
         for property in properties {
-            // Create marker with the absolute simplest approach - no popup, no custom icon
-            let marker = MTMarker(
-                coordinates: property.coordinate
-            )
+            // Create custom annotation view
+            let annotation = PropertyAnnotationView(propertyCard: property) { [weak self] in
+                // Handle annotation tap
+                self?.onAnnotationTapped?(property)
+            }
             
-            // Add marker to map
-            await mapView.addMarker(marker)
-            newMapItems.append(marker)
+            // Set initial scale based on current zoom level
+            let currentZoom = await mapView.getZoom()
+            annotation.updateForZoomLevel(currentZoom)
             
+            // Add annotation to map
+            await annotation.addTo(mapView)
+            newAnnotations.append(annotation)
         }
         
-        // Update map items on main actor
+        // Update annotations on main actor
         await MainActor.run {
-            self.mapItems = newMapItems
+            self.customAnnotations = newAnnotations
+            self.mapItems.removeAll() // Clear markers since we're using annotations now
         }
         
-        // Center the map on the markers after they're added
+        // Center the map on the annotations after they're added
         if !properties.isEmpty {
             await centerMapOnProperties()
         }
@@ -236,7 +238,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     }
     
     /// Find the property closest to a given coordinate
-    func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyData? {
+    func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyCardModel? {
         guard
             !properties.isEmpty,
             let geoJSONBuilding = await mapTilerManager.findBuildingInGeoJSON(at: coordinate) else {
@@ -249,11 +251,11 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     
     
     /// Find the closest property to a building
-    private func findClosestPropertyToBuilding(_ buildingCoordinates: [CLLocationCoordinate2D]) -> PropertyData? {
+    private func findClosestPropertyToBuilding(_ buildingCoordinates: [CLLocationCoordinate2D]) -> PropertyCardModel? {
         guard !properties.isEmpty else { return nil }
         
         let buildingCenter = calculateCenter(of: buildingCoordinates)
-        var closestProperty: PropertyData?
+        var closestProperty: PropertyCardModel?
         var closestDistance = Double.infinity
         
         for property in properties {
