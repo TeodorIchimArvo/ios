@@ -82,6 +82,14 @@ public class OnboardingViewModel: ObservableObject {
             handleStartVerification()
         case .enterManually:
             handleEnterManually()
+        case .requestResetLink:
+            handleRequestResetLink()
+        case .backToLogin:
+            handleBackToLogin()
+        case .submitPassword:
+            handleSubmitPassword()
+        case .cancelPassword:
+            handleCancelPassword()
         }
     }
     
@@ -127,6 +135,15 @@ public class OnboardingViewModel: ObservableObject {
             return true // This is optional
         case .loading, .verified:
             return true // These steps don't require validation
+        case .forgotPassword:
+            return !userData.email.isEmpty && isValidEmail(userData.email)
+        case .resetLinkSent:
+            return true // This step doesn't require validation
+        case .createPassword:
+            return !userData.password.isEmpty && 
+                   !userData.confirmPassword.isEmpty && 
+                   userData.password == userData.confirmPassword &&
+                   isPasswordValid()
         }
     }
     
@@ -179,8 +196,11 @@ public class OnboardingViewModel: ObservableObject {
     }
     
     private func handleForgotPassword() {
-        // Handle forgot password action
-        showError("Forgot password functionality not implemented")
+        // Switch to forgot password flow
+        configuration = OnboardingConfiguration(flowType: .forgotPassword)
+        currentStepIndex = 0
+        errorMessage = nil
+        state = .idle
     }
     
     private func handleSocialSignIn(provider: SocialProvider) {
@@ -230,7 +250,7 @@ public class OnboardingViewModel: ObservableObject {
         moveToNextStep()
     }
     
-    private func moveToNextStep() {
+    func moveToNextStep() {
         guard !isLastStep else { return }
         
         // Clear any error message when moving to next step
@@ -281,6 +301,55 @@ public class OnboardingViewModel: ObservableObject {
         return password.count >= 8 && 
                password.rangeOfCharacter(from: .letters) != nil &&
                password.rangeOfCharacter(from: .decimalDigits) != nil
+    }
+    
+    private func isValidEmail(_ email: String) -> Bool {
+        let emailRegex = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+        return NSPredicate(format: "SELF MATCHES %@", emailRegex).evaluate(with: email)
+    }
+    
+    private func handleRequestResetLink() {
+        guard validateCurrentStep() else {
+            showError("Please enter a valid email address")
+            return
+        }
+        
+        state = .loading
+        
+        // Simulate API call to send reset link
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            self.state = .success
+            self.moveToNextStep()
+        }
+    }
+    
+    private func handleBackToLogin() {
+        // Switch back to sign-in flow
+        configuration = OnboardingConfiguration(flowType: .logIn)
+        currentStepIndex = 0
+        errorMessage = nil
+        state = .idle
+    }
+    
+    private func handleSubmitPassword() {
+        guard validateCurrentStep() else {
+            showError("Please ensure passwords match and meet requirements")
+            return
+        }
+        
+        state = .loading
+        
+        // Simulate API call to update password
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            self.state = .success
+            // Complete the flow and return to sign-in
+            self.handleBackToLogin()
+        }
+    }
+    
+    private func handleCancelPassword() {
+        // Return to sign-in flow
+        handleBackToLogin()
     }
     
     // MARK: - Flow Switching Methods

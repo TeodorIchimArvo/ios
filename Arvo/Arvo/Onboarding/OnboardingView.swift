@@ -266,6 +266,12 @@ public struct OnboardingView: View {
             LoadingStepView(viewModel: viewModel)
         case .verified:
             VerifiedStepView(viewModel: viewModel)
+        case .forgotPassword:
+            ForgotPasswordStepView(viewModel: viewModel)
+        case .resetLinkSent:
+            ResetLinkSentStepView(viewModel: viewModel)
+        case .createPassword:
+            CreatePasswordStepView(viewModel: viewModel)
         }
     }
     
@@ -273,7 +279,9 @@ public struct OnboardingView: View {
     private func stepActions(for step: OnboardingStep) -> some View {
         VStack(spacing: 12) {
             // Primary action
-            primaryActionButton(for: step)
+            if step != .resetLinkSent {
+                primaryActionButton(for: step)
+            }
 
             // Secondary action
             secondaryAction(for: step)
@@ -386,6 +394,37 @@ public struct OnboardingView: View {
                     viewModel.handleAction(.doThisLater)
                 }
             )
+        case .forgotPassword:
+            Button(action: {
+                viewModel.handleAction(.backToLogin)
+            }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .medium))
+                    Text("Back to Login")
+                        .font(.system(size: 16, weight: .medium))
+                }
+                .foregroundStyle(.gray)
+            }
+        case .resetLinkSent:
+            Button(action: {
+                viewModel.moveToNextStep()//handleAction(.backToLogin)
+            }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                    Text("Back to Login")
+                        .font(.system(size: 16, weight: .medium))
+                }
+                .foregroundStyle(.gray)
+            }
+        case .createPassword:
+            Button(action: {
+                viewModel.handleAction(.cancelPassword)
+            }) {
+                Text("Cancel")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.gray)
+            }
         default:
             EmptyView()
         }
@@ -478,6 +517,12 @@ public struct OnboardingView: View {
             return ("Loading...", {})
         case .verified:
             return ("Continue", { viewModel.handleAction(.next) })
+        case .forgotPassword:
+            return ("Request reset link", { viewModel.handleAction(.requestResetLink) })
+        case .resetLinkSent:
+            return ("Back to Login", { viewModel.handleAction(.backToLogin) })
+        case .createPassword:
+            return ("Submit", { viewModel.handleAction(.submitPassword) })
         }
     }
 }

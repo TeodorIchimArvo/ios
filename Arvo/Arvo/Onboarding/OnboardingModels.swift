@@ -12,6 +12,7 @@ import DesignSystem
 public enum OnboardingFlowType {
     case signUp
     case logIn
+    case forgotPassword
 }
 
 // MARK: - Onboarding Step
@@ -32,6 +33,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     case notifications
     case loading
     case verified
+    case forgotPassword
+    case resetLinkSent
+    case createPassword
     
     public var id: String {
         switch self {
@@ -51,6 +55,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .notifications: return "notifications"
         case .loading: return "loading"
         case .verified: return "verified"
+        case .forgotPassword: return "forgotPassword"
+        case .resetLinkSent: return "resetLinkSent"
+        case .createPassword: return "createPassword"
         }
     }
     
@@ -72,6 +79,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .notifications: return "Turn on notifications"
         case .loading: return ""
         case .verified: return "Verified"
+        case .forgotPassword: return "Forgot Password"
+        case .resetLinkSent: return "Reset link sent"
+        case .createPassword: return "Create password"
         }
     }
     
@@ -93,6 +103,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .notifications: return "Get the most out of Arvo by staying up to date with what's happening."
         case .loading: return ""
         case .verified: return "You have successfully verified your account"
+        case .forgotPassword: return "Please enter the email address you'd like your password reset information sent to"
+        case .resetLinkSent: return "Please check email viktoria@plx.wtf and follow the instructions"
+        case .createPassword: return ""
         }
     }
     
@@ -114,6 +127,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .notifications: return "background"
         case .loading: return "background"
         case .verified: return "background"
+        case .forgotPassword: return "background"
+        case .resetLinkSent: return "background"
+        case .createPassword: return "background"
         }
     }
 }
@@ -131,6 +147,7 @@ public struct OnboardingUserData {
     
     // Authentication
     public var password: String = ""
+    public var confirmPassword: String = ""
     public var verificationCode: String = ""
     
     // Employment Information
@@ -206,6 +223,12 @@ public struct OnboardingConfiguration {
                 .notifications,
                 .loading
             ]
+        case .forgotPassword:
+            return [
+                .forgotPassword,
+                .resetLinkSent,
+                .createPassword
+            ]
         }
     }
 }
@@ -224,6 +247,10 @@ public enum OnboardingAction {
     case doThisLater
     case startVerification
     case enterManually
+    case requestResetLink
+    case backToLogin
+    case submitPassword
+    case cancelPassword
 }
 
 // MARK: - Onboarding State

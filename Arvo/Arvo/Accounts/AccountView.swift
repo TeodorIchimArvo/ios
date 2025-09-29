@@ -41,6 +41,9 @@ struct AccountView: View {
                PrimaryButton(title: "Run LogIn", action: {
                  OnboardingManager.shared.startOnboarding(flow: .logIn)
                })
+                PrimaryButton(title: "Run ForgotPassword", action: {
+                  OnboardingManager.shared.startOnboarding(flow: .forgotPassword)
+                })
             }
             .navigationTitle(•"account_tab")
             .refreshable {
