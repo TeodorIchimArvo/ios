@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+
 // MARK: - Property Card Component
 public struct PropertyCard: View {
     @State private var isLiked = false
@@ -40,11 +41,12 @@ public struct PropertyCard: View {
                                         Image(uiImage: image)
                                             .resizable()
                                             .aspectRatio(contentMode: .fill)
+                                            .drawingGroup()
                                     } else {
                                         // Fallback placeholder if image not found
                                         ZStack {
-                                            Color.filterLightGray
-                                            
+                                            Color.cardOutline.opacity(0.4)
+
                                             VStack(spacing: 8) {
                                                 Image(systemName: "house.fill")
                                                     .font(.system(size: 40))
@@ -55,16 +57,16 @@ public struct PropertyCard: View {
                                                     .foregroundStyle(Color.secondaryGray)
                                             }
                                         }
+                                        .drawingGroup()
                                     }
                                 }
                                 .frame(height: 200)
-                                .clipped()
                                 .tag(index)
                             } else {
                                 // Fallback placeholder image
                                 ZStack {
-                                    Color.filterLightGray
-                                    
+                                    Color.cardOutline.opacity(0.4)
+
                                     VStack(spacing: 8) {
                                         Image(systemName: "house.fill")
                                             .font(.system(size: 40))
@@ -75,31 +77,31 @@ public struct PropertyCard: View {
                                             .foregroundStyle(Color.secondaryGray)
                                     }
                                 }
+                                .drawingGroup()
                                 .frame(height: 200)
-                                .clipped()
                                 .tag(index)
                             }
                         }
                     }
                     .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
                     .frame(height: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                     
                     // Investment Strategy Icon - Top Left
                     VStack {
                         HStack {
-                            Image(model.investmentStrategy.iconName, bundle: Bundle.module)
-                                .resizable()
-                                .frame(width: 16, height: 16)
-                                .foregroundStyle(.white)
-                                .padding(6)
-                                .background(model.investmentStrategy.color)
-                                .cornerRadius(6)
-                            
+                            LeafIcon(
+                                iconName: model.investmentStrategy.iconName,
+                                color: model.investmentStrategy.color,
+                                imageOffset: CGPoint(x: -4, y: -2)
+                            )
+
                             Spacer()
                         }
-                        .padding(.top, 12)
-                        .padding(.leading, 12)
-                        
+                        .padding(.top, 0)
+                        .padding(.leading, 0)
+
                         Spacer()
                     }
                     
@@ -124,129 +126,104 @@ public struct PropertyCard: View {
                 
                 // Property Details Section
                 VStack(alignment: .leading, spacing: 0) {
-                    // Property Title and Like Button Row
-                    HStack(alignment: .top) {
-                        Text(model.title)
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(Color.darkGray)
-                            .multilineTextAlignment(.leading)
-                            .lineLimit(2)
-                        
-                        Spacer()
+                    // Property Title
+                    Text(model.title)
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Color.black)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                        .padding(.top, 8)
+                        .padding(.bottom, 12)
+                        .padding(.horizontal, 12)
 
-                        // Like Button
-                        VStack {
-                            HStack {
-                                Spacer()
-
-                                Button(action: {
-                                    isLiked.toggle()
-                                    action?.onLikeTapped()
-                                }) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: isLiked ? "heart.fill" : "heart")
-                                            .foregroundStyle(isLiked ? .red : .white)
-                                            .font(.system(size: 12, weight: .medium))
-
-                                        Text("\(model.likesCount)")
-                                            .font(.system(size: 12, weight: .medium))
-                                            .foregroundStyle(.white)
-                                    }
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(Color.primaryOrange)
-                                    .cornerRadius(12)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .padding(.top, 8)
-
-                            Spacer()
-                        }
-                    }
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
-                    
                     // Property Specifications with UAE Flag
-                    HStack(spacing: 8) {
+                    HStack(spacing: 4) {
                         Text(model.specifications)
                             .font(.system(size: 14, weight: .regular))
                             .foregroundStyle(Color.darkGray)
                         
-                        // UAE Flag Icon
-                        Image(systemName: "flag.fill")
-                            .foregroundStyle(Color.primaryOrange)
-                            .font(.system(size: 12))
+                        Rectangle()
+                            .fill(Color.darkGray)
+                            .frame(width: 1, height: 12)
                         
+                        // UAE Flag Icon
+                        Image.uaeFlag
+                            .resizable()
+                            .frame(width: 14, height: 14)
+
                         Text(model.location)
                             .font(.system(size: 14, weight: .regular))
                             .foregroundStyle(Color.darkGray)
                     }
                     .padding(.bottom, 16)
+                    .padding(.horizontal, 12)
                     
                     // Separator Line
                     Rectangle()
-                        .fill(Color.filterLightGray)
-                        .frame(height: 1)
-                        .padding(.bottom, 16)
-                    
+                        .fill(Color.cardOutline.opacity(0.4))
+                        .frame(height: 0.6)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 12)
+
                     // Financial Metrics - Two Rows
                     VStack(alignment: .leading, spacing: 4) {
                         // Metric Labels Row
-                        HStack(spacing: 8) {
+                        HStack(spacing: 4) {
                             Text("Net Rental Yield")
-                                .font(.system(size: 12, weight: .regular))
+                                .font(.system(size: 10, weight: .regular))
                                 .multilineTextAlignment(.leading)
                                 .foregroundStyle(Color.darkGray)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             
                             Text("Capital Appreciation")
-                                .font(.system(size: 12, weight: .regular))
+                                .font(.system(size: 10, weight: .regular))
                                 .multilineTextAlignment(.center)
                                 .foregroundStyle(Color.darkGray)
                                 .frame(maxWidth: .infinity, alignment: .center)
 
                             Text("5 Year Return")
-                                .font(.system(size: 12, weight: .regular))
+                                .font(.system(size: 10, weight: .regular))
                                 .multilineTextAlignment(.trailing)
-                                .foregroundStyle(Color.darkGray)
+                                .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                         }
                         
                         // Metric Values Row
-                        HStack(spacing: 8) {
+                        HStack(spacing: 4) {
                             Text(model.netRentalYield)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.system(size: 14, weight: .bold))
                                 .multilineTextAlignment(.leading)
-                                .foregroundStyle(Color.filterGreen)
+                                .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             
                             Text(model.capitalAppreciation)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.system(size: 14, weight: .bold))
                                 .multilineTextAlignment(.center)
-                                .foregroundStyle(Color.filterTeal)
+                                .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .center)
 
                             Text(model.fiveYearReturn)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.system(size: 14, weight: .bold))
                                 .multilineTextAlignment(.trailing)
-                                .foregroundStyle(Color.primaryOrange)
+                                .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                         }
                     }
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 12)
+                    .padding(.horizontal, 12)
                     
                     // Separator Line
                     Rectangle()
-                        .fill(Color.filterLightGray)
-                        .frame(height: 1)
+                        .fill(Color.cardOutline.opacity(0.4))
+                        .frame(height: 0.6)
+                        .frame(maxWidth: .infinity)
                         .padding(.bottom, 16)
                     
                     // Price and Funding Section
                     HStack(alignment: .center) {
-                        Text(String(model.price))
+                        Text(model.price, format: .currency(code: "AED"))
                             .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(Color.darkGray)
+                            .foregroundStyle(Color.black)
 
                         Spacer()
 
@@ -258,15 +235,15 @@ public struct PropertyCard: View {
                             // Funding Progress Bar
                             GeometryReader { geometry in
                                 ZStack(alignment: .leading) {
-                                    RoundedRectangle(cornerRadius: 2)
-                                        .fill(Color.filterLightGray)
-                                        .frame(height: 4)
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(Color.secondaryGreen4)
+                                        .frame(height: 8)
 
-                                    RoundedRectangle(cornerRadius: 2)
+                                    RoundedRectangle(cornerRadius: 4)
                                         .fill(Color.filterGreen)
                                         .frame(
                                             width: geometry.size.width * CGFloat(model.fundingPercentage) / 100,
-                                            height: 4
+                                            height: 8
                                         )
                                         .animation(.easeInOut(duration: 0.6), value: model.fundingPercentage)
                                 }
@@ -275,30 +252,40 @@ public struct PropertyCard: View {
                         }
                     }
                     .padding(.bottom, 16)
+                    .padding(.horizontal, 12)
                     
                     // Separator Line
                     Rectangle()
-                        .fill(Color.filterLightGray)
-                        .frame(height: 1)
-                        .padding(.bottom, 16)
-                    
+                        .fill(Color.cardOutline.opacity(0.4))
+                        .frame(height: 0.6)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 8)
+
                     // Location Section
                     HStack(spacing: 4) {
-                        Image(systemName: "location.fill")
-                            .foregroundStyle(Color.destructiveRed)
-                            .font(.system(size: 12))
-                        
+                        Spacer()
+
+                        Image.locationPin
+                            .foregroundStyle(Color.primaryOrange)
+                            .font(.system(size: 14))
+
                         Text(model.distanceFromBurjKhalifa)
-                            .font(.system(size: 12, weight: .regular))
-                            .foregroundStyle(Color.darkGray)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Color.black)
+
+                        Spacer()
                     }
+                    .background(Color.cardFillMedium)
+                    .padding(.horizontal, 12)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+                .padding(.bottom, 8)
             }
             .background(Color.white)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.cardOutline.opacity(0.4), lineWidth: 1)
+            )
             .cornerRadius(12)
-            .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         }
         .buttonStyle(.plain)
     }

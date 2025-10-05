@@ -94,6 +94,8 @@ public struct PrimaryButton: View {
                 Text(title)
                     .font(.system(size: fontSize, weight: .medium))
                     .foregroundStyle(textColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
                 if hasDropdown {
                     Image(systemName: "chevron.down")

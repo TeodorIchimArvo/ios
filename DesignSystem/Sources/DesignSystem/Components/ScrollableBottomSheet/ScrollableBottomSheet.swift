@@ -67,11 +67,9 @@ public struct ScrollableBottomSheet<Content: View>: View {
                                 }
                         )
                         .onChange(of: isExpanded) { _, newValue in
-                            // When collapsing, scroll to top
+                            // When collapsing, scroll to top instantly
                             if !newValue {
-                                withAnimation(.easeInOut(duration: 0.3)) {
-                                    proxy.scrollTo("top", anchor: .top)
-                                }
+                                proxy.scrollTo("top", anchor: .top)
                             }
                         }
                     }

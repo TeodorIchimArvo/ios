@@ -13,7 +13,7 @@ public extension PropertyCardModel {
             coordinate: CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744),
             title: "1BR Apartment, Tower A, Downtown",
             specifications: "1 Bed | Rented | 1,001 Sq Ft.",
-            location: "Downtown Dubai",
+            location: "Dubai",
             price: 1_168_000,
             type: .penthouse,
             netRentalYield: "6.44%",
@@ -22,7 +22,7 @@ public extension PropertyCardModel {
             fundingPercentage: 69.0,
             fundingStatusText: "funded",
             likesCount: 153,
-            imageNames: ["property1", "property1_2", "property1_3"],
+            imageNames: ["property-preview-1", "property-preview-2", "property-preview-3"],
             features: ["3 Bedrooms", "2 Bathrooms", "City View", "Gym Access"],
             investmentStrategy: .capitalAppreciation,
             distanceFromBurjKhalifa: "1.45 km away from Burj Khalifa"
@@ -41,7 +41,7 @@ public extension PropertyCardModel {
             fundingPercentage: 45.0,
             fundingStatusText: "funded",
             likesCount: 89,
-            imageNames: ["property2", "property2_2"],
+            imageNames: ["property-preview-2", "property-preview-3"],
             features: ["2 Bedrooms", "2 Bathrooms", "Pool View", "Balcony"],
             investmentStrategy: .balanced,
             distanceFromBurjKhalifa: "3.2 km away from Burj Khalifa"
@@ -60,7 +60,7 @@ public extension PropertyCardModel {
             fundingPercentage: 78.0,
             fundingStatusText: "funded",
             likesCount: 234,
-            imageNames: ["property3"],
+            imageNames: ["property-preview-3"],
             features: ["4 Bedrooms", "3 Bathrooms", "Private Pool", "Garden"],
             investmentStrategy: .highYield,
             distanceFromBurjKhalifa: "2.1 km away from Burj Khalifa"
@@ -79,7 +79,7 @@ public extension PropertyCardModel {
             fundingPercentage: 32.0,
             fundingStatusText: "funded",
             likesCount: 67,
-            imageNames: ["property4", "property4_2", "property4_3", "property4_4"],
+            imageNames: ["property-preview-3", "property-preview-2", "property-preview-1", "property-preview-3"],
             features: ["1 Bedroom", "1 Bathroom", "Marina View", "Beach Access"],
             investmentStrategy: .capitalAppreciation,
             distanceFromBurjKhalifa: "8.5 km away from Burj Khalifa"
@@ -98,7 +98,7 @@ public extension PropertyCardModel {
             fundingPercentage: 85.0,
             fundingStatusText: "funded",
             likesCount: 198,
-            imageNames: ["property5", "property5_2"],
+            imageNames: ["property-preview-1", "property-preview-2"],
             features: ["2 Bedrooms", "2 Bathrooms", "Beach View", "Private Beach Access"],
             investmentStrategy: .balanced,
             distanceFromBurjKhalifa: "0.8 km away from Burj Khalifa"

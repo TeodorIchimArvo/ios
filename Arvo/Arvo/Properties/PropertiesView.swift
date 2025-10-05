@@ -118,14 +118,10 @@ struct PropertiesView: View {
                             Spacer()
                                 .frame(width: buttonWidth)
 
-                            VStack {
-                                Spacer()
-                                Rectangle()
-                                    .fill(Color.filterLightGray)
-                                    .frame(width: 1)
-                                    .frame(height: geometry.size.height * 0.67)
-                                Spacer()
-                            }
+                            Rectangle()
+                                .fill(Color.filterLightGray)
+                                .frame(width: 1)
+                                .frame(height: geometry.size.height * 0.67)
                         }
                     }
                 }
@@ -136,18 +132,21 @@ struct PropertiesView: View {
 
     // MARK: - Filter Chips View
     private var filterChipsView: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 8) {
             ForEach(InvestmentStrategy.allCases, id: \.self) { strategy in
                 PrimaryButton(
                     title: strategy.rawValue,
                     style: .secondary,
                     state: viewModel.selectedStrategy == strategy ? .pressed : .normal,
                     iconName: strategy.iconName,
-                    fontSize: 10,
-                    borderMode: .rounded, disabledAction:  {
+                    fontSize: 12,
+                    borderMode: .rounded,
+                    action: {
                         viewModel.selectedStrategy = strategy
                     }
                 )
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .padding(.bottom, 20)
@@ -171,8 +170,7 @@ struct PropertiesView: View {
                 )
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 100)  // Extra padding for tab bar
+        .padding(.bottom, 80)
     }
 }
 

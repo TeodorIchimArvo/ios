@@ -141,7 +141,10 @@ public extension Image {
     
     /// Loader 9 from the design system
     static let loader9 = Image("loader-9", bundle: Bundle.module)
-    
+
+    /// location pin icon
+    static let locationPin = Image("location-pin", bundle: Bundle.module)
+
     /// coupons icon
     static let coupons = Image("coupons", bundle: Bundle.module)
     
@@ -150,6 +153,9 @@ public extension Image {
     
     /// chartLine icon
     static let chartLine = Image("chart-line", bundle: Bundle.module)
+
+    /// uae flag icon
+    static let uaeFlag = Image("uae-flag", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

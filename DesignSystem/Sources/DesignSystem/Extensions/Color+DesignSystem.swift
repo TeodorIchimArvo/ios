@@ -46,4 +46,13 @@ public extension Color {
     
     /// Secondary green2 color from the design system
     static let secondaryGreen2 = Color(.secondaryGreen2)
+
+    /// Secondary green4 color from the design system
+    static let secondaryGreen4 = Color(.secondaryGreen4)
+
+    /// Card outline color from the design system
+    static let cardOutline = Color(.cardOutline)
+
+    /// Card fill medium color from the design system
+    static let cardFillMedium = Color(.cardFillMedium)
 }
