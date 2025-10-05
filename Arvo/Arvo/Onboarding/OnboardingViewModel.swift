@@ -8,6 +8,8 @@
 import Foundation
 import SwiftUI
 import Combine
+import Networking
+import Supabase
 
 @MainActor
 public class OnboardingViewModel: ObservableObject {
@@ -20,6 +22,8 @@ public class OnboardingViewModel: ObservableObject {
     
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
+    private let authService = AuthService.shared
+    private let googleSignInHelper = GoogleSignInHelper.shared
     
     // MARK: - Computed Properties
     public var currentStep: OnboardingStep {
@@ -154,7 +158,14 @@ public class OnboardingViewModel: ObservableObject {
             return
         }
         
-        if isLastStep {
+        // Handle authentication for sign-in and sign-up steps
+        if currentStep == .signIn {
+            handleSignIn()
+        } else if currentStep == .signUp {
+            handleSignUp()
+        } else if currentStep == .confirmCode {
+            handleConfirmCode()
+        } else if isLastStep {
             completeOnboarding()
         } else {
             moveToNextStep()
@@ -188,10 +199,17 @@ public class OnboardingViewModel: ObservableObject {
     private func handleResendCode() {
         state = .loading
         
-        // Simulate API call
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            self.state = .success
-            self.showError("Verification code sent successfully")
+        Task {
+            do {
+                // Resend email confirmation
+                try await authService.resendEmailConfirmation(email: userData.email)
+                state = .success
+                showError("Confirmation email sent successfully. Please check your email and click the confirmation link.")
+            } catch {
+                let errorMessage = authService.extractErrorMessage(from: error)
+                state = .error(errorMessage)
+                showError(errorMessage)
+            }
         }
     }
     
@@ -206,10 +224,30 @@ public class OnboardingViewModel: ObservableObject {
     private func handleSocialSignIn(provider: SocialProvider) {
         state = .loading
         
-        // Simulate social sign-in
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            self.state = .success
-            self.moveToNextStep()
+        Task {
+            do {
+                let response: Session
+                switch provider {
+                case .google:
+                    response = try await googleSignInHelper.signIn()
+                    print("✅ Google sign in successful: \(response.user.email ?? "No email")")
+                case .apple:
+                    response = try await authService.signInWithApple()
+                    print("✅ Apple sign in successful: \(response.user.email ?? "No email")")
+                }
+                
+                state = .success
+                // Move to next step or complete onboarding based on flow
+                if configuration.flowType == .logIn {
+                    completeOnboarding()
+                } else {
+                    moveToNextStep()
+                }
+            } catch {
+                let errorMessage = authService.extractErrorMessage(from: error)
+                state = .error(errorMessage)
+                showError(errorMessage)
+            }
         }
     }
     
@@ -350,6 +388,86 @@ public class OnboardingViewModel: ObservableObject {
     private func handleCancelPassword() {
         // Return to sign-in flow
         handleBackToLogin()
+    }
+
+    // MARK: - Authentication Methods
+    
+    private func handleSignIn() {
+        state = .loading
+        
+        Task {
+            do {
+                let response = try await authService.signIn(
+                    email: userData.email,
+                    password: userData.password
+                )
+                
+                print("✅ Sign in successful: \(response.user.email ?? "No email")")
+                state = .success
+                // For sign-in flow, complete onboarding after successful authentication
+                if configuration.flowType == .logIn {
+                    completeOnboarding()
+                } else {
+                    moveToNextStep()
+                }
+            } catch {
+                let errorMessage = authService.extractErrorMessage(from: error)
+                state = .error(errorMessage)
+                showError(errorMessage)
+            }
+        }
+    }
+    
+    private func handleSignUp() {
+        state = .loading
+        
+        Task {
+            do {
+                let response = try await authService.signUp(
+                    email: userData.email,
+                    password: userData.password
+                )
+                
+                print("✅ Sign up successful: \(response.user.email ?? "No email")")
+                state = .success
+                
+                // Check if user needs email confirmation
+                if response.user.emailConfirmedAt == nil {
+                    // User needs to confirm email - show message
+                    showError("Please check your email and click the confirmation link to complete sign up.")
+                    // Don't move to next step yet - wait for email confirmation
+                } else {
+                    // Email already confirmed - move to next step
+                    moveToNextStep()
+                }
+            } catch {
+                let errorMessage = authService.extractErrorMessage(from: error)
+                state = .error(errorMessage)
+                showError(errorMessage)
+            }
+        }
+    }
+    
+    private func handleConfirmCode() {
+        state = .loading
+        
+        Task {
+            do {
+                let response = try await authService.verifyOTP(
+                    email: userData.email,
+                    token: userData.verificationCode,
+                    type: .email
+                )
+                
+                print("✅ OTP verification successful: \(response.user.email ?? "No email")")
+                state = .success
+                moveToNextStep()
+            } catch {
+                let errorMessage = authService.extractErrorMessage(from: error)
+                state = .error(errorMessage)
+                showError(errorMessage)
+            }
+        }
     }
     
     // MARK: - Flow Switching Methods

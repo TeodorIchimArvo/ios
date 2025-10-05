@@ -8,6 +8,7 @@
 import SwiftUI
 import GoogleMaps
 import MapTilerSDK
+import Networking
 
 @main
 struct ArvoApp: App {
@@ -39,5 +40,12 @@ struct ArvoApp: App {
         } else {
             print("⚠️ Google Maps API key not configured. Please add your API key to GoogleMapsConfig.swift")
         }
+        
+        // Initialize Google Sign-In
+        GoogleSignInHelper.shared.configure()
+        
+        // Initialize Supabase (this will be done automatically when Networking.shared is accessed)
+        _ = Networking.shared
     }
+    
 }

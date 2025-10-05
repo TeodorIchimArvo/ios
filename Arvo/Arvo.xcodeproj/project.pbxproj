@@ -10,6 +10,14 @@
 		3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB892E6B05A3005C7185 /* DesignSystem */; };
 		3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB8B2E6B05A7005C7185 /* Networking */; };
 		32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 32FE3EC12E7A99E000305589 /* MapTilerSDK */; };
+		4C1287602E89A43D00C26F95 /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 4C12875F2E89A43D00C26F95 /* Auth */; };
+		4C1287622E89A43D00C26F95 /* Functions in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287612E89A43D00C26F95 /* Functions */; };
+		4C1287642E89A43D00C26F95 /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287632E89A43D00C26F95 /* PostgREST */; };
+		4C1287662E89A43D00C26F95 /* Realtime in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287652E89A43D00C26F95 /* Realtime */; };
+		4C1287682E89A43D00C26F95 /* Storage in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287672E89A43D00C26F95 /* Storage */; };
+		4C12876A2E89A43D00C26F95 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287692E89A43D00C26F95 /* Supabase */; };
+		4C1287712E89A74900C26F95 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287702E89A74900C26F95 /* GoogleSignIn */; };
+		4C1287732E89A74900C26F95 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287722E89A74900C26F95 /* GoogleSignInSwift */; };
 		4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */; };
 		4C8561012E76BCB800C4D37D /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8561002E76BCB800C4D37D /* GoogleMaps */; };
 /* End PBXBuildFile section */
@@ -33,10 +41,18 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4C12876A2E89A43D00C26F95 /* Supabase in Frameworks */,
+				4C1287662E89A43D00C26F95 /* Realtime in Frameworks */,
 				4C8561012E76BCB800C4D37D /* GoogleMaps in Frameworks */,
 				3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */,
+				4C1287602E89A43D00C26F95 /* Auth in Frameworks */,
+				4C1287732E89A74900C26F95 /* GoogleSignInSwift in Frameworks */,
+				4C1287712E89A74900C26F95 /* GoogleSignIn in Frameworks */,
 				4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */,
+				4C1287642E89A43D00C26F95 /* PostgREST in Frameworks */,
+				4C1287622E89A43D00C26F95 /* Functions in Frameworks */,
 				3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */,
+				4C1287682E89A43D00C26F95 /* Storage in Frameworks */,
 				32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -95,6 +111,14 @@
 				4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */,
 				4C8561002E76BCB800C4D37D /* GoogleMaps */,
 				32FE3EC12E7A99E000305589 /* MapTilerSDK */,
+				4C12875F2E89A43D00C26F95 /* Auth */,
+				4C1287612E89A43D00C26F95 /* Functions */,
+				4C1287632E89A43D00C26F95 /* PostgREST */,
+				4C1287652E89A43D00C26F95 /* Realtime */,
+				4C1287672E89A43D00C26F95 /* Storage */,
+				4C1287692E89A43D00C26F95 /* Supabase */,
+				4C1287702E89A74900C26F95 /* GoogleSignIn */,
+				4C1287722E89A74900C26F95 /* GoogleSignInSwift */,
 			);
 			productName = Arvo;
 			productReference = 3263EAFA2E6AFE46005C7185 /* Arvo.app */;
@@ -134,6 +158,8 @@
 				4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */,
 				4C8560FF2E76BCB800C4D37D /* XCRemoteSwiftPackageReference "ios-maps-sdk" */,
 				32FE3EC02E7A99E000305589 /* XCRemoteSwiftPackageReference "maptiler-sdk-swift" */,
+				4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				4C12876F2E89A74900C26F95 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3263EAFB2E6AFE46005C7185 /* Products */;
@@ -387,6 +413,22 @@
 				minimumVersion = 1.0.2;
 			};
 		};
+		4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.5.1;
+			};
+		};
+		4C12876F2E89A74900C26F95 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.0.0;
+			};
+		};
 		4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/quassum/SwiftUI-Tooltip";
@@ -418,6 +460,46 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 32FE3EC02E7A99E000305589 /* XCRemoteSwiftPackageReference "maptiler-sdk-swift" */;
 			productName = MapTilerSDK;
+		};
+		4C12875F2E89A43D00C26F95 /* Auth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Auth;
+		};
+		4C1287612E89A43D00C26F95 /* Functions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Functions;
+		};
+		4C1287632E89A43D00C26F95 /* PostgREST */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = PostgREST;
+		};
+		4C1287652E89A43D00C26F95 /* Realtime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Realtime;
+		};
+		4C1287672E89A43D00C26F95 /* Storage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Storage;
+		};
+		4C1287692E89A43D00C26F95 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+		4C1287702E89A74900C26F95 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12876F2E89A74900C26F95 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		4C1287722E89A74900C26F95 /* GoogleSignInSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C12876F2E89A74900C26F95 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignInSwift;
 		};
 		4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */ = {
 			isa = XCSwiftPackageProductDependency;

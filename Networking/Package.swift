@@ -7,19 +7,24 @@ let package = Package(
     name: "Networking",
     platforms: [.iOS(.v17)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "Networking",
             targets: ["Networking"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/Alamofire/Alamofire.git", .upToNextMajor(from: "5.10.2")),
+        .package(url: "https://github.com/supabase/supabase-swift.git", from: "2.0.0"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
-            name: "Networking"),
+            name: "Networking",
+            dependencies: [
+                .product(name: "Supabase", package: "supabase-swift"),
+                .product(name: "Auth", package: "supabase-swift"),
+                .product(name: "Realtime", package: "supabase-swift"),
+                .product(name: "Storage", package: "supabase-swift"),
+                .product(name: "Functions", package: "supabase-swift"),
+                .product(name: "PostgREST", package: "supabase-swift"),
+            ]),
 
     ]
 )
