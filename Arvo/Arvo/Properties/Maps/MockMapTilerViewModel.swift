@@ -28,11 +28,32 @@ final class MockMapTilerViewModel: MapTilerViewModel {
             PropertyCardModel.mockedFifthProperty
         ]
         
+        print("🚀 Mock: Loaded \(properties.count) properties")
+        
+        // Initialize cluster manager with data source (same as parent)
+        self.dataSource = DefaultPropertyDataSource(properties: properties)
+        if let dataSource = self.dataSource {
+            self.clusterManager = ClusterManager(mapView: self.mapView, dataSource: dataSource)
+            
+            // Wire up property tap to call the viewModel's callback (which will be set by the view)
+            self.clusterManager?.onPropertyTapped = { [weak self] property in
+                print("🔗 Mock: ClusterManager.onPropertyTapped triggered, forwarding to viewModel.onAnnotationTapped")
+                self?.onAnnotationTapped?(property)
+            }
+            
+            self.clusterManager?.onClusterTapped = { [weak self] cluster in
+                print("Mock: Cluster tapped with \(cluster.count) properties")
+            }
+            print("🚀 Mock: ClusterManager initialized successfully")
+        }
+        
+        isLoading = false
+        
+        // Add markers after cluster manager is initialized
         addMarkers()
         Task {
             await mapTilerManager.addBuildingPolygonsToMap()
         }
-        isLoading = false
     }
     
     override func resetCamera() {

@@ -126,6 +126,7 @@ class PropertyAnnotationView: MTCustomAnnotationView {
     }
     
     @objc private func handleTap() {
+        print("🏠 PropertyAnnotationView tapped: \(propertyCard.title)")
         // No animation - just handle the tap
         onTap()
     }

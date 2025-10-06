@@ -29,6 +29,7 @@ struct MapTilerView: View {
                 
                 // Set up annotation tap handler
                 viewModel.onAnnotationTapped = { property in
+                    print("🚀 MapTilerView: Navigating to property details for: \(property.title)")
                     path.append(.propertyDetails(propertyCard: property))
                 }
                 

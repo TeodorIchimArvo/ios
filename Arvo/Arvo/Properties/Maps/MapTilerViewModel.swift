@@ -21,6 +21,7 @@ protocol MapTilerViewModelProtocol: ObservableObject {
     var customAnnotations: [PropertyAnnotationView] { get set }
     var isLoading: Bool { get }
     var errorMessage: String? { get set }
+    var isClusteringEnabled: Bool { get set }
     
     func loadProperties()
     func resetCamera()
@@ -39,6 +40,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     @Published var customAnnotations: [PropertyAnnotationView] = []
     @Published var isLoading = false
     @Published var errorMessage: String?
+    @Published var isClusteringEnabled: Bool = true // Clustering enabled by default
     
     // MARK: - Private Properties
     private(set) var mapView: MTMapView
@@ -47,6 +49,11 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     
     // MapTiler manager for handling all MapTiler-specific operations
     let mapTilerManager: MapTilerManager
+    
+    // Cluster manager for handling clustering logic (OCP - Open/Closed Principle)
+    // Internal so subclasses can access
+    var clusterManager: ClusterManager?
+    var dataSource: DefaultPropertyDataSource?
     
     // Callback for annotation taps
     var onAnnotationTapped: ((PropertyCardModel) -> Void)?
@@ -98,9 +105,36 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             await MainActor.run {
                 self.properties = loadedProperties
                 self.isLoading = false
+                
+                print("🚀 Loaded \(loadedProperties.count) properties")
+                print("🚀 Clustering enabled: \(self.isClusteringEnabled)")
+                
+                // Initialize cluster manager with data source
+                self.dataSource = DefaultPropertyDataSource(properties: loadedProperties)
+                if let dataSource = self.dataSource {
+                    self.clusterManager = ClusterManager(mapView: self.mapView, dataSource: dataSource)
+                    
+                    // Wire up property tap to call the viewModel's callback (which will be set by the view)
+                    self.clusterManager?.onPropertyTapped = { [weak self] property in
+                        print("🔗 ClusterManager.onPropertyTapped triggered, forwarding to viewModel.onAnnotationTapped")
+                        self?.onAnnotationTapped?(property)
+                    }
+                    
+                    self.clusterManager?.onClusterTapped = { [weak self] cluster in
+                        // Cluster tap will automatically zoom in (handled by ClusterManager)
+                        print("Cluster tapped with \(cluster.count) properties")
+                    }
+                    print("🚀 ClusterManager initialized successfully")
+                } else {
+                    print("⚠️ Failed to initialize ClusterManager - dataSource is nil")
+                }
             }
             
-            // Add markers and polygons after properties are loaded
+            // IMPORTANT: Add markers AFTER cluster manager is initialized
+            // Must happen after MainActor.run completes
+            await MainActor.run {
+                print("🚀 Now calling addMarkers()")
+            }
             addMarkers()
             await mapTilerManager.addBuildingPolygonsToMap()
         }
@@ -132,6 +166,11 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     /// Remove all markers from map
     func removeAllMarkers() {
         Task {
+            // Remove cluster manager annotations if enabled
+            if isClusteringEnabled, let clusterManager = clusterManager {
+                clusterManager.removeAllAnnotations()
+            }
+            
             // Remove all markers
             for marker in mapItems {
                 await mapView.removeMarker(marker)
@@ -158,11 +197,42 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     
     /// Update annotations for zoom level changes
     func updateAnnotationsForZoom(_ zoomLevel: Double) {
-        currentZoomLevel = zoomLevel
-        
-        // Update all annotations with new zoom level
-        for annotation in customAnnotations {
-            annotation.updateForZoomLevel(zoomLevel)
+        // Use cluster manager if enabled
+        if isClusteringEnabled, let clusterManager = clusterManager {
+            // Check if zoom level crossed the clustering threshold
+            let threshold = clusterManager.getClusterThreshold()
+            let previouslyShowingClusters = currentZoomLevel < threshold
+            let nowShowingClusters = zoomLevel < threshold
+            
+            // Check if zoom changed significantly within cluster mode
+            // This triggers re-clustering to merge/split clusters based on new zoom-aware distance
+            let zoomChangedSignificantly = abs(zoomLevel - currentZoomLevel) > 0.5
+            let inClusterMode = nowShowingClusters
+            
+            // Update current zoom level AFTER checking the previous state
+            currentZoomLevel = zoomLevel
+            
+            // If state changed (cluster <-> individual), update clusters
+            if previouslyShowingClusters != nowShowingClusters {
+                print("🔄 Zoom threshold crossed: \(currentZoomLevel) - Updating clusters")
+                clusterManager.updateClusters(for: zoomLevel)
+            } else if inClusterMode && zoomChangedSignificantly {
+                // Re-cluster when zoom changes significantly within cluster mode
+                // This ensures clusters merge/split based on zoom-aware distance
+                print("🔄 Significant zoom change in cluster mode: \(currentZoomLevel) - Re-clustering")
+                clusterManager.updateClusters(for: zoomLevel)
+            } else {
+                // Just update scaling (minor zoom changes)
+                clusterManager.updateAnnotationsForZoom(zoomLevel)
+            }
+        } else {
+            // Update current zoom level
+            currentZoomLevel = zoomLevel
+            
+            // Update all annotations with new zoom level (legacy behavior)
+            for annotation in customAnnotations {
+                annotation.updateForZoomLevel(zoomLevel)
+            }
         }
     }
     
@@ -192,29 +262,52 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             annotation.remove()
         }
         
-        // Create new custom annotations
-        var newAnnotations: [PropertyAnnotationView] = []
+        // Get current zoom level
+        let currentZoom = await mapView.getZoom()
         
-        for property in properties {
-            // Create custom annotation view
-            let annotation = PropertyAnnotationView(propertyCard: property) { [weak self] in
-                // Handle annotation tap
-                self?.onAnnotationTapped?(property)
+        print("🗺️ addMarkersToMap: Current zoom: \(currentZoom)")
+        print("🗺️ Clustering enabled: \(isClusteringEnabled)")
+        print("🗺️ ClusterManager exists: \(clusterManager != nil)")
+        
+        // Use cluster manager if enabled
+        if isClusteringEnabled, let clusterManager = clusterManager {
+            print("🗺️ Using ClusterManager to display annotations")
+            // Clear any existing annotations managed by cluster manager
+            clusterManager.removeAllAnnotations()
+            
+            // Let cluster manager handle annotation display based on zoom
+            clusterManager.updateClusters(for: currentZoom)
+            
+            // Clear local annotations since cluster manager handles them
+            await MainActor.run {
+                self.customAnnotations.removeAll()
+                self.mapItems.removeAll()
+            }
+        } else {
+            // Legacy behavior - show all annotations
+            // Create new custom annotations
+            var newAnnotations: [PropertyAnnotationView] = []
+            
+            for property in properties {
+                // Create custom annotation view
+                let annotation = PropertyAnnotationView(propertyCard: property) { [weak self] in
+                    // Handle annotation tap
+                    self?.onAnnotationTapped?(property)
+                }
+                
+                // Set initial scale based on current zoom level
+                annotation.updateForZoomLevel(currentZoom)
+                
+                // Add annotation to map
+                await annotation.addTo(mapView)
+                newAnnotations.append(annotation)
             }
             
-            // Set initial scale based on current zoom level
-            let currentZoom = await mapView.getZoom()
-            annotation.updateForZoomLevel(currentZoom)
-            
-            // Add annotation to map
-            await annotation.addTo(mapView)
-            newAnnotations.append(annotation)
-        }
-        
-        // Update annotations on main actor
-        await MainActor.run {
-            self.customAnnotations = newAnnotations
-            self.mapItems.removeAll() // Clear markers since we're using annotations now
+            // Update annotations on main actor
+            await MainActor.run {
+                self.customAnnotations = newAnnotations
+                self.mapItems.removeAll() // Clear markers since we're using annotations now
+            }
         }
         
         // Center the map on the annotations after they're added
