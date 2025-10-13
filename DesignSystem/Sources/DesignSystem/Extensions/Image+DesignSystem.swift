@@ -76,6 +76,9 @@ public extension Image {
     /// Test property image from the design system
     static let testPropertyImage = Image("testPropertyImage", bundle: Bundle.module)
     
+    /// mapPropertyIcon image from the design system
+    static let mapPropertyIcon = Image("mapPropertyIcon", bundle: Bundle.module)
+    
     // MARK: - Step Card Icons
     /// Step card agreement icon from the design system
     static let stepCardAgreement = Image("step-card-agreement", bundle: Bundle.module)

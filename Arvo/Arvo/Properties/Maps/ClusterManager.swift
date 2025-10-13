@@ -2,7 +2,7 @@
 //  ClusterManager.swift
 //  Arvo
 //
-//  Created by AI Assistant on 05.10.2025.
+//  Created by Farid Shabonov on 05.10.2025.
 //
 
 import Foundation
@@ -52,8 +52,8 @@ class ClusterManager: ClusterManagerProtocol {
     private(set) var individualAnnotations: [PropertyAnnotationView] = []
     
     // Zoom thresholds
-    private let clusterZoomThreshold: Double = 12.0 // Show clusters below this zoom level
-    private let showSingleAsClusterThreshold: Double = 12.0 // Show even single properties as cluster badges below this zoom
+    private let clusterZoomThreshold: Double = 18.0 // Show clusters below this zoom level
+    private let showSingleAsClusterThreshold: Double = 18.0 // Show even single properties as cluster badges below this zoom
     private let baseClusteringDistance: Double = 0.01 // Base distance threshold for clustering at high zoom (in degrees)
     
     // Callback for annotation taps

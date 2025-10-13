@@ -2,7 +2,7 @@
 //  PropertyAnnotationView.swift
 //  Arvo
 //
-//  Created by AI Assistant on 28.09.2025.
+//  Created by Farid Shabonov on 28.09.2025.
 //
 
 import UIKit
@@ -18,14 +18,35 @@ class PropertyAnnotationView: MTCustomAnnotationView {
     private let containerView = UIView()
     private let titleLabel = UILabel()
     private let priceLabel = UILabel()
+    private let shapeLayer = CAShapeLayer()
     
+    // Design dimensions from SVG
+    private var cardWidth: CGFloat = 142 // Will be calculated dynamically
+    private let cardHeight: CGFloat = 54
+    private let cornerRadius: CGFloat = 6
+    private let triangleHeight: CGFloat = 5
+    private let triangleWidth: CGFloat = 5
+    
+    // Padding constants
+    private let horizontalPadding: CGFloat = 12
+    private let verticalPadding: CGFloat = 8
     
     init(propertyCard: PropertyCardModel, onTap: @escaping () -> Void) {
         self.propertyCard = propertyCard
         self.onTap = onTap
         
-        let size = CGSize(width: 200, height: 80)
-        let offset = MTPoint(x: 0, y: -40) // Offset to position above the property
+        // Calculate required width based on content
+        let calculatedWidth = Self.calculateRequiredWidth(for: propertyCard, horizontalPadding: 12)
+        // Minimum 142pt, maximum 250pt to prevent overly wide annotations
+        self.cardWidth = min(max(142, calculatedWidth), 250)
+        
+        // Total size includes card + triangle
+        let totalHeight = cardHeight + triangleHeight
+        let size = CGSize(width: cardWidth, height: totalHeight)
+        
+        // Position 5 points above property + half height + triangle
+        let yOffset = -(totalHeight + 5)
+        let offset = MTPoint(x: 0, y: yOffset)
         
         super.init(size: size, coordinates: propertyCard.coordinate, offset: offset)
         
@@ -34,30 +55,67 @@ class PropertyAnnotationView: MTCustomAnnotationView {
         setupTapGesture()
     }
     
+    private static func calculateRequiredWidth(for property: PropertyCardModel, horizontalPadding: CGFloat) -> CGFloat {
+        // Create temporary labels to measure text
+        let titleLabel = UILabel()
+        titleLabel.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+        titleLabel.text = property.title
+        titleLabel.numberOfLines = 1
+        
+        let priceLabel = UILabel()
+        priceLabel.font = UIFont.systemFont(ofSize: 16, weight: .bold)
+        
+        // Format price
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = "AED"
+        formatter.maximumFractionDigits = 0
+        
+        if let formattedPrice = formatter.string(from: NSNumber(value: property.price)) {
+            priceLabel.text = formattedPrice
+        } else {
+            priceLabel.text = "AED \(Int(property.price))"
+        }
+        
+        // Measure required sizes
+        let titleSize = titleLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: 20))
+        let priceSize = priceLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: 20))
+        
+        // Take the wider of the two + padding
+        let maxTextWidth = max(titleSize.width, priceSize.width)
+        return maxTextWidth + (horizontalPadding * 2)
+    }
+    
     @MainActor required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
     
     private func setupView() {
+        // Create custom shape with rounded rectangle + triangle
+        let shapePath = createAnnotationShape()
+        
+        // Configure shape layer
+        shapeLayer.path = shapePath.cgPath
+        shapeLayer.fillColor = UIColor.white.cgColor
+        shapeLayer.shadowColor = UIColor.black.cgColor
+        shapeLayer.shadowOffset = CGSize(width: 0, height: 0)
+        shapeLayer.shadowOpacity = 0.25
+        shapeLayer.shadowRadius = 6
+        
         // Container setup
-        containerView.backgroundColor = .white
-        containerView.layer.cornerRadius = 12
-        containerView.layer.shadowColor = UIColor.black.cgColor
-        containerView.layer.shadowOffset = CGSize(width: 0, height: 2)
-        containerView.layer.shadowOpacity = 0.15
-        containerView.layer.shadowRadius = 8
-        containerView.layer.borderWidth = 1
-        containerView.layer.borderColor = UIColor.systemGray5.cgColor
+        containerView.backgroundColor = .clear
+        containerView.layer.insertSublayer(shapeLayer, at: 0)
         
-        // Title label setup
+        // Title label setup - matching SVG text style
         titleLabel.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
-        titleLabel.textColor = UIColor.label
-        titleLabel.numberOfLines = 2
+        titleLabel.textColor = UIColor(red: 0x21/255.0, green: 0x27/255.0, blue: 0x2A/255.0, alpha: 1.0)
+        titleLabel.numberOfLines = 1
         titleLabel.textAlignment = .left
+        titleLabel.lineBreakMode = .byTruncatingTail
         
-        // Price label setup
+        // Price label setup - matching SVG text style
         priceLabel.font = UIFont.systemFont(ofSize: 16, weight: .bold)
-        priceLabel.textColor = UIColor.label
+        priceLabel.textColor = UIColor(red: 0x25/255.0, green: 0x23/255.0, blue: 0x22/255.0, alpha: 1.0)
         priceLabel.textAlignment = .left
         
         // Add subviews
@@ -69,28 +127,96 @@ class PropertyAnnotationView: MTCustomAnnotationView {
         setupConstraints()
     }
     
+    private func createAnnotationShape() -> UIBezierPath {
+        let path = UIBezierPath()
+        
+        // Start from top-left corner (after radius)
+        path.move(to: CGPoint(x: cornerRadius, y: 0))
+        
+        // Top edge to top-right corner
+        path.addLine(to: CGPoint(x: cardWidth - cornerRadius, y: 0))
+        
+        // Top-right corner
+        path.addArc(
+            withCenter: CGPoint(x: cardWidth - cornerRadius, y: cornerRadius),
+            radius: cornerRadius,
+            startAngle: -.pi / 2,
+            endAngle: 0,
+            clockwise: true
+        )
+        
+        // Right edge to bottom-right corner
+        path.addLine(to: CGPoint(x: cardWidth, y: cardHeight - cornerRadius))
+        
+        // Bottom-right corner
+        path.addArc(
+            withCenter: CGPoint(x: cardWidth - cornerRadius, y: cardHeight - cornerRadius),
+            radius: cornerRadius,
+            startAngle: 0,
+            endAngle: .pi / 2,
+            clockwise: true
+        )
+        
+        // Bottom edge to triangle start (center - half triangle width)
+        let triangleCenterX = cardWidth / 2
+        path.addLine(to: CGPoint(x: triangleCenterX + (triangleWidth / 2), y: cardHeight))
+        
+        // Triangle pointer (pointing down)
+        path.addLine(to: CGPoint(x: triangleCenterX, y: cardHeight + triangleHeight))
+        path.addLine(to: CGPoint(x: triangleCenterX - (triangleWidth / 2), y: cardHeight))
+        
+        // Continue bottom edge to bottom-left corner
+        path.addLine(to: CGPoint(x: cornerRadius, y: cardHeight))
+        
+        // Bottom-left corner
+        path.addArc(
+            withCenter: CGPoint(x: cornerRadius, y: cardHeight - cornerRadius),
+            radius: cornerRadius,
+            startAngle: .pi / 2,
+            endAngle: .pi,
+            clockwise: true
+        )
+        
+        // Left edge to top-left corner
+        path.addLine(to: CGPoint(x: 0, y: cornerRadius))
+        
+        // Top-left corner
+        path.addArc(
+            withCenter: CGPoint(x: cornerRadius, y: cornerRadius),
+            radius: cornerRadius,
+            startAngle: .pi,
+            endAngle: -.pi / 2,
+            clockwise: true
+        )
+        
+        path.close()
+        return path
+    }
+    
     private func setupConstraints() {
         containerView.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         priceLabel.translatesAutoresizingMaskIntoConstraints = false
         
+        let labelSpacing: CGFloat = 2
+        
         NSLayoutConstraint.activate([
-            // Container constraints
+            // Container constraints - fill entire view
             containerView.topAnchor.constraint(equalTo: topAnchor),
             containerView.leadingAnchor.constraint(equalTo: leadingAnchor),
             containerView.trailingAnchor.constraint(equalTo: trailingAnchor),
             containerView.bottomAnchor.constraint(equalTo: bottomAnchor),
             
-            // Title label constraints
-            titleLabel.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 12),
-            titleLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 12),
-            titleLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -12),
+            // Title label constraints - positioned in card area (not in triangle)
+            titleLabel.topAnchor.constraint(equalTo: containerView.topAnchor, constant: verticalPadding),
+            titleLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: horizontalPadding),
+            titleLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -horizontalPadding),
             
             // Price label constraints
-            priceLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4),
-            priceLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 12),
-            priceLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -12),
-            priceLabel.bottomAnchor.constraint(lessThanOrEqualTo: containerView.bottomAnchor, constant: -12)
+            priceLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: labelSpacing),
+            priceLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: horizontalPadding),
+            priceLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -horizontalPadding),
+            priceLabel.bottomAnchor.constraint(lessThanOrEqualTo: containerView.bottomAnchor, constant: -(triangleHeight + verticalPadding))
         ])
     }
     
@@ -164,17 +290,20 @@ class PropertyAnnotationView: MTCustomAnnotationView {
     // MARK: - Public Methods
     
     func updateHighlighted(_ highlighted: Bool) {
-        UIView.animate(withDuration: 0.2) {
-            if highlighted {
-                self.containerView.backgroundColor = UIColor.systemBlue.withAlphaComponent(0.1)
-                self.containerView.layer.borderColor = UIColor.systemBlue.cgColor
-                self.containerView.layer.borderWidth = 2
-            } else {
-                self.containerView.backgroundColor = .white
-                self.containerView.layer.borderColor = UIColor.systemGray5.cgColor
-                self.containerView.layer.borderWidth = 1
-            }
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.2)
+        
+        if highlighted {
+            shapeLayer.fillColor = UIColor.systemBlue.withAlphaComponent(0.1).cgColor
+            shapeLayer.strokeColor = UIColor.systemBlue.cgColor
+            shapeLayer.lineWidth = 2
+        } else {
+            shapeLayer.fillColor = UIColor.white.cgColor
+            shapeLayer.strokeColor = nil
+            shapeLayer.lineWidth = 0
         }
+        
+        CATransaction.commit()
     }
     
     func updateForZoomLevel(_ zoomLevel: Double) {

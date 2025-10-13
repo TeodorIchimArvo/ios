@@ -2,13 +2,14 @@
 //  ClusterAnnotationView.swift
 //  Arvo
 //
-//  Created by AI Assistant on 05.10.2025.
+//  Created by Farid Shabonov on 05.10.2025.
 //
 
 import UIKit
 import MapTilerSDK
 import DesignSystem
 import MapKit
+import SwiftUI
 
 /// Custom annotation view for displaying property clusters on the map
 class ClusterAnnotationView: MTCustomAnnotationView {
@@ -67,7 +68,7 @@ class ClusterAnnotationView: MTCustomAnnotationView {
         // Icon setup (house icon for properties)
         iconImageView.contentMode = .scaleAspectFit
         iconImageView.tintColor = .white
-        iconImageView.image = UIImage(systemName: "house.fill")
+        iconImageView.image = Image.mapPropertyIcon.convertImageToUIImage()
         
         // Add subviews
         addSubview(containerView)
@@ -173,15 +174,18 @@ class ClusterAnnotationView: MTCustomAnnotationView {
     
     /// Get color based on cluster size (more properties = darker/more prominent color)
     private func getColorForClusterSize(_ count: Int) -> UIColor {
+        // Use PrimaryOrange (#EE4F00) for all clusters with varying opacity
+        let baseColor = UIColor(Color.primaryOrange)
+        
         switch count {
         case 0...5:
-            return UIColor.systemBlue.withAlphaComponent(0.8)
+            return baseColor.withAlphaComponent(0.8)
         case 6...10:
-            return UIColor.systemIndigo.withAlphaComponent(0.85)
+            return baseColor.withAlphaComponent(0.85)
         case 11...20:
-            return UIColor.systemPurple.withAlphaComponent(0.9)
+            return baseColor.withAlphaComponent(0.9)
         default:
-            return UIColor.systemPink.withAlphaComponent(0.95)
+            return baseColor.withAlphaComponent(0.95)
         }
     }
     
