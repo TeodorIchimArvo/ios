@@ -9,7 +9,9 @@ import Foundation
 import Supabase
 import Auth
 import AuthenticationServices
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Authentication service for handling all auth operations
 @MainActor
@@ -107,6 +109,7 @@ public class AuthService: ObservableObject {
     
     /// Resend email confirmation
     public func resendEmailConfirmation(email: String) async throws {
+        print("📧 AuthService - Resending email confirmation to: \(email)")
         isLoading = true
         errorMessage = nil
         
@@ -115,8 +118,10 @@ public class AuthService: ObservableObject {
                 email: email,
                 type: .signup
             )
+            print("✅ AuthService - Email confirmation resent successfully")
             isLoading = false
         } catch {
+            print("❌ AuthService - Failed to resend email confirmation: \(error.localizedDescription)")
             isLoading = false
             errorMessage = error.localizedDescription
             throw error
@@ -145,17 +150,38 @@ public class AuthService: ObservableObject {
     
     // MARK: - Google Authentication
     
+    /// Sign in with Google using Supabase OAuth flow
+    public func signInWithOAuth(provider: Provider) async throws -> Session {
+        isLoading = true
+        errorMessage = nil
+        
+        do {
+            let response = try await auth.signInWithOAuth(
+                provider: provider,
+                redirectTo: URL(string: "arvo://auth/callback")
+            )
+            
+            isLoading = false
+            return response
+        } catch {
+            isLoading = false
+            errorMessage = error.localizedDescription
+            throw error
+        }
+    }
+    
     /// Sign in with Google using ID token
     /// This method should be called from the main app after Google Sign-In
-    public func signInWithGoogleToken(_ idToken: String) async throws -> Session {
+    public func signInWithGoogleToken(idToken: String, accessToken: String) async throws -> Session {
         isLoading = true
         errorMessage = nil
         
         do {
             let response = try await auth.signInWithIdToken(
-                credentials: .init(
+                credentials: OpenIDConnectCredentials(
                     provider: .google,
-                    idToken: idToken
+                    idToken: idToken,
+                    accessToken: accessToken
                 )
             )
             
@@ -211,17 +237,100 @@ public class AuthService: ObservableObject {
     
     /// Sign out the current user
     public func signOut() async throws {
+        print("🚪 AuthService - Starting sign out...")
         isLoading = true
         errorMessage = nil
         
         do {
-            try await auth.signOut()
+            try await supabaseManager.signOut()
+            print("✅ AuthService - Sign out successful")
             isLoading = false
         } catch {
+            print("❌ AuthService - Sign out failed: \(error.localizedDescription)")
             isLoading = false
             errorMessage = error.localizedDescription
             throw error
         }
+    }
+    
+    /// Delete the current user's account
+    public func deleteAccount() async throws {
+        print("🗑️ AuthService - Starting account deletion...")
+        isLoading = true
+        errorMessage = nil
+        
+        do {
+            // Use the admin API to delete the user
+            if let userId = auth.currentUser?.id {
+                try await auth.admin.deleteUser(id: userId)
+                print("✅ AuthService - Account deletion successful")
+                isLoading = false
+            }
+        } catch {
+            print("❌ AuthService - Account deletion failed: \(error.localizedDescription)")
+            isLoading = false
+            errorMessage = error.localizedDescription
+            throw error
+        }
+    }
+    
+    /// Check if user is properly authenticated by fetching private data
+    public func checkAuthenticationStatus() async throws -> Bool {
+        print("🔐 AuthService - Checking authentication status...")
+        
+        do {
+            // Try to fetch user data that requires authentication
+            let user = try await auth.user()
+            print("✅ AuthService - User is authenticated: \(user.email ?? "No email")")
+            print("   - User ID: \(user.id)")
+            print("   - Email confirmed: \(user.emailConfirmedAt != nil)")
+            return true
+        } catch {
+            print("❌ AuthService - User is not authenticated: \(error.localizedDescription)")
+            return false
+        }
+    }
+    
+    /// Get the user's display name from auth metadata
+    public var displayName: String? {
+        guard let user = currentUser else { return nil }
+        
+        // Try to get display name from metadata
+        if let displayNameJSON = user.userMetadata["display_name"],
+           let displayName = displayNameJSON.stringValue, !displayName.isEmpty {
+            return displayName
+        }
+        
+        // Fallback: construct from first and last name
+        let firstName = user.userMetadata["first_name"]?.stringValue ?? ""
+        let lastName = user.userMetadata["last_name"]?.stringValue ?? ""
+        
+        if !firstName.isEmpty || !lastName.isEmpty {
+            return "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces)
+        }
+        
+        // Final fallback: use email
+        return user.email
+    }
+    
+    /// Update user metadata with display name and other profile information
+    public func updateUserMetadata(displayName: String, firstName: String, lastName: String) async throws {
+        guard let user = currentUser else {
+            throw NSError(domain: "AuthService", code: 401, userInfo: [NSLocalizedDescriptionKey: "No authenticated user"])
+        }
+        
+        // Update user metadata
+        var updatedMetadata = user.userMetadata
+        updatedMetadata["display_name"] = try AnyJSON(displayName)
+        updatedMetadata["first_name"] = try AnyJSON(firstName)
+        updatedMetadata["last_name"] = try AnyJSON(lastName)
+
+        // Update the user profile
+        try await auth.update(user: UserAttributes(
+            data: updatedMetadata
+        ))
+        
+        print("✅ Updated auth display name: \(displayName)")
     }
     
     // MARK: - Helper Methods
@@ -320,10 +429,14 @@ private class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegat
 
 extension AppleSignInCoordinator: ASAuthorizationControllerPresentationContextProviding {
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        #if canImport(UIKit)
         guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
               let window = windowScene.windows.first else {
             fatalError("No window found")
         }
         return window
+        #else
+        fatalError("Apple Sign-In not supported on this platform")
+        #endif
     }
 }

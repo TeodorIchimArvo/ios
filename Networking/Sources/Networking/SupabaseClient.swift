@@ -41,7 +41,9 @@ public class SupabaseClientManager: ObservableObject {
     
     /// Sign out the current user
     public func signOut() async throws {
+        print("🚪 SupabaseClientManager - Starting sign out...")
         try await auth.signOut()
+        print("✅ SupabaseClientManager - Sign out successful")
     }
     
     /// Get the current user session (async)
@@ -51,7 +53,8 @@ public class SupabaseClientManager: ObservableObject {
     
     /// Check if user is authenticated (async)
     public func isUserAuthenticated() async throws -> Bool {
-        return try await auth.user().isAnonymous != false
+        let user = try await auth.user()
+        return user != nil && user.isAnonymous == false
     }
     
     /// Get the current user session (synchronous - for instant access)
@@ -61,7 +64,7 @@ public class SupabaseClientManager: ObservableObject {
     
     /// Check if user is authenticated (synchronous - for instant access)
     public var isAuthenticated: Bool {
-        return auth.currentUser?.isAnonymous != false
+        return auth.currentUser != nil && auth.currentUser?.isAnonymous == false
     }
 }
 

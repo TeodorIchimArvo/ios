@@ -10,6 +10,7 @@ import SwiftUI
 import Combine
 import Networking
 import Supabase
+import Auth
 
 @MainActor
 public class OnboardingViewModel: ObservableObject {
@@ -20,10 +21,15 @@ public class OnboardingViewModel: ObservableObject {
     @Published public var currentStepIndex: Int = 0
     @Published public var errorMessage: String?
     
+    // MARK: - Persistence Keys
+    private let onboardingProgressKey = "onboarding_progress_step_index"
+    private let onboardingUserDataKey = "onboarding_user_data"
+    
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
     private let authService = AuthService.shared
     private let googleSignInHelper = GoogleSignInHelper.shared
+    private let databaseService = DatabaseService.shared
     
     // MARK: - Computed Properties
     public var currentStep: OnboardingStep {
@@ -48,10 +54,205 @@ public class OnboardingViewModel: ObservableObject {
     }
     
     // MARK: - Public Methods
+    
+    /// Save onboarding progress to UserDefaults
+    private func saveOnboardingProgress() {
+        // Only save progress after authentication steps (signUp, signIn, confirmCode)
+        let authSteps: [OnboardingStep] = [.signUp, .signIn, .confirmCode]
+        
+        if !authSteps.contains(currentStep) {
+            print("💾 Saving onboarding progress: step \(currentStepIndex) (\(currentStep))")
+            UserDefaults.standard.set(currentStepIndex, forKey: onboardingProgressKey)
+            
+            // Also save user data
+            if let userDataEncoded = try? JSONEncoder().encode(userData) {
+                UserDefaults.standard.set(userDataEncoded, forKey: onboardingUserDataKey)
+            }
+        }
+    }
+    
+    /// Restore onboarding progress from UserDefaults
+    private func restoreOnboardingProgress() {
+        let savedStepIndex = UserDefaults.standard.integer(forKey: onboardingProgressKey)
+        
+        // Only restore if we have a valid saved step and user is authenticated
+        if savedStepIndex > 0 && authService.isAuthenticated {
+            print("🔄 Restoring onboarding progress: step \(savedStepIndex)")
+            currentStepIndex = savedStepIndex
+            
+            // Restore user data
+            if let userDataData = UserDefaults.standard.data(forKey: onboardingUserDataKey),
+               let restoredUserData = try? JSONDecoder().decode(OnboardingUserData.self, from: userDataData) {
+                userData = restoredUserData
+                print("✅ Restored user data from previous session")
+            }
+        }
+    }
+    
+    /// Clear onboarding progress (called when onboarding is completed)
+    private func clearOnboardingProgress() {
+        print("🗑️ Clearing onboarding progress")
+        UserDefaults.standard.removeObject(forKey: onboardingProgressKey)
+        UserDefaults.standard.removeObject(forKey: onboardingUserDataKey)
+    }
+    
+    /// Save profile data to backend
+    private func saveProfileData() async {
+        guard let userId = authService.currentUser?.id else {
+            print("❌ No authenticated user found for profile creation")
+            return
+        }
+        
+        print("💾 Saving profile data for user: \(userId)")
+        
+        do {
+            // Create profile from onboarding data
+            let profile = Profile(
+                id: userId,
+                createdAt: Date(),
+                updatedAt: Date(),
+                kycState: .unverified,
+                userId: userId,
+                firstName: userData.firstName.isEmpty ? nil : userData.firstName,
+                lastName: userData.lastName.isEmpty ? nil : userData.lastName,
+                phonePrefix: userData.phoneNumber.isEmpty ? nil : extractPhonePrefix(from: userData.phoneNumber),
+                phoneNumber: userData.phoneNumber.isEmpty ? nil : extractPhoneNumber(from: userData.phoneNumber),
+                residency: await findCountryUUID(by: userData.residency),
+                birthdate: userData.dateOfBirth.isEmpty ? nil : userData.dateOfBirth,
+                kycStatus: .unverified,
+                citizenship: await findCountryUUID(by: userData.citizenship),
+                investPerMonth: parseInvestmentAmount(from: userData.monthlyInvestmentAmount),
+                employmentStatus: await findDictionaryValueUUID(by: userData.employmentStatus, in: "employment_status"),
+                employmentIndustry: await findDictionaryValueUUID(by: userData.employmentIndustry, in: "employment_industry"),
+                jobTitle: await findDictionaryValueUUID(by: userData.jobTitle, in: "job_title"),
+                wealthSource: await findDictionaryValueUUID(by: userData.wealthSource, in: "wealth_source")
+            )
+            
+            let savedProfile = try await databaseService.upsertProfile(profile)
+            print("✅ Profile saved successfully: \(savedProfile.id)")
+            
+            // Set display name in auth object if we have name data
+            await updateAuthDisplayName()
+            
+        } catch {
+            print("❌ Failed to save profile: \(error.localizedDescription)")
+            // Don't throw error here to avoid breaking onboarding flow
+            // Profile can be updated later
+        }
+    }
+    
+    /// Extract phone prefix from phone number
+    private func extractPhonePrefix(from phoneNumber: String) -> String {
+        // Extract country code from phone number (e.g., +971 from +971501234567)
+        if phoneNumber.hasPrefix("+") {
+            let components = phoneNumber.components(separatedBy: " ")
+            if components.count > 1 {
+                return components[0]
+            }
+        }
+        return "+971" // Default to UAE
+    }
+    
+    /// Extract phone number without prefix
+    private func extractPhoneNumber(from phoneNumber: String) -> String {
+        // Remove country code and return just the number
+        if phoneNumber.hasPrefix("+") {
+            let components = phoneNumber.components(separatedBy: " ")
+            if components.count > 1 {
+                return components[1]
+            }
+            return String(phoneNumber.dropFirst()) // Remove + if no space
+        }
+        return phoneNumber
+    }
+    
+    /// Parse date from string
+    private func parseDate(from dateString: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "dd/MM/yyyy"
+        return formatter.date(from: dateString)
+    }
+    
+    /// Parse investment amount from string
+    private func parseInvestmentAmount(from amountString: String) -> Decimal? {
+        // Remove currency symbols and parse to decimal
+        let cleanAmount = amountString.replacingOccurrences(of: "[^0-9.]", with: "", options: .regularExpression)
+        if let amount = Double(cleanAmount) {
+            return Decimal(amount)
+        }
+        return nil
+    }
+    
+    /// Parse employment status from string
+    private func parseEmploymentStatus(from statusString: String) -> String {
+        // Map UI values to database values
+        switch statusString.lowercased() {
+        case "employed": return "employed"
+        case "self-employed": return "self_employed"
+        case "unemployed": return "unemployed"
+        case "retired": return "retired"
+        case "student": return "student"
+        default: return statusString
+        }
+    }
+    
+    /// Find country UUID by country code (countries are stored as dictionary values)
+    private func findCountryUUID(by countryCode: String) async -> UUID? {
+        guard !countryCode.isEmpty else { return nil }
+        
+        do {
+            // Countries are stored as dictionary values, not in a separate countries table
+            return try await databaseService.findDictionaryValueUUID(by: countryCode, in: "countries")
+        } catch {
+            print("❌ Failed to find country UUID for '\(countryCode)': \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    /// Find dictionary value UUID by value and dictionary type
+    private func findDictionaryValueUUID(by value: String, in dictionaryType: String) async -> UUID? {
+        guard !value.isEmpty else { return nil }
+        
+        do {
+            return try await databaseService.findDictionaryValueUUID(by: value, in: dictionaryType)
+        } catch {
+            print("❌ Failed to find dictionary value '\(value)' in '\(dictionaryType)': \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    /// Update the auth object's display name with user's first and last name
+    private func updateAuthDisplayName() async {
+        guard !userData.firstName.isEmpty || !userData.lastName.isEmpty else {
+            print("📝 No name data available to set display name")
+            return
+        }
+        
+        let displayName = "\(userData.firstName) \(userData.lastName)".trimmingCharacters(in: .whitespaces)
+        
+        do {
+            // Update the user's metadata with display name
+            try await authService.updateUserMetadata(
+                displayName: displayName,
+                firstName: userData.firstName,
+                lastName: userData.lastName
+            )
+        } catch {
+            print("❌ Failed to update auth display name: \(error.localizedDescription)")
+            // Don't throw error here to avoid breaking onboarding flow
+        }
+    }
     public func startOnboarding() {
         state = .idle
-        currentStepIndex = 0
         errorMessage = nil
+        
+        // Try to restore progress, otherwise start from beginning
+        restoreOnboardingProgress()
+        
+        // If no progress was restored, start from beginning
+        if currentStepIndex == 0 {
+            userData = OnboardingUserData()
+        }
         
         // Clear any pending error timers
         DispatchQueue.main.async {
@@ -153,6 +354,12 @@ public class OnboardingViewModel: ObservableObject {
     
     // MARK: - Private Methods
     private func handleNext() {
+        print("🔄 OnboardingViewModel - handleNext called")
+        print("   - Current step: \(currentStep)")
+        print("   - Current step index: \(currentStepIndex)")
+        print("   - Is last step: \(isLastStep)")
+        print("   - Total steps: \(configuration.steps.count)")
+        
         guard validateCurrentStep() else {
             showError("Please fill in all required fields")
             return
@@ -160,14 +367,19 @@ public class OnboardingViewModel: ObservableObject {
         
         // Handle authentication for sign-in and sign-up steps
         if currentStep == .signIn {
+            print("   - Handling sign in")
             handleSignIn()
         } else if currentStep == .signUp {
+            print("   - Handling sign up")
             handleSignUp()
         } else if currentStep == .confirmCode {
+            print("   - Handling confirm code")
             handleConfirmCode()
         } else if isLastStep {
+            print("   - Completing onboarding (last step)")
             completeOnboarding()
         } else {
+            print("   - Moving to next step")
             moveToNextStep()
         }
     }
@@ -197,15 +409,18 @@ public class OnboardingViewModel: ObservableObject {
     }
     
     private func handleResendCode() {
+        print("📧 OnboardingViewModel - Resending email confirmation to: \(userData.email)")
         state = .loading
         
         Task {
             do {
                 // Resend email confirmation
                 try await authService.resendEmailConfirmation(email: userData.email)
+                print("✅ Email confirmation resent successfully")
                 state = .success
                 showError("Confirmation email sent successfully. Please check your email and click the confirmation link.")
             } catch {
+                print("❌ Failed to resend email confirmation: \(error.localizedDescription)")
                 let errorMessage = authService.extractErrorMessage(from: error)
                 state = .error(errorMessage)
                 showError(errorMessage)
@@ -289,16 +504,36 @@ public class OnboardingViewModel: ObservableObject {
     }
     
     func moveToNextStep() {
-        guard !isLastStep else { return }
-        
+        print("🔄 OnboardingViewModel - moveToNextStep called")
+        print("   - Current step index: \(currentStepIndex)")
+        print("   - Current step: \(currentStep)")
+        print("   - Is last step: \(isLastStep)")
+        print("   - Total steps: \(configuration.steps.count)")
+
+        guard !isLastStep else {
+            print("   - Cannot move to next step: already at last step")
+            return
+        }
+
+        // Save profile data at key steps
+        Task {
+            await saveProfileDataAtCurrentStep()
+        }
+
         // Clear any error message when moving to next step
         errorMessage = nil
         state = .idle
-        
+
         withAnimation(.easeInOut(duration: 0.3)) {
             currentStepIndex += 1
         }
         
+        // Save progress after moving to next step
+        saveOnboardingProgress()
+
+        print("   - Moved to step index: \(currentStepIndex)")
+        print("   - New step: \(currentStep)")
+
         // Auto-advance if configured
         if configuration.autoAdvanceOnCompletion && currentStep == .loading {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
@@ -307,18 +542,55 @@ public class OnboardingViewModel: ObservableObject {
         }
     }
     
+    /// Save profile data at specific onboarding steps
+    private func saveProfileDataAtCurrentStep() async {
+        switch currentStep {
+        case .createAccount:
+            print("💾 Saving basic profile data after createAccount step")
+            await saveProfileData()
+            
+        case .employmentDetails:
+            print("💾 Saving employment data after employmentDetails step")
+            await saveProfileData()
+            
+        case .investmentAmount:
+            print("💾 Saving investment data after investmentAmount step")
+            await saveProfileData()
+            
+        case .verifyIdentity:
+            print("💾 Saving verification data after verifyIdentity step")
+            await saveProfileData()
+            
+        case .verified:
+            print("💾 Final profile save after verification complete")
+            await saveProfileData()
+            
+        default:
+            // Don't save for other steps
+            break
+        }
+    }
+    
     private func completeOnboarding() {
         state = .loading
         
-        // Simulate completion process
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            self.state = .success
-            // Handle onboarding completion
-            self.handleOnboardingComplete()
+        // Save final profile data before completing onboarding
+        Task {
+            await saveProfileData()
+            
+            // Simulate completion process
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                self.state = .success
+                // Handle onboarding completion
+                self.handleOnboardingComplete()
+            }
         }
     }
     
     private func handleOnboardingComplete() {
+        // Clear saved progress since onboarding is complete
+        clearOnboardingProgress()
+        
         // Complete onboarding and dismiss the view
         OnboardingManager.shared.completeOnboarding()
     }
@@ -419,36 +691,70 @@ public class OnboardingViewModel: ObservableObject {
     }
     
     private func handleSignUp() {
+        print("🔄 OnboardingViewModel - handleSignUp called")
+        print("   - Current step: \(currentStep)")
+        print("   - Current step index: \(currentStepIndex)")
         state = .loading
         
         Task {
+            // First, try to sign in to check if account already exists
             do {
-                let response = try await authService.signUp(
+                let signInResponse = try await authService.signIn(
                     email: userData.email,
                     password: userData.password
                 )
                 
-                print("✅ Sign up successful: \(response.user.email ?? "No email")")
+                print("✅ Sign in successful: \(signInResponse.user.email ?? "No email")")
+                print("   - User ID: \(signInResponse.user.id)")
+                print("   - Email confirmed at: \(signInResponse.user.emailConfirmedAt?.description ?? "nil")")
+                print("   - User is already authenticated, no email confirmation needed")
                 state = .success
                 
-                // Check if user needs email confirmation
-                if response.user.emailConfirmedAt == nil {
-                    // User needs to confirm email - show message
-                    showError("Please check your email and click the confirmation link to complete sign up.")
-                    // Don't move to next step yet - wait for email confirmation
-                } else {
-                    // Email already confirmed - move to next step
-                    moveToNextStep()
-                }
+                // User is already authenticated, change flow to login and complete onboarding
+                print("✅ User is authenticated, changing flow to login and completing onboarding")
+                OnboardingManager.shared.startOnboarding(flow: .logIn)
+                OnboardingManager.shared.completeOnboarding()
+                
             } catch {
-                let errorMessage = authService.extractErrorMessage(from: error)
-                state = .error(errorMessage)
-                showError(errorMessage)
+                // Sign in failed, try to sign up
+                print("📝 Sign in failed, attempting sign up: \(error.localizedDescription)")
+                
+                do {
+                    let signUpResponse = try await authService.signUp(
+                        email: userData.email,
+                        password: userData.password
+                    )
+                    
+                    print("✅ Sign up successful: \(signUpResponse.user.email ?? "No email")")
+                    print("   - User ID: \(signUpResponse.user.id)")
+                    print("   - Email confirmed at: \(signUpResponse.user.emailConfirmedAt?.description ?? "nil")")
+                    print("   - Created at: \(signUpResponse.user.createdAt.description)")
+                    state = .success
+                    
+                    // For sign-up, always check if email confirmation is needed
+                    if signUpResponse.user.emailConfirmedAt == nil {
+                        print("📧 Email confirmation required, moving to confirm code step")
+                        print("   - Current step before move: \(currentStep)")
+                        moveToNextStep()
+                    } else {
+                        print("✅ Email already confirmed, proceeding to next step")
+                        print("   - Current step before move: \(currentStep)")
+                        moveToNextStep()
+                    }
+                    
+                } catch {
+                    let errorMessage = authService.extractErrorMessage(from: error)
+                    state = .error(errorMessage)
+                    showError(errorMessage)
+                }
             }
         }
     }
     
     private func handleConfirmCode() {
+        print("🔐 OnboardingViewModel - handleConfirmCode called")
+        print("   - Current step index: \(currentStepIndex)")
+        print("   - Verification code: \(userData.verificationCode)")
         state = .loading
         
         Task {
@@ -461,8 +767,10 @@ public class OnboardingViewModel: ObservableObject {
                 
                 print("✅ OTP verification successful: \(response.user.email ?? "No email")")
                 state = .success
+                print("🔐 Moving to next step after successful verification")
                 moveToNextStep()
             } catch {
+                print("❌ OTP verification failed: \(error.localizedDescription)")
                 let errorMessage = authService.extractErrorMessage(from: error)
                 state = .error(errorMessage)
                 showError(errorMessage)

@@ -7,11 +7,13 @@
 
 import SwiftUI
 import GoogleMaps
-import MapTilerSDK
+@preconcurrency import MapTilerSDK
 import Networking
 
 @main
 struct ArvoApp: App {
+    @StateObject private var authService = AuthService.shared
+    @StateObject private var onboardingManager = OnboardingManager.shared
     
     init() {
         thirdPartyLibsInitialization()
@@ -19,8 +21,9 @@ struct ArvoApp: App {
     
     var body: some Scene {
         WindowGroup {
-            TabsHolderView()
-                .onboardingOverlay()
+            AppRootView()
+                .environmentObject(authService)
+                .environmentObject(onboardingManager)
         }
     }
     

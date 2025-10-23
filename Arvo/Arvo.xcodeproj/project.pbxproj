@@ -28,9 +28,22 @@
 		3263EB872E6B0385005C7185 /* Networking */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = Networking; path = ../Networking; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4C9FD6432EA55A28003E8D8A /* Exceptions for "Arvo" folder in "Arvo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 3263EAF92E6AFE46005C7185 /* Arvo */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		3263EAFC2E6AFE46005C7185 /* Arvo */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4C9FD6432EA55A28003E8D8A /* Exceptions for "Arvo" folder in "Arvo" target */,
+			);
 			path = Arvo;
 			sourceTree = "<group>";
 		};
@@ -322,6 +335,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Arvo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Arvo;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.shopping";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -356,6 +370,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Arvo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Arvo;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.shopping";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -410,7 +425,7 @@
 			repositoryURL = "https://github.com/maptiler/maptiler-sdk-swift.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.2;
+				minimumVersion = 1.1.0;
 			};
 		};
 		4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {

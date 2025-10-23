@@ -32,24 +32,10 @@ public class GoogleSignInHelper: ObservableObject {
         GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
     }
     
-    /// Sign in with Google and authenticate with Supabase
+    /// Sign in with Google using Supabase OAuth flow
     public func signIn() async throws -> Session {
-        // Get the presenting view controller
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let window = windowScene.windows.first,
-              let presentingViewController = window.rootViewController else {
-            throw AuthError.configurationError("Could not find presenting view controller")
-        }
-        
-        // Sign in with Google
-        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presentingViewController)
-        
-        guard let idToken = result.user.idToken?.tokenString else {
-            throw AuthError.authenticationError("Failed to get Google ID token")
-        }
-        
-        // Sign in to Supabase with Google token
-        return try await authService.signInWithGoogleToken(idToken)
+        // Use Supabase's built-in OAuth flow instead of Google Sign-In SDK
+        return try await authService.signInWithOAuth(provider: .google)
     }
     
     /// Check if user is signed in with Google

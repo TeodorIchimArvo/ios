@@ -93,7 +93,7 @@ struct TestCountryPickerView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Name: \(country.name)")
                                     Text("Code: \(country.code)")
-                                    Text("Original Name: \(country.country.name_en)")
+                                    Text("Original Name: \(country.country.nameEn)")
                                 }
                                 .font(.caption)
                                 .foregroundColor(.secondary)

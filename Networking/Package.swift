@@ -5,7 +5,10 @@ import PackageDescription
 
 let package = Package(
     name: "Networking",
-    platforms: [.iOS(.v17)],
+    platforms: [
+        .iOS(.v17),
+        .macOS(.v10_15)
+    ],
     products: [
         .library(
             name: "Networking",

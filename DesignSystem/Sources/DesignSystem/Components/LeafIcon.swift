@@ -75,3 +75,4 @@ public struct LeafIcon: View {
         .frame(width: 32, height: 32)
     }
 }
+

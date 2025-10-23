@@ -68,8 +68,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/maptiler/maptiler-sdk-swift.git",
       "state" : {
-        "revision" : "0dd165b3b24d2f56402cdd074c8747cc049782f8",
-        "version" : "1.0.2"
+        "revision" : "8f90d864156945bb86940c05915f7467d8c4ed1b",
+        "version" : "1.1.0"
       }
     },
     {

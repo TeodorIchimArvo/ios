@@ -135,7 +135,7 @@ public enum OnboardingStep: CaseIterable, Identifiable {
 }
 
 // MARK: - Onboarding Data Models
-public struct OnboardingUserData {
+public struct OnboardingUserData: Codable {
     // Personal Information
     public var firstName: String = ""
     public var lastName: String = ""

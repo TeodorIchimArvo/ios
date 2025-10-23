@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import MapTilerSDK
+@preconcurrency import MapTilerSDK
 import MapKit
 import CoreLocation
 

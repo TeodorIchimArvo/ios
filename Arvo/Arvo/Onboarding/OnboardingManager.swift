@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Combine
+import Networking
 
 @MainActor
 public class OnboardingManager: ObservableObject {
@@ -17,6 +18,7 @@ public class OnboardingManager: ObservableObject {
     
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
+    private let authService = AuthService.shared
     
     // MARK: - Singleton
     public static let shared = OnboardingManager()
@@ -24,6 +26,46 @@ public class OnboardingManager: ObservableObject {
     private init() {
         // Check if onboarding has been completed before
         onboardingCompleted = UserDefaults.standard.bool(forKey: "onboarding_completed")
+        
+        print("🔍 OnboardingManager - init:")
+        print("   - onboardingCompleted: \(onboardingCompleted)")
+        print("   - isAuthenticated: \(authService.isAuthenticated)")
+        
+        // Listen for authentication changes
+        authService.$isAuthenticated
+            .sink { [weak self] isAuthenticated in
+                print("🔍 OnboardingManager - auth state changed: \(isAuthenticated)")
+                self?.handleAuthenticationChange(isAuthenticated)
+            }
+            .store(in: &cancellables)
+    }
+    
+    // MARK: - Private Methods
+    
+    private func handleAuthenticationChange(_ isAuthenticated: Bool) {
+        print("🔍 OnboardingManager - handleAuthenticationChange:")
+        print("   - isAuthenticated: \(isAuthenticated)")
+        print("   - onboardingCompleted: \(onboardingCompleted)")
+        print("   - currentFlow: \(currentFlow)")
+        
+        // If user becomes authenticated, mark onboarding as completed
+        // BUT only if this is a login flow, not a sign-up flow
+        if isAuthenticated && !onboardingCompleted {
+            // Only auto-complete onboarding for login flows
+            // For sign-up flows, let the user continue through all steps
+            if currentFlow == .logIn {
+                print("✅ User authenticated via login, completing onboarding")
+                completeOnboarding()
+            } else {
+                print("✅ User authenticated via sign-up, continuing onboarding flow")
+                // Don't complete onboarding yet - let them continue through the steps
+            }
+        }
+        // If user becomes unauthenticated, handle sign out
+        if !isAuthenticated {
+            print("🚪 User signed out, resetting onboarding")
+            resetOnboardingOnSignOut()
+        }
     }
     
     // MARK: - Public Methods
@@ -43,6 +85,24 @@ public class OnboardingManager: ObservableObject {
     public func resetOnboarding() {
         onboardingCompleted = false
         UserDefaults.standard.removeObject(forKey: "onboarding_completed")
+        print("🔄 OnboardingManager - Reset onboarding completed")
+    }
+    
+    /// Clear all app data for testing (debug only)
+    public func clearAllData() {
+        onboardingCompleted = false
+        UserDefaults.standard.removeObject(forKey: "onboarding_completed")
+        print("🗑️ OnboardingManager - Cleared all app data")
+    }
+    
+    /// Reset onboarding when user signs out (optional behavior)
+    public func resetOnboardingOnSignOut() {
+        // Clear any saved onboarding progress
+        UserDefaults.standard.removeObject(forKey: "onboarding_progress_step_index")
+        UserDefaults.standard.removeObject(forKey: "onboarding_user_data")
+        
+        // Reset onboarding when user signs out so they can sign in again
+        resetOnboarding()
     }
     
     public func dismissOnboarding() {
