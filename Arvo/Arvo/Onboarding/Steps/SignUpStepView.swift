@@ -53,17 +53,17 @@ struct SignUpStepView: View {
             }
         }
     }
-    
 
     private var passwordStrengthIndicator: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("At least 8 characters, containing a letter and a number.")
+            Text(passwordHelpText)
               .font(.system(size: 12, weight: .regular))
               .foregroundColor(.gray)
+              .padding(.bottom, 2)
 
             VStack(alignment: .trailing, spacing: 2) {
                 HStack(spacing: 4) {
-                    ForEach(0..<4, id: \.self) { index in
+                    ForEach(0..<3, id: \.self) { index in
                         Rectangle()
                             .fill(passwordStrengthColor(for: index))
                             .frame(height: 4)
@@ -75,13 +75,13 @@ struct SignUpStepView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(passwordStrengthTextColor)
             }
-            .padding(.top, 4)
+            .padding(.top, 2)
         }
     }
     
     private func passwordStrengthColor(for index: Int) -> Color {
-        let strength = passwordStrength
-        if index < strength {
+        let level = passwordStrengthLevel
+        if index < level {
             return Color.secondaryGreen2
         } else {
             return Color.filterBorderGray
@@ -90,57 +90,79 @@ struct SignUpStepView: View {
     
     private var passwordStrength: Int {
         let password = viewModel.userData.password
-        var strength = 0
+        var score = 0
         
-        // Level 1: At least 6 characters
-        if password.count >= 6 {
-            strength += 1
-        }
-        
-        // Level 2: At least 8 characters
+        // Length ≥ 8: Basic minimum (+1 point)
         if password.count >= 8 {
-            strength += 1
+            score += 1
         }
         
-        // Level 3: Contains letters and numbers
-        if password.rangeOfCharacter(from: .letters) != nil && password.rangeOfCharacter(from: .decimalDigits) != nil {
-            strength += 1
+        // Length ≥ 12: Bonus for longer passwords (+1 point)
+        if password.count >= 12 {
+            score += 1
         }
         
-        // Level 4: Contains symbols (for very strong)
-        let symbolCharacterSet = CharacterSet(charactersIn: "!@#$%^&*()_+-=[]{}|;:,.<>?/~`")
-        if password.rangeOfCharacter(from: symbolCharacterSet) != nil {
-            strength += 1
+        // Contains uppercase letter (A-Z) (+1 point)
+        if password.rangeOfCharacter(from: .uppercaseLetters) != nil {
+            score += 1
         }
         
-        let finalStrength = min(strength, 4) // Ensure we don't exceed 4 levels
-
-        return finalStrength
+        // Contains lowercase letter (a-z) (+1 point)
+        if password.rangeOfCharacter(from: .lowercaseLetters) != nil {
+            score += 1
+        }
+        
+        // Contains number (0-9) (+1 point)
+        if password.rangeOfCharacter(from: .decimalDigits) != nil {
+            score += 1
+        }
+        
+        // Contains symbol (!@#$%^&* etc.) (+1 point)
+        let hasSpecialChars = password.rangeOfCharacter(from: CharacterSet(charactersIn: "!@#$%^&*()_+-=[]{}|;:,.<>?")) != nil
+        if hasSpecialChars {
+            score += 1
+        }
+        
+        return score
+    }
+    
+    private var passwordStrengthLevel: Int {
+        let score = passwordStrength
+        // Score 0-2: Weak (1)
+        // Score 3-4: Medium (2) 
+        // Score 5-6: Strong (3)
+        if score <= 2 {
+            return 1
+        } else if score <= 4 {
+            return 2
+        } else {
+            return 3
+        }
     }
     
     private var passwordStrengthText: String {
-        switch passwordStrength {
-        case 0:
-            return "Weak"
+        switch passwordStrengthLevel {
         case 1:
-            return "Fair"
+            return "Weak"
         case 2:
-            return "Good"
+            return "Medium"
         case 3:
             return "Strong"
-        case 4:
-            return "Very Strong"
         default:
             return "Weak"
         }
     }
     
     private var passwordStrengthTextColor: Color {
-        let strength = passwordStrength
-        if strength > 0 {
+        let level = passwordStrengthLevel
+        if level >= 2 { // Medium or Strong
             return Color.secondaryGreen2
         } else {
             return Color.filterBorderGray
         }
+    }
+    
+    private var passwordHelpText: String {
+        return "Add uppercase letters, numbers or symbols to strengthen your password."
     }
 }

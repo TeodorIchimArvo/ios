@@ -608,9 +608,54 @@ public class OnboardingViewModel: ObservableObject {
     
     private func isPasswordValid() -> Bool {
         let password = userData.password
-        return password.count >= 8 && 
-               password.rangeOfCharacter(from: .letters) != nil &&
-               password.rangeOfCharacter(from: .decimalDigits) != nil
+        let level = calculatePasswordStrengthLevel(password)
+        return level >= 2 // Medium (2) or Strong (3)
+    }
+    
+    private func calculatePasswordStrengthLevel(_ password: String) -> Int {
+        var score = 0
+        
+        // Length ≥ 8: Basic minimum (+1 point)
+        if password.count >= 8 {
+            score += 1
+        }
+        
+        // Length ≥ 12: Bonus for longer passwords (+1 point)
+        if password.count >= 12 {
+            score += 1
+        }
+        
+        // Contains uppercase letter (A-Z) (+1 point)
+        if password.rangeOfCharacter(from: .uppercaseLetters) != nil {
+            score += 1
+        }
+        
+        // Contains lowercase letter (a-z) (+1 point)
+        if password.rangeOfCharacter(from: .lowercaseLetters) != nil {
+            score += 1
+        }
+        
+        // Contains number (0-9) (+1 point)
+        if password.rangeOfCharacter(from: .decimalDigits) != nil {
+            score += 1
+        }
+        
+        // Contains symbol (!@#$%^&* etc.) (+1 point)
+        let hasSpecialChars = password.rangeOfCharacter(from: CharacterSet(charactersIn: "!@#$%^&*()_+-=[]{}|;:,.<>?")) != nil
+        if hasSpecialChars {
+            score += 1
+        }
+        
+        // Score 0-2: Weak (1)
+        // Score 3-4: Medium (2) 
+        // Score 5-6: Strong (3)
+        if score <= 2 {
+            return 1
+        } else if score <= 4 {
+            return 2
+        } else {
+            return 3
+        }
     }
     
     private func isValidEmail(_ email: String) -> Bool {
