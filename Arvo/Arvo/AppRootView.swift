@@ -33,6 +33,7 @@ struct AppRootView: View {
                 TabsHolderView()
             }
         }
+        .confettiOverlay()
         .onAppear {
             checkAppState()
         }

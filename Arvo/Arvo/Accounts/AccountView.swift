@@ -105,6 +105,16 @@ struct AccountView: View {
                             .cornerRadius(8)
                         }
                         
+                        
+                        // Confetti Demo Button
+                        PrimaryButton(
+                            title: "🎉 Trigger Confetti",
+                            style: .secondary,
+                            action: {
+                                triggerConfetti()
+                            }
+                        )
+                        
                         // Onboarding Test Buttons
                         VStack(spacing: 8) {
                             PrimaryButton(title: "Run SignUp", action: {
@@ -121,6 +131,14 @@ struct AccountView: View {
                 } else {
                     // Regular onboarding buttons (always visible)
                     VStack(spacing: 8) {
+                        PrimaryButton(
+                            title: "🎉 Trigger Confetti",
+                            style: .secondary,
+                            action: {
+                                triggerConfetti()
+                            }
+                        )
+                        
                         PrimaryButton(title: "Run SignUp", action: {
                             OnboardingManager.shared.startOnboarding(flow: .signUp)
                         })
@@ -180,6 +198,10 @@ struct AccountView: View {
     }
     
     // MARK: - Private Methods
+    
+    private func triggerConfetti() {
+        ConfettiManager.shared.triggerConfetti(particleCount: 75, duration: 4.0)
+    }
     
     private func performLogout() async {
         isLoggingOut = true

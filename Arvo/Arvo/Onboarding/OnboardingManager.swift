@@ -80,6 +80,9 @@ public class OnboardingManager: ObservableObject {
         
         // Save completion status
         UserDefaults.standard.set(true, forKey: "onboarding_completed")
+        
+        // Trigger confetti celebration
+        ConfettiManager.shared.triggerConfetti(particleCount: 100, duration: 5.0)
     }
     
     public func resetOnboarding() {
