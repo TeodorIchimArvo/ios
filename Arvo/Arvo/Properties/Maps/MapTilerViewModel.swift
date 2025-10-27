@@ -136,8 +136,28 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
                 print("🚀 Now calling addMarkers()")
             }
             addMarkers()
+
+            // Wait for map style to be fully loaded before adding building polygons
+            await waitForStyleLoaded()
             await mapTilerManager.addBuildingPolygonsToMap()
         }
+    }
+
+    /// Wait for map style to be fully loaded with timeout
+    private func waitForStyleLoaded() async {
+        let maxAttempts = 20
+        let delayMs: UInt64 = 100_000_000 // 100ms
+
+        for attempt in 1...maxAttempts {
+            if mapView.style != nil {
+                print("✅ Main map style loaded after \(attempt) attempts")
+                return
+            }
+            print("⏳ Waiting for main map style... (attempt \(attempt)/\(maxAttempts))")
+            try? await Task.sleep(nanoseconds: delayMs)
+        }
+
+        print("⚠️ Main map style not loaded after \(maxAttempts) attempts")
     }
     
     /// Reset camera to default position

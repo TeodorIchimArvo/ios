@@ -159,6 +159,21 @@ public extension Image {
 
     /// uae flag icon
     static let uaeFlag = Image("uae-flag", bundle: Bundle.module)
+    
+    /// dirhamSign icon
+    static let dirhamSign = Image("DirhamSign", bundle: Bundle.module)
+    
+    /// dirhamSign icon
+    static let mapPreviewButtonBackground = Image("propertyDetailMapPreviewBackground", bundle: Bundle.module)
+    
+    /// propertyStatus icon
+    static let propertyStatus = Image("propertyStatus", bundle: Bundle.module)
+    
+    /// propertyType icon
+    static let propertyType = Image("propertyType", bundle: Bundle.module)
+    
+    /// squareMeter icon
+    static let squareMeter = Image("squareMeter", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

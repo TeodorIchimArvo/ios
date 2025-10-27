@@ -23,6 +23,9 @@ let package = Package(
             name: "DesignSystem",
             dependencies: [
                 .product(name: "SwiftUITooltip", package: "SwiftUI-Tooltip"),
+            ],
+            resources: [
+                .process("Resources")
             ]),
 
     ]

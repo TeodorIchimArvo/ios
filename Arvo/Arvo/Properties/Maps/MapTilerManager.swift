@@ -38,10 +38,9 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     }
     
     deinit {
-        // Clean up building resources when manager is deallocated
-        Task {
-            await removeBuildingPolygonsFromMap()
-        }
+        // Note: Cleanup is handled explicitly via cleanupResources() method
+        // Automatic cleanup in deinit would capture 'self' in a Task that outlives deinit
+        // Callers should call cleanupResources() when done with the manager
     }
     
     // MARK: - Public Methods
@@ -137,6 +136,58 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
         await removeBuildingPolygonsFromMap()
     }
     
+    // MARK: - Reusable Building Styling
+    
+    /// Add styled building layers (shadow, fill, border) to a source
+    /// This method provides consistent building polygon styling across the app
+    /// Returns the layers so they can be stored for later removal
+    @discardableResult
+    func addBuildingLayers(to sourceIdentifier: String, layerPrefix: String) async throws -> (shadow: MTFillLayer, fill: MTFillLayer, border: MTLineLayer) {
+        guard let style = mapView.style else {
+            let error = NSError(domain: "MapTilerManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Map style not available"])
+            print("❌ Cannot add building layers: \(error.localizedDescription)")
+            throw error
+        }
+        
+        // Create shadow layer for depth effect (X:0, Y:0, Blur:12, Spread:0, #000000 24%)
+        let shadowLayer = MTFillLayer(
+            identifier: "\(layerPrefix)-shadow",
+            sourceIdentifier: sourceIdentifier
+        )
+        shadowLayer.color = UIColor.black.withAlphaComponent(0.24) // 24% opacity
+        
+        // Add shadow layer first (underneath)
+        try await style.addLayer(shadowLayer)
+        
+        // Create fill layer for buildings
+        let fillLayer = MTFillLayer(
+            identifier: "\(layerPrefix)-fill",
+            sourceIdentifier: sourceIdentifier
+        )
+        // Fill color: #FFB796 (light peach from SVG)
+        fillLayer.color = UIColor(red: 0xFF/255.0, green: 0xB7/255.0, blue: 0x96/255.0, alpha: 1.0)
+        // Outline: white
+        fillLayer.outlineColor = UIColor.white
+        
+        // Create line layer for the 3pt bold border
+        let lineLayer = MTLineLayer(
+            identifier: "\(layerPrefix)-border",
+            sourceIdentifier: sourceIdentifier
+        )
+        lineLayer.color = UIColor.white
+        lineLayer.width = 3.0 // 3pt bold border
+        
+        // Add main fill layer on top
+        try await style.addLayer(fillLayer)
+        
+        // Add border line layer on top of fill
+        try await style.addLayer(lineLayer)
+        
+        print("✅ Added styled building layers for: \(layerPrefix)")
+        
+        return (shadow: shadowLayer, fill: fillLayer, border: lineLayer)
+    }
+    
     // MARK: - Private Methods
     
     /// Load GeoJSON data from remote MapTiler API or local fallback
@@ -211,47 +262,13 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
             // Store source reference for later removal
             self.buildingSource = source
             
-            // Create shadow layer for depth effect (X:0, Y:0, Blur:12, Spread:0, #000000 24%)
-            let shadowLayer = MTFillLayer(
-                identifier: "buildings-shadow",
-                sourceIdentifier: "buildings-source"
-            )
-            shadowLayer.color = UIColor.black.withAlphaComponent(0.24) // 24% opacity
-            // No translate offset (X:0, Y:0 from design)
-            
-            // Add shadow layer first (underneath)
-            try await style.addLayer(shadowLayer)
-            
-            // Store shadow layer reference for later removal
-            self.buildingShadowLayer = shadowLayer
-            
-            // Create fill layer for buildings
-            let fillLayer = MTFillLayer(
-                identifier: "buildings-fill",
-                sourceIdentifier: "buildings-source"
-            )
-            // Fill color: #FFB796 (light peach from SVG)
-            fillLayer.color = UIColor(red: 0xFF/255.0, green: 0xB7/255.0, blue: 0x96/255.0, alpha: 1.0)
-            // Outline: white
-            fillLayer.outlineColor = UIColor.white
-            
-            // Create line layer for the 3pt bold border
-            let lineLayer = MTLineLayer(
-                identifier: "buildings-border",
-                sourceIdentifier: "buildings-source"
-            )
-            lineLayer.color = UIColor.white
-            lineLayer.width = 3.0 // 3pt bold border
-            
-            // Add main fill layer on top
-            try await style.addLayer(fillLayer)
-            
-            // Add border line layer on top of fill
-            try await style.addLayer(lineLayer)
+            // Use reusable method for consistent styling and store returned layers
+            let layers = try await addBuildingLayers(to: "buildings-source", layerPrefix: "buildings")
             
             // Store layer references for later removal
-            self.buildingLayer = fillLayer
-            self.buildingBorderLayer = lineLayer
+            self.buildingShadowLayer = layers.shadow
+            self.buildingLayer = layers.fill
+            self.buildingBorderLayer = layers.border
             
             print("Successfully added GeoJSON buildings to map")
             

@@ -55,4 +55,7 @@ public extension Color {
 
     /// Card fill medium color from the design system
     static let cardFillMedium = Color(.cardFillMedium)
+    
+    /// UI background color from the design system (#F4F4F1)
+    static let uiBackground = Color(.uiBackground)
 }

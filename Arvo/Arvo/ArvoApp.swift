@@ -9,6 +9,7 @@ import SwiftUI
 import GoogleMaps
 @preconcurrency import MapTilerSDK
 import Networking
+import DesignSystem
 
 @main
 struct ArvoApp: App {
@@ -28,9 +29,12 @@ struct ArvoApp: App {
     }
     
     private func thirdPartyLibsInitialization() {
+        // Register custom fonts from Design System
+        FontRegistration.registerFonts()
+
         //MARK: Open map tiles
         MapTilerConfig.configure()
-        
+
         // Initialize Google Maps SDK with your API key
         // Try to get API key from environment variables first, then fallback to config
         let apiKey = GoogleMapsConfig.apiKeyFromEnvironment ??

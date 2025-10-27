@@ -13,6 +13,7 @@ public struct ScrollableBottomSheet<Content: View>: View {
     @Binding private var isExpanded: Bool
     private let collapsedHeight: CGFloat
     private let expandedHeight: CGFloat
+    private let backgroundColor: Color
     private let content: Content
     
     // MARK: - State
@@ -24,11 +25,13 @@ public struct ScrollableBottomSheet<Content: View>: View {
         isExpanded: Binding<Bool>,
         collapsedHeight: CGFloat = 200,
         expandedHeight: CGFloat = 0.7,
+        backgroundColor: Color = .white,
         @ViewBuilder content: () -> Content
     ) {
         self._isExpanded = isExpanded
         self.collapsedHeight = collapsedHeight
         self.expandedHeight = expandedHeight
+        self.backgroundColor = backgroundColor
         self.content = content()
     }
     
@@ -51,7 +54,6 @@ public struct ScrollableBottomSheet<Content: View>: View {
                             }
                         }
                         .frame(maxHeight: expandedHeight(geometry: geometry) - 60) // Account for drag handle only
-                        .scrollDisabled(!isExpanded) // Disable scrolling when collapsed
                         .simultaneousGesture(
                             DragGesture()
                                 .onChanged { value in
@@ -74,7 +76,7 @@ public struct ScrollableBottomSheet<Content: View>: View {
                         }
                     }
                 }
-                .background(Color.white)
+                .background(backgroundColor)
                 .cornerRadius(20, corners: [.topLeft, .topRight])
                 .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: -5)
                 .frame(height: expandedHeight(geometry: geometry)) // Always use expanded height
