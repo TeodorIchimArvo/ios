@@ -170,11 +170,6 @@ struct PropertyDetailView: View {
                 // Property Price, Investment Metrics, and Timeline Combined Section
                 propertyPriceMetricsTimelineSection
                 
-                // Funding Status Section
-                if viewModel.property?.fundingStatus.isFunded ?? false {
-                    fundingStatusSection
-                }
-                
                 // Property Highlights Section
                 propertyHighlightsSection
                 
@@ -186,6 +181,8 @@ struct PropertyDetailView: View {
                 
                 // Exit Strategy Section
                 exitStrategySection
+                
+                fundingTimelineSection
                 
                 // Documents Section
                 documentsSection
@@ -272,8 +269,8 @@ struct PropertyDetailView: View {
                     .frame(alignment: .trailing)
                 Button(action: { viewModel.showMapPopup = true }) {
                     HStack(spacing: 4) {
-                        Image(systemName: "location")
-                            .font(.system(size: 14))
+                        Image.locationPin
+                            .font(.blinker(size: 14))
                         Text("View Map")
                             .font(.blinkerSemiBold(size: 16))
                             .foregroundStyle(.black)
@@ -289,7 +286,7 @@ struct PropertyDetailView: View {
                 .frame(alignment: .trailing)
             }
         }
-        .frame(height: 78)
+        .frame(height: 58)
         .padding(16)
         .background(Color.white)
         .cornerRadius(12)
@@ -310,9 +307,8 @@ struct PropertyDetailView: View {
                 Spacer()
                 
                 HStack(spacing: 4) {
-                    Image(systemName: "eye")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.gray)
+                    Image.sparkles
+                        .font(.blinker(size: 12))
                     Text("\(viewModel.property?.viewsCount ?? 0) people viewed")
                         .font(.blinker(size: 12))
                         .foregroundStyle(Color.gray)
@@ -327,7 +323,45 @@ struct PropertyDetailView: View {
             )
             .multilineTextAlignment(.leading)
             .frame(alignment: .leading)
-            
+
+            // Funding Progress Bar
+            VStack(alignment: .leading, spacing: 8) {
+                // Progress bar
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        // Background
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.gray.opacity(0.2))
+                            .frame(height: 8)
+
+                        // Progress fill
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.secondaryGreen2)
+                            .frame(width: geometry.size.width * fundingProgress, height: 8)
+                    }
+                }
+                .frame(height: 8)
+                
+                HStack {
+                    // Funding percentage text
+                    Text("\(Int(fundingProgress * 100))% funded")
+                        .font(.blinkerSemiBold(size: 14))
+                        .foregroundStyle(Color.darkGray)
+                    
+                    Spacer()
+                    
+                    if let fundedDate = viewModel.property?.fundedDate {
+                        Text("Funded on \(fundedDate, formatter: dateFormatter)")
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(Color.darkGray)
+                        
+                        Image(systemName: "info.circle")
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(Color.darkGray)
+                    }
+                }
+            }
+
             // Investment Metrics
             VStack(spacing: 16) {
                 infoRow(
@@ -382,49 +416,34 @@ struct PropertyDetailView: View {
         )
     }
     
-    private var fundingStatusSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("100% funded")
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.darkGray)
-                
-                Spacer()
-                
-                if let fundedDate = viewModel.property?.fundedDate {
-                    Text("Funded on \(fundedDate, formatter: dateFormatter)")
-                        .font(.blinker(size: 14))
-                        .foregroundStyle(Color.gray)
-                    
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.gray)
-                }
-            }
-        }
-        .padding(16)
-        .background(Color.white)
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
-        )
-    }
-    
     private var propertyHighlightsSection: some View {
         VStack(spacing: 16) {
             // Well priced card
             highlightCard(
                 icon: .coupons,
                 title: "Well priced",
-                description: "This property is priced with rent return of 7.8% / 10% below comparable properties offering a 0% discount."
+                description: "This property offers a 10% discount compared its valuation"
+            )
+            
+            // Informational card
+            highlightCard(
+                icon: .coins,
+                title: "Current rent is 6,900 per month",
+                description: "Rent is distributed monthly to your wallet, after standard charges and fees "
             )
             
             // Informational card
             highlightCard(
                 icon: .chartLine,
+                title: "7.82% Net Rental Return",
+                description: "With a Rental Return of 9.75% without accounting for fees"
+            )
+            
+            // Informational card
+            highlightCard(
+                icon: .noticeCircled,
                 title: "Informational",
-                description: "All information about the property from standard chartered and this priced the property close to the standup."
+                description: "All information on this page is from the date that the property closed funding."
             )
         }
         .padding(16)
@@ -492,6 +511,23 @@ struct PropertyDetailView: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
         )
+    }
+    
+    private var fundingTimelineSection: some View {
+        // Timeline
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Funding Timeline")
+                .font(.blinkerSemiBold(size: 20))
+                .foregroundStyle(.black)
+            TimeLine(items: fundingTimeLineItems)
+                .padding(16)
+                .background(Color.white)
+                .cornerRadius(12)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
+                )
+        }
     }
     
     private var documentsSection: some View {
@@ -600,21 +636,48 @@ struct PropertyDetailView: View {
         }
     }
     
+    private var fundingTimeLineItems: [TimelineItem] {
+        guard let property = viewModel.property else { return [] }
+        
+        return [
+            .init(
+                title: "Establishing an SPV",
+                date: Date(timeIntervalSince1970: 1713148800),
+                status: .upcoming
+            ),
+            .init(
+                title: "Title Deed Transfer and Share Issuance",
+                date: Date(timeIntervalSince1970: 1713148800),
+                status: .upcoming
+            ),
+            .init(
+                title: "First Rental Payment",
+                date: Date(timeIntervalSince1970: 1714555012),
+                status: .upcoming
+            )
+        ]
+    }
+    
     private var mapPopupView: some View {
         Group {
             if let propertyCard = propertyCard {
-                PropertyDetailMapView(propertyCard: propertyCard)
-                    .background(Color.white)
-                    .cornerRadius(16)
-                    .shadow(radius: 20)
-                    .padding(20)
+                PropertyDetailMapView(
+                    propertyCard: propertyCard,
+                    onClose: {
+                        viewModel.showMapPopup = false
+                    }
+                )
+                .background(Color.white)
+                .cornerRadius(16)
+                .shadow(radius: 20)
+                .padding(20)
             } else {
                 // Fallback if no property card
                 VStack(spacing: 16) {
                     Image(systemName: "map")
                         .font(.system(size: 60))
                         .foregroundStyle(Color.gray)
-                    
+
                     Text("Location not available")
                         .font(.blinker(size: 16))
                         .foregroundStyle(Color.gray)
@@ -629,13 +692,21 @@ struct PropertyDetailView: View {
     }
     
     // MARK: - Helpers
-    
+
+    /// Calculate funding progress as a value between 0.0 and 1.0
+    private var fundingProgress: Double {
+        guard let fundingStatus = viewModel.property?.fundingStatus else { return 0.0 }
+
+        // percentageFunded is already a percentage (0-100), convert to 0.0-1.0
+        return min(fundingStatus.percentageFunded / 100.0, 1.0)
+    }
+
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "MMMM d, yyyy"
         return formatter
     }()
-    
+
     private func formatCurrency(_ value: Double, currency: String) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency

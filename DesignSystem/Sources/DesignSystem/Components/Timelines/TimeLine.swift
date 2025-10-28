@@ -132,28 +132,34 @@ private struct TimelineItemView: View {
             // Content
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text(item.title)
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(Color(.darkGray))
+                    if item.status == .inProgress {
+                        Text(item.title)
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(Color(.timelineDateGray))
+                        + Text(" In Progress")
+                            .font(.blinker(size: 12))
+                            .foregroundStyle(Color(.secondaryGreen2))
+                    } else {
+                        Text(item.title)
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(Color(.timelineDateGray))
+                    }
 
                     Spacer()
 
                     if item.status == .done {
                         Text(formatDateWithSuperscript(item.date))
-                            .foregroundStyle(Color(.timelineDateGray))
+                            .font(.blinkerSemiBold(size: 12))
+                            .foregroundStyle(.gray)
                     } else if item.status == .inProgress {
                         Text(formatDateWithSuperscript(item.date))
-                            .foregroundStyle(Color(.timelineDateGray))
+                            .font(.blinkerSemiBold(size: 12))
+                            .foregroundStyle(.gray)
                     } else if item.status == .upcoming {
                         Text("Est. \(formatDateWithSuperscript(item.date))")
-                            .foregroundStyle(Color(.timelineDateGray))
+                            .font(.blinkerSemiBold(size: 12))
+                            .foregroundStyle(.gray)
                     }
-                }
-
-                if item.status == .inProgress {
-                    Text("In Progress")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundStyle(Color(.inProgressGray))
                 }
             }
             .padding(.bottom, isLast ? 0 : 20)

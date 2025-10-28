@@ -174,6 +174,12 @@ public extension Image {
     
     /// squareMeter icon
     static let squareMeter = Image("squareMeter", bundle: Bundle.module)
+    
+    /// mapSizeDown icon
+    static let mapSizeDown = Image("mapSizeDown", bundle: Bundle.module)
+    
+    /// noticeCircled icon
+    static let noticeCircled = Image("noticeCircled", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

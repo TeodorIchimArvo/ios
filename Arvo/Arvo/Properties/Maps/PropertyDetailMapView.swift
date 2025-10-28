@@ -16,20 +16,22 @@ import DesignSystem
 /// No header, no footer - just the map with property marker and building polygon
 struct PropertyDetailMapView: View {
     let propertyCard: PropertyCardModel
+    let onClose: () -> Void
+
     @StateObject private var viewModel: PropertyDetailMapViewModel
-    
-    init(propertyCard: PropertyCardModel) {
+
+    init(propertyCard: PropertyCardModel, onClose: @escaping () -> Void) {
         self.propertyCard = propertyCard
+        self.onClose = onClose
         self._viewModel = StateObject(
             wrappedValue: PropertyDetailMapViewModel(
                 propertyCard: propertyCard
             )
         )
     }
-    
+
     var body: some View {
-        // Just the map - no header, no footer (matching Figma design)
-        ZStack {
+        ZStack(alignment: .topTrailing) {
             // MapTiler view
             MTMapViewContainer(
                 map: viewModel.mapView,
@@ -40,7 +42,18 @@ struct PropertyDetailMapView: View {
                     viewModel.addPropertyMarkerAndPolygon()
                 }
             )
-            
+
+            // Close button overlay (top-right corner)
+            Button(action: {
+                onClose()
+            }) {
+                Image.mapSizeDown
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 36, height: 36)
+            }
+            .padding(20)
+
             // Loading indicator
             if viewModel.isLoading {
                 VStack {
