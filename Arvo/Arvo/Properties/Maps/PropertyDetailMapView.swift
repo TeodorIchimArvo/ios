@@ -13,33 +13,38 @@ import DesignSystem
 
 // MARK: - Property Detail Map View
 /// A simple map view for showing a single property location in detail popup
-/// No header, no footer - just the map with property marker and building polygon
+/// Reuses the existing map view from the main screen with all polygons already loaded
 struct PropertyDetailMapView: View {
     let propertyCard: PropertyCardModel
+    let mapView: MTMapView
     let onClose: () -> Void
 
     @StateObject private var viewModel: PropertyDetailMapViewModel
 
-    init(propertyCard: PropertyCardModel, onClose: @escaping () -> Void) {
+    init(propertyCard: PropertyCardModel, mapView: MTMapView, onClose: @escaping () -> Void) {
         self.propertyCard = propertyCard
+        self.mapView = mapView
         self.onClose = onClose
         self._viewModel = StateObject(
             wrappedValue: PropertyDetailMapViewModel(
-                propertyCard: propertyCard
+                propertyCard: propertyCard,
+                mapView: mapView
             )
         )
     }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            // MapTiler view
+            // MapTiler view - reuses existing map with all polygons already loaded
             MTMapViewContainer(
                 map: viewModel.mapView,
                 onMapReady: {
-                    viewModel.setupMap()
+                    viewModel.flyToProperty()
                 },
                 onMapInitialized: {
-                    viewModel.addPropertyMarkerAndPolygon()
+                    // Map is already initialized with polygons from main view
+                    // Just ensure we're centered on the property
+                    viewModel.flyToProperty()
                 }
             )
 
@@ -65,6 +70,17 @@ struct PropertyDetailMapView: View {
                 }
             }
         }
+        .overlay(alignment: .bottom) {
+            PrimaryButton(
+                title: "Return to Center",
+                style: .primary,
+                state: .normal,
+                action: {
+                    print("ololo")
+                }
+            )
+            .padding(.bottom, 24)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -73,40 +89,20 @@ struct PropertyDetailMapView: View {
 @MainActor
 class PropertyDetailMapViewModel: ObservableObject {
     @Published var isLoading = false
-    
+
     private(set) var mapView: MTMapView
     private let propertyCard: PropertyCardModel
-    private let mapTilerManager: MapTilerManager
-    private var annotation: PropertyAnnotationView?
-    
-    init(propertyCard: PropertyCardModel) {
+
+    init(propertyCard: PropertyCardModel, mapView: MTMapView) {
         self.propertyCard = propertyCard
-        
-        // Configure MapTiler SDK
-        MapTilerConfig.configure()
-        
-        // Create map options centered on property
-        let options = MTMapOptions(
-            center: propertyCard.coordinate,
-            zoom: 18.5 // Closer zoom for single property with building
-        )
-        
-        // Initialize map view
-        let initialFrame = CGRect(x: 0, y: 0, width: 375, height: 500)
-        self.mapView = MTMapView(
-            frame: initialFrame,
-            options: options,
-            referenceStyle: .custom(URL(string: "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD")!)
-        )
-        
-        // Initialize MapTiler manager
-        self.mapTilerManager = MapTilerManager(mapView: self.mapView)
+        self.mapView = mapView
     }
-    
-    func setupMap() {
+
+    func flyToProperty() {
         isLoading = true
-        
-        // Use flyTo to center camera on property (correct MapTiler API)
+
+        // Fly to the selected property location
+        // Building polygons and annotations are already present from main map
         Task { @MainActor in
             var options = MTFlyToOptions()
             options.minZoom = 18.5
@@ -115,94 +111,12 @@ class PropertyDetailMapViewModel: ObservableObject {
                 options: options,
                 animationOptions: nil
             )
-        }
-    }
-    
-    func addPropertyMarkerAndPolygon() {
-        Task { @MainActor in
-            // First, add building polygon for the property
-            await addBuildingPolygon()
-            
-            // Then add property annotation
-            await addPropertyAnnotation()
-            
+
             await MainActor.run {
                 self.isLoading = false
             }
+
+            print("✅ Flew to property at: \(propertyCard.coordinate.latitude), \(propertyCard.coordinate.longitude)")
         }
-    }
-    
-    private func addBuildingPolygon() async {
-        // Find and highlight the building polygon at property location
-        if let buildingCoordinates = await mapTilerManager.findBuildingInGeoJSON(at: propertyCard.coordinate) {
-            // Add highlighted polygon for this specific building
-            await addHighlightedPolygon(coordinates: buildingCoordinates)
-            print("✅ Added building polygon for property at: \(propertyCard.coordinate.latitude), \(propertyCard.coordinate.longitude)")
-        } else {
-            print("⚠️ No building polygon found at property location")
-        }
-    }
-    
-    private func addHighlightedPolygon(coordinates: [CLLocationCoordinate2D]) async {
-        guard let style = mapView.style else { return }
-        
-        // Create GeoJSON for the single building
-        let geoJSON: [String: Any] = [
-            "type": "FeatureCollection",
-            "features": [
-                [
-                    "type": "Feature",
-                    "geometry": [
-                        "type": "Polygon",
-                        "coordinates": [coordinates.map { [$0.longitude, $0.latitude] }]
-                    ],
-                    "properties": [:]
-                ]
-            ]
-        ]
-        
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: geoJSON),
-              let jsonString = String(data: jsonData, encoding: .utf8) else {
-            return
-        }
-        
-        // Add source for highlighted building (following existing pattern)
-        let sourceId = "property-building-source"
-        let source = MTGeoJSONSource(
-            identifier: sourceId,
-            jsonString: jsonString
-        )
-        
-        do {
-            try await style.addSource(source)
-            
-            // Use reusable styling method for consistent appearance
-            // This applies: shadow layer (black 24%), peach fill (#FFB796), white 3pt border
-            try await mapTilerManager.addBuildingLayers(
-                to: sourceId,
-                layerPrefix: "property-building"
-            )
-            
-            print("✅ Added highlighted building polygon with consistent styling")
-        } catch {
-            print("❌ Error adding building polygon: \(error)")
-        }
-    }
-    
-    private func addPropertyAnnotation() async {
-        // Create custom annotation view using the actual property card
-        let annotation = PropertyAnnotationView(propertyCard: propertyCard) {
-            // No action needed for detail view popup
-        }
-        
-        // Add annotation to map using the correct API
-        await annotation.addTo(mapView)
-        
-        // Store reference
-        await MainActor.run {
-            self.annotation = annotation
-        }
-        
-        print("✅ Added property annotation at: \(propertyCard.coordinate.latitude), \(propertyCard.coordinate.longitude)")
     }
 }

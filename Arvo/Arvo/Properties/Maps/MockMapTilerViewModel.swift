@@ -52,7 +52,7 @@ final class MockMapTilerViewModel: MapTilerViewModel {
         // Add markers after cluster manager is initialized
         addMarkers()
         Task {
-            await mapTilerManager.addBuildingPolygonsToMap()
+            await MapTilerManager.shared.addBuildingPolygonsToMap(self.mapView)
         }
     }
     

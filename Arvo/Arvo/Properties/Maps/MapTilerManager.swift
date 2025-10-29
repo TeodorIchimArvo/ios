@@ -12,96 +12,80 @@ import CoreLocation
 
 // MARK: - MapTilerManager Protocol
 protocol MapTilerManagerProtocol {
-    var mapView: MTMapView { get }
-    
-    func addBuildingPolygonsToMap() async
-    func removeBuildingPolygonsFromMap() async
+    func addBuildingPolygonsToMap(_ mapView: MTMapView) async
+    func removeBuildingPolygonsFromMap(_ mapView: MTMapView) async
     func findBuildingInGeoJSON(at coordinate: CLLocationCoordinate2D) async -> [CLLocationCoordinate2D]?
-    func cleanupResources() async
+    func cleanupResources(_ mapView: MTMapView) async
 }
 
 // MARK: - MapTilerManager Implementation
 @MainActor
 class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
+    // MARK: - Singleton
+    static let shared = MapTilerManager()
+
     // MARK: - Properties
-    private(set) var mapView: MTMapView
-    
-    // Store references to building layer and source for removal
-    private var buildingLayer: MTLayer?
-    private var buildingShadowLayer: MTLayer?
-    private var buildingBorderLayer: MTLayer?
-    private var buildingSource: MTSource?
-    
+    // Cache GeoJSON data to avoid reloading
+    private var cachedGeoJSONData: Data?
+    private var isGeoJSONLoading = false
+
+    // Track which map views have building polygons added
+    // Key: ObjectIdentifier of MTMapView, Value: layer/source references
+    private var mapViewLayers: [ObjectIdentifier: (shadow: MTLayer, fill: MTLayer, border: MTLayer, source: MTSource)] = [:]
+
     // MARK: - Initialization
-    init(mapView: MTMapView) {
-        self.mapView = mapView
+    private init() {
+        // Private init to enforce singleton pattern
     }
-    
+
     deinit {
-        // Note: Cleanup is handled explicitly via cleanupResources() method
-        // Automatic cleanup in deinit would capture 'self' in a Task that outlives deinit
-        // Callers should call cleanupResources() when done with the manager
+        // Cleanup will be handled per map view
     }
     
     // MARK: - Public Methods
-    
+
     /// Add building polygons to the map using GeoJSON data
-    func addBuildingPolygonsToMap() async {
-        // Clean up existing building sources first
-        await removeBuildingPolygonsFromMap()
-        
-        // Load GeoJSON data from remote API or local fallback
+    func addBuildingPolygonsToMap(_ mapView: MTMapView) async {
+        let mapViewId = ObjectIdentifier(mapView)
+
+        // Check if this map view already has building polygons
+        if mapViewLayers[mapViewId] != nil {
+            print("Building polygons already added to this map view")
+            return
+        }
+
+        // Load GeoJSON data (cached if already loaded)
         guard let geoJSONData = await loadGeoJSONFromFile() else {
             print("Failed to load GeoJSON data from remote API and local fallback")
             return
         }
-        
+
         // Add GeoJSON as a single source to the map
-        await addGeoJSONSourceToMap(geoJSONData: geoJSONData)
+        await addGeoJSONSourceToMap(mapView: mapView, geoJSONData: geoJSONData)
     }
     
     /// Remove building polygons from the map
-    func removeBuildingPolygonsFromMap() async {
-        guard let style = mapView.style else { return }
-        
-        do {
-            // Remove existing building layer if it exists
-            if let layer = buildingLayer {
-                try await style.removeLayer(layer)
-                buildingLayer = nil
-            }
-        } catch {
-            // Layer might not exist, that's okay
+    func removeBuildingPolygonsFromMap(_ mapView: MTMapView) async {
+        let mapViewId = ObjectIdentifier(mapView)
+
+        guard let style = mapView.style,
+              let layers = mapViewLayers[mapViewId] else {
+            return
         }
-        
+
         do {
-            // Remove existing border layer if it exists
-            if let borderLayer = buildingBorderLayer {
-                try await style.removeLayer(borderLayer)
-                buildingBorderLayer = nil
-            }
+            // Remove layers in reverse order
+            try await style.removeLayer(layers.border)
+            try await style.removeLayer(layers.fill)
+            try await style.removeLayer(layers.shadow)
+            try await style.removeSource(layers.source)
+
+            // Remove from tracking
+            mapViewLayers.removeValue(forKey: mapViewId)
+
+            print("✅ Removed building polygons from map view")
         } catch {
-            // Layer might not exist, that's okay
-        }
-        
-        do {
-            // Remove existing shadow layer if it exists
-            if let shadowLayer = buildingShadowLayer {
-                try await style.removeLayer(shadowLayer)
-                buildingShadowLayer = nil
-            }
-        } catch {
-            // Layer might not exist, that's okay
-        }
-        
-        do {
-            // Remove existing building source if it exists
-            if let source = buildingSource {
-                try await style.removeSource(source)
-                buildingSource = nil
-            }
-        } catch {
-            // Source might not exist, that's okay
+            print("❌ Error removing building polygons: \(error)")
         }
     }
     
@@ -132,8 +116,8 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     }
     
     /// Clean up all resources (async version)
-    func cleanupResources() async {
-        await removeBuildingPolygonsFromMap()
+    func cleanupResources(_ mapView: MTMapView) async {
+        await removeBuildingPolygonsFromMap(mapView)
     }
     
     // MARK: - Reusable Building Styling
@@ -142,7 +126,7 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     /// This method provides consistent building polygon styling across the app
     /// Returns the layers so they can be stored for later removal
     @discardableResult
-    func addBuildingLayers(to sourceIdentifier: String, layerPrefix: String) async throws -> (shadow: MTFillLayer, fill: MTFillLayer, border: MTLineLayer) {
+    func addBuildingLayers(to sourceIdentifier: String, layerPrefix: String, mapView: MTMapView) async throws -> (shadow: MTFillLayer, fill: MTFillLayer, border: MTLineLayer) {
         guard let style = mapView.style else {
             let error = NSError(domain: "MapTilerManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Map style not available"])
             print("❌ Cannot add building layers: \(error.localizedDescription)")
@@ -190,35 +174,63 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     
     // MARK: - Private Methods
     
-    /// Load GeoJSON data from remote MapTiler API or local fallback
+    /// Load GeoJSON data from remote MapTiler API or local fallback (with caching)
     private func loadGeoJSONFromFile() async -> Data? {
+        // Return cached data if already loaded
+        if let cachedData = cachedGeoJSONData {
+            print("✅ Using cached GeoJSON data")
+            return cachedData
+        }
+
+        // Wait if another load is in progress
+        while isGeoJSONLoading {
+            try? await Task.sleep(nanoseconds: 100_000_000) // 100ms
+        }
+
+        // Check again after waiting (might have been loaded by another task)
+        if let cachedData = cachedGeoJSONData {
+            print("✅ Using cached GeoJSON data (after wait)")
+            return cachedData
+        }
+
+        // Set loading flag
+        isGeoJSONLoading = true
+        defer { isGeoJSONLoading = false }
+
         let urlString = "https://api.maptiler.com/data/019977fd-890c-7e11-82aa-ad5c2bdee2b0/features.json?key=OO6FD8rYIctMCp0vOExv"
-        
+
         guard let url = URL(string: urlString) else {
             print("Invalid URL: \(urlString)")
-            return await loadLocalGeoJSON()
+            let data = await loadLocalGeoJSON()
+            cachedGeoJSONData = data
+            return data
         }
-        
+
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
-            
+
             // Check HTTP response
             if let httpResponse = response as? HTTPURLResponse {
                 print("HTTP Status: \(httpResponse.statusCode)")
                 guard httpResponse.statusCode == 200 else {
                     print("Failed to fetch GeoJSON: HTTP \(httpResponse.statusCode)")
-                    return await loadLocalGeoJSON()
+                    let fallbackData = await loadLocalGeoJSON()
+                    cachedGeoJSONData = fallbackData
+                    return fallbackData
                 }
             }
-            
-            print("Successfully loaded GeoJSON from remote MapTiler API")
+
+            print("✅ Successfully loaded GeoJSON from remote MapTiler API (cached for future use)")
+            cachedGeoJSONData = data
             return data
-            
+
         } catch {
             print("Error loading GeoJSON from remote API: \(error)")
-            
+
             // Fallback to local file if remote fails
-            return await loadLocalGeoJSON()
+            let fallbackData = await loadLocalGeoJSON()
+            cachedGeoJSONData = fallbackData
+            return fallbackData
         }
     }
     
@@ -240,40 +252,48 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     }
     
     /// Add GeoJSON data as a source to the map
-    private func addGeoJSONSourceToMap(geoJSONData: Data) async {
+    private func addGeoJSONSourceToMap(mapView: MTMapView, geoJSONData: Data) async {
+        let mapViewId = ObjectIdentifier(mapView)
         guard let style = mapView.style else { return }
-        
+
         do {
             // Convert Data to String
             guard let jsonString = String(data: geoJSONData, encoding: .utf8) else {
                 print("Failed to convert GeoJSON data to string")
                 return
             }
-            
+
+            // Create unique source identifier for this map view
+            let sourceId = "buildings-source-\(mapViewId.hashValue)"
+
             // Create GeoJSON source
             let source = MTGeoJSONSource(
-                identifier: "buildings-source",
+                identifier: sourceId,
                 jsonString: jsonString
             )
-            
+
             // Add source to map
             try await style.addSource(source)
-            
-            // Store source reference for later removal
-            self.buildingSource = source
-            
+
             // Use reusable method for consistent styling and store returned layers
-            let layers = try await addBuildingLayers(to: "buildings-source", layerPrefix: "buildings")
-            
-            // Store layer references for later removal
-            self.buildingShadowLayer = layers.shadow
-            self.buildingLayer = layers.fill
-            self.buildingBorderLayer = layers.border
-            
-            print("Successfully added GeoJSON buildings to map")
-            
+            let layers = try await addBuildingLayers(
+                to: sourceId,
+                layerPrefix: "buildings-\(mapViewId.hashValue)",
+                mapView: mapView
+            )
+
+            // Store layer and source references for later removal
+            mapViewLayers[mapViewId] = (
+                shadow: layers.shadow,
+                fill: layers.fill,
+                border: layers.border,
+                source: source
+            )
+
+            print("✅ Successfully added GeoJSON buildings to map view")
+
         } catch {
-            print("Error adding GeoJSON source to map: \(error)")
+            print("❌ Error adding GeoJSON source to map: \(error)")
         }
     }
     

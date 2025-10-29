@@ -1,8 +1,8 @@
 import SwiftUI
 
-extension Color {
-    init(hex: String) {
-        var hexString = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+public extension Color {
+    public init(hex: String) {
+        let hexString = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var int: UInt64 = 0
         Scanner(string: hexString).scanHexInt64(&int)
         let r = Double((int >> 16) & 0xFF) / 255.0

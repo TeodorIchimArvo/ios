@@ -14,7 +14,8 @@ import CoreLocation
 struct MapTilerView: View {
     @Binding var path: [PropertiesNavigation]
     @StateObject private var viewModel: MapTilerViewModel
-    
+    @State private var mapContainerKey = UUID()
+
     init(path: Binding<[PropertiesNavigation]>, viewModel: MapTilerViewModel? = nil) {
         self._path = path
         self._viewModel = StateObject(wrappedValue: viewModel ?? MapTilerViewModel())
@@ -26,13 +27,13 @@ struct MapTilerView: View {
             MTMapViewContainer(map: viewModel.mapView, onMapReady: nil, onMapInitialized: {
                 // Map is ready, load properties and markers
                 viewModel.loadProperties()
-                
+
                 // Set up annotation tap handler
                 viewModel.onAnnotationTapped = { property in
                     print("🚀 MapTilerView: Navigating to property details for: \(property.title)")
                     path.append(.propertyDetails(propertyCard: property))
                 }
-                
+
                 // Set up zoom level monitoring
                 Task {
                     await setupZoomLevelMonitoring()
@@ -45,6 +46,7 @@ struct MapTilerView: View {
                     }
                 }
             })
+            .id(mapContainerKey)
             .ignoresSafeArea()
             
             // Overlay Controls
@@ -111,6 +113,11 @@ struct MapTilerView: View {
                 }
                 .padding(.bottom, 16)
             }
+        }
+        .onAppear {
+            // Force refresh the map container when view appears
+            // This ensures the map is re-added to the view hierarchy after coming back from detail view
+            mapContainerKey = UUID()
         }
     }
     

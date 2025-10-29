@@ -59,11 +59,16 @@ public struct AdditionalInfoTabsView<ContentView: View>: View {
                     tabs(visibleIndex: matchIndex(index: index))
                 }
             }
-            Image(selectedTab.headerImageName, bundle: Bundle.module)
-               .frame(height: 40)
+            ZStack {
+                ForEach(Array(tabs.enumerated()), id: \.1.id) { index, tab in
+                    Image(tab.headerImageName, bundle: Bundle.module)
+                        .offset(x: -100 + CGFloat(index * 95))
+                }
+            }
+            .frame(height: 73)
             contentView
         }
-        .padding(.horizontal, 16)
+//        .padding(.horizontal, 16)
     }
     
     private func matchIndex(index: Int) -> Int {
@@ -118,17 +123,17 @@ struct AdditionalInfoTabsPreview: View {
         AdditionalInfoTabModel(
             title: "Investment Strategy", 
             selectedColor: Color(hex: "#C1DEE9"),
-            headerImageName: ""
+            headerImageName: "infoCardChartPlus"
         ),
         AdditionalInfoTabModel(
             title: "Financials", 
             selectedColor: Color(hex: "#EFEBBC"),
-            headerImageName: ""
+            headerImageName: "infoCardDiamond"
         ),
         AdditionalInfoTabModel(
             title: "Next Steps", 
             selectedColor: Color(hex: "#D5E9C1"),
-            headerImageName: ""
+            headerImageName: "infoCardMap"
         )
     ]
     
@@ -150,34 +155,41 @@ struct AdditionalInfoTabsPreview: View {
                         Text("Sobha Hartland Greens is a residential complex made up of 6 residential mid-rise buildings and located along the Sobha Hartland Boulevard.")
                             .foregroundColor(.secondary)
                     case 1:
-                        HStack {
+                        HStack(spacing: 0) {
                             Text("Rental Yield")
+                                .frame(alignment: .leading)
                             Spacer()
                             Text("5.5%")
+                                .frame(alignment: .trailing)
                         }
-                        HStack {
+                        HStack(spacing: 0) {
                             Text("Annual Costs")
+                                .frame(alignment: .leading)
                             Spacer()
                             Text("1.5%")
+                                .frame(alignment: .trailing)
                         }
-                        HStack {
+                        HStack(spacing: 0) {
                             Text("Annual Net Yield")
+                                .frame(alignment: .leading)
                             Spacer()
                             Text("4%")
+                                .frame(alignment: .trailing)
                         }
                         Divider()
-                        HStack {
+                        HStack(spacing: 0) {
                             Text("Projected Return")
+                                .frame(alignment: .leading)
                                 .fontWeight(.bold)
                             Spacer()
                             Text("42.5%")
+                                .frame(alignment: .trailing)
                         }
                     case 2:
                         Text("1st Rental Payment")
                             .font(.headline)
                         HStack {
                             Text("Guaranteed")
-                                .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
                                 .background(Color.green.opacity(0.2))
                                 .cornerRadius(6)
@@ -192,7 +204,7 @@ struct AdditionalInfoTabsPreview: View {
                         EmptyView()
                     }
                 }
-                .padding()
+                .padding(16)
                 .background(Color.white)
                 .cornerRadius(16, corners: [.bottomLeft, .bottomRight, .topRight])
                 .overlay(

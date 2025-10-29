@@ -129,21 +129,19 @@ class ClusterAnnotationView: MTCustomAnnotationView {
     }
     
     @objc private func handleSingleTap() {
-        print("👆 Single tap on cluster with \(clusterSize) properties")
-        // Animate tap feedback
-        UIView.animate(withDuration: 0.1, animations: {
-            self.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+        // Animate double tap feedback (more pronounced)
+        UIView.animate(withDuration: 0.15, animations: {
+            self.transform = CGAffineTransform(scaleX: 1.2, y: 1.2)
         }) { _ in
-            UIView.animate(withDuration: 0.1) {
+            UIView.animate(withDuration: 0.15) {
                 self.transform = .identity
             }
         }
         
-        onTap()
+        onDoubleTap?()
     }
     
     @objc private func handleDoubleTap() {
-        print("👆👆 Double tap on cluster with \(clusterSize) properties")
         // Animate double tap feedback (more pronounced)
         UIView.animate(withDuration: 0.15, animations: {
             self.transform = CGAffineTransform(scaleX: 1.2, y: 1.2)

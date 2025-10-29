@@ -7,10 +7,11 @@
 
 import DesignSystem
 import MapKit
+import MapTilerSDK
 import SwiftUI
 
 struct PropertyDetailView: View {
-    
+
     @StateObject private var viewModel: PropertyDetailViewModelMocked
     @Environment(\.dismiss) private var dismiss
     @Binding var generalSelectedTab: AppTab
@@ -18,11 +19,32 @@ struct PropertyDetailView: View {
     @State private var isInvestorExpectExpanded: Bool = false
     @State private var isExitStrategyExpanded: Bool = false
     @State private var isDocumentsExpanded: Bool = false
+
+    @State private var selectedStrategyTab = 0
+    let sampleTabs: [AdditionalInfoTabModel] = [
+        AdditionalInfoTabModel(
+            title: "Investment Strategy",
+            selectedColor: Color(hex: "#C1DEE9"),
+            headerImageName: "infoCardChartPlus"
+        ),
+        AdditionalInfoTabModel(
+            title: "Financials",
+            selectedColor: Color(hex: "#EFEBBC"),
+            headerImageName: "infoCardDiamond"
+        ),
+        AdditionalInfoTabModel(
+            title: "Next Steps",
+            selectedColor: Color(hex: "#D5E9C1"),
+            headerImageName: "infoCardMap"
+        )
+    ]
     let propertyCard: PropertyCardModel?
-    
-    
-    init(propertyCard: PropertyCardModel, generalSelectedTab: Binding<AppTab>) {
+    let sharedMapView: MTMapView
+
+
+    init(propertyCard: PropertyCardModel, sharedMapView: MTMapView, generalSelectedTab: Binding<AppTab>) {
         self.propertyCard = propertyCard
+        self.sharedMapView = sharedMapView
         self._generalSelectedTab = generalSelectedTab
         self._viewModel = StateObject(
             wrappedValue: PropertyDetailViewModelMocked(propertyId: propertyCard.id)
@@ -184,6 +206,8 @@ struct PropertyDetailView: View {
                 
                 fundingTimelineSection
                 
+                investmentStrategySection
+                
                 // Documents Section
                 documentsSection
                 
@@ -271,6 +295,7 @@ struct PropertyDetailView: View {
                     HStack(spacing: 4) {
                         Image.locationPin
                             .font(.blinker(size: 14))
+                            .foregroundStyle(Color.primaryOrange)
                         Text("View Map")
                             .font(.blinkerSemiBold(size: 16))
                             .foregroundStyle(.black)
@@ -530,6 +555,91 @@ struct PropertyDetailView: View {
         }
     }
     
+    private var investmentStrategySection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            AdditionalInfoTabsView(
+                tabs: sampleTabs,
+                selectedIndex: $selectedStrategyTab
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    switch selectedStrategyTab {
+                    case 0:
+                        Text("High Yield Properties")
+                            .font(.headline)
+                        Text("Properties designed to maximize rental income by offering higher-than-average rental yields.")
+                            .foregroundColor(.secondary)
+                        Text("Prime Location")
+                            .font(.headline)
+                        Text("Sobha Hartland Greens is a residential complex made up of 6 residential mid-rise buildings and located along the Sobha Hartland Boulevard.")
+                            .foregroundColor(.secondary)
+                    case 1:
+                        HStack(spacing: 0) {
+                            Text("Rental Yield")
+                                .frame(alignment: .leading)
+                            Spacer()
+                            Text("5.5%")
+                                .frame(alignment: .trailing)
+                        }
+                        HStack(spacing: 0) {
+                            Text("Annual Costs")
+                                .frame(alignment: .leading)
+                            Spacer()
+                            Text("1.5%")
+                                .frame(alignment: .trailing)
+                        }
+                        HStack(spacing: 0) {
+                            Text("Annual Net Yield")
+                                .frame(alignment: .leading)
+                            Spacer()
+                            Text("4%")
+                                .frame(alignment: .trailing)
+                        }
+                        Divider()
+                        HStack(spacing: 0) {
+                            Text("Projected Return")
+                                .frame(alignment: .leading)
+                                .fontWeight(.bold)
+                            Spacer()
+                            Text("42.5%")
+                                .frame(alignment: .trailing)
+                        }
+                    case 2:
+                        Text("1st Rental Payment")
+                            .font(.headline)
+                        HStack {
+                            Text("Guaranteed")
+                                .padding(.vertical, 4)
+                                .background(Color.green.opacity(0.2))
+                                .cornerRadius(6)
+                            Text("60 Days after Funding Closes")
+                        }
+                        .foregroundColor(.green)
+                        Text("Receive Ownership Documents")
+                            .font(.headline)
+                        Text("Copy of the Title Deed")
+                        Text("Share Certificate")
+                    default:
+                        EmptyView()
+                    }
+                }
+                .padding()
+                .background(Color.white)
+                .cornerRadius(16, corners: [.bottomLeft, .bottomRight, .topRight])
+                .overlay(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 0,
+                        bottomLeadingRadius: 18,
+                        bottomTrailingRadius: 18,
+                        topTrailingRadius: 18
+                    )
+                    .stroke(Color.filterLightGray, lineWidth: 1)
+                )
+            }
+            .padding(.vertical, 16)
+            .background(Color(white: 0.96))
+        }
+    }
+    
     private var documentsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             ExpandableCard(
@@ -663,6 +773,7 @@ struct PropertyDetailView: View {
             if let propertyCard = propertyCard {
                 PropertyDetailMapView(
                     propertyCard: propertyCard,
+                    mapView: sharedMapView,
                     onClose: {
                         viewModel.showMapPopup = false
                     }
@@ -730,9 +841,23 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 
 #Preview {
-    NavigationView {
+    // Configure MapTiler for preview
+    MapTilerConfig.configure()
+
+    // Create a mock map view for preview
+    let mockMapView = MTMapView(
+        frame: CGRect(x: 0, y: 0, width: 375, height: 400),
+        options: MTMapOptions(
+            center: CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744),
+            zoom: 10.0
+        ),
+        referenceStyle: .custom(URL(string: "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD")!)
+    )
+
+    return NavigationView {
         PropertyDetailView(
             propertyCard: PropertyCardModel.mockedFirstProperty,
+            sharedMapView: mockMapView,
             generalSelectedTab: .constant(.properties)
         )
     }

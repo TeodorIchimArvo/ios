@@ -52,6 +52,7 @@ struct PropertiesView: View {
                 case .propertyDetails(let propertyCard):
                     PropertyDetailView(
                         propertyCard: propertyCard,
+                        sharedMapView: MockMapTilerViewModel.shared.mapView,
                         generalSelectedTab: $generalSelectedTab
                     )
                 }

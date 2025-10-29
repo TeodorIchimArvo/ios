@@ -47,9 +47,6 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     private let defaultCenter = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744) // Burj Khalifa
     private let defaultZoom: Double = 10.0
     
-    // MapTiler manager for handling all MapTiler-specific operations
-    let mapTilerManager: MapTilerManager
-    
     // Cluster manager for handling clustering logic (OCP - Open/Closed Principle)
     // Internal so subclasses can access
     var clusterManager: ClusterManager?
@@ -65,13 +62,13 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     init() {
         // Configure MapTiler SDK
         MapTilerConfig.configure()
-        
+
         // Create map options
         let options = MTMapOptions(
             center: defaultCenter,
             zoom: defaultZoom
         )
-        
+
         // Initialize map view with building layer enabled
         let initialFrame = CGRect(x: 0, y: 0, width: 375, height: 400)
         self.mapView = MTMapView(
@@ -79,15 +76,12 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             options: options,
             referenceStyle: .custom(URL(string: "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD")!)
         )
-        
-        // Initialize MapTiler manager
-        self.mapTilerManager = MapTilerManager(mapView: self.mapView)
     }
-    
+
     deinit {
         // Clean up building resources when view model is deallocated
         Task {
-            await mapTilerManager.cleanupResources()
+            await MapTilerManager.shared.cleanupResources(mapView)
         }
     }
     
@@ -139,7 +133,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
 
             // Wait for map style to be fully loaded before adding building polygons
             await waitForStyleLoaded()
-            await mapTilerManager.addBuildingPolygonsToMap()
+            await MapTilerManager.shared.addBuildingPolygonsToMap(mapView)
         }
     }
 
@@ -211,7 +205,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     /// Clean up all building resources (for manual cleanup if needed)
     func cleanupBuildingResources() {
         Task {
-            await mapTilerManager.removeBuildingPolygonsFromMap()
+            await MapTilerManager.shared.removeBuildingPolygonsFromMap(mapView)
         }
     }
     
@@ -354,10 +348,10 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyCardModel? {
         guard
             !properties.isEmpty,
-            let geoJSONBuilding = await mapTilerManager.findBuildingInGeoJSON(at: coordinate) else {
+            let geoJSONBuilding = await MapTilerManager.shared.findBuildingInGeoJSON(at: coordinate) else {
             return nil
         }
-        
+
         // ONLY check if tap is within any GeoJSON building polygon
         return findClosestPropertyToBuilding(geoJSONBuilding)
     }
