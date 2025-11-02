@@ -26,11 +26,7 @@ public class OnboardingManager: ObservableObject {
     private init() {
         // Check if onboarding has been completed before
         onboardingCompleted = UserDefaults.standard.bool(forKey: "onboarding_completed")
-        
-        print("🔍 OnboardingManager - init:")
-        print("   - onboardingCompleted: \(onboardingCompleted)")
-        print("   - isAuthenticated: \(authService.isAuthenticated)")
-        
+
         // Listen for authentication changes
         authService.$isAuthenticated
             .sink { [weak self] isAuthenticated in
@@ -43,11 +39,6 @@ public class OnboardingManager: ObservableObject {
     // MARK: - Private Methods
     
     private func handleAuthenticationChange(_ isAuthenticated: Bool) {
-        print("🔍 OnboardingManager - handleAuthenticationChange:")
-        print("   - isAuthenticated: \(isAuthenticated)")
-        print("   - onboardingCompleted: \(onboardingCompleted)")
-        print("   - currentFlow: \(currentFlow)")
-        
         // If user becomes authenticated, mark onboarding as completed
         // BUT only if this is a login flow, not a sign-up flow
         if isAuthenticated && !onboardingCompleted {
@@ -74,37 +65,44 @@ public class OnboardingManager: ObservableObject {
         isOnboardingPresented = true
     }
     
+    public func startVerificationFlow() {
+        print("🔍 OnboardingManager - Starting verification flow")
+        currentFlow = .verification
+        isOnboardingPresented = true
+        print("   - currentFlow set to: \(currentFlow)")
+        print("   - isOnboardingPresented set to: \(isOnboardingPresented)")
+    }
+    
     public func completeOnboarding() {
         onboardingCompleted = true
         isOnboardingPresented = false
         
-        // Save completion status
+        // Persist onboarding completion
         UserDefaults.standard.set(true, forKey: "onboarding_completed")
-        
+        print("✅ Onboarding completed and persisted")
+
         // Trigger confetti celebration
         ConfettiManager.shared.triggerConfetti(particleCount: 100, duration: 5.0)
+        
+        // Check if verification banner should be shown
+        Task { @MainActor in
+            await VerificationBannerManager.shared.checkVerificationStatus()
+        }
     }
     
     public func resetOnboarding() {
         onboardingCompleted = false
         UserDefaults.standard.removeObject(forKey: "onboarding_completed")
-        print("🔄 OnboardingManager - Reset onboarding completed")
     }
     
     /// Clear all app data for testing (debug only)
     public func clearAllData() {
         onboardingCompleted = false
         UserDefaults.standard.removeObject(forKey: "onboarding_completed")
-        print("🗑️ OnboardingManager - Cleared all app data")
     }
     
     /// Reset onboarding when user signs out (optional behavior)
     public func resetOnboardingOnSignOut() {
-        // Clear any saved onboarding progress
-        UserDefaults.standard.removeObject(forKey: "onboarding_progress_step_index")
-        UserDefaults.standard.removeObject(forKey: "onboarding_user_data")
-        
-        // Reset onboarding when user signs out so they can sign in again
         resetOnboarding()
     }
     

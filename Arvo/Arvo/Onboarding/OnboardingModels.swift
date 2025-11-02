@@ -13,6 +13,7 @@ public enum OnboardingFlowType {
     case signUp
     case logIn
     case forgotPassword
+    case verification
 }
 
 // MARK: - Onboarding Step
@@ -36,6 +37,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     case forgotPassword
     case resetLinkSent
     case createPassword
+    case termsAndConditions
+    case residentialSituation
+    case finalCheck
     
     public var id: String {
         switch self {
@@ -58,6 +62,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .forgotPassword: return "forgotPassword"
         case .resetLinkSent: return "resetLinkSent"
         case .createPassword: return "createPassword"
+        case .termsAndConditions: return "termsAndConditions"
+        case .residentialSituation: return "residentialSituation"
+        case .finalCheck: return "finalCheck"
         }
     }
     
@@ -82,6 +89,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .forgotPassword: return "Forgot Password"
         case .resetLinkSent: return "Reset link sent"
         case .createPassword: return "Create password"
+        case .termsAndConditions: return "Terms and Conditions"
+        case .residentialSituation: return "Verify Account"
+        case .finalCheck: return "Final Check"
         }
     }
     
@@ -98,14 +108,17 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .workDetails: return "Select your industry and enter your job title to help us understand your role."
         case .wealthSource: return "Please select the most relevant option."
         case .investmentAmount: return "Help us understand your investment goals by sharing your planned investment amount."
-        case .verifyAccount: return "Upload your document to verify address"
-        case .verifyIdentity: return "Upload your passport"
+        case .verifyAccount: return ""
+        case .verifyIdentity: return "Financial regulations require us to verify your identity before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in."
         case .notifications: return "Get the most out of Arvo by staying up to date with what's happening."
         case .loading: return ""
         case .verified: return "You have successfully verified your account"
         case .forgotPassword: return "Please enter the email address you'd like your password reset information sent to"
         case .resetLinkSent: return "Please check email viktoria@plx.wtf and follow the instructions"
         case .createPassword: return ""
+        case .termsAndConditions: return ""
+        case .residentialSituation: return "Financial regulations require us to verify your address before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in.\n\nWhat is your current residential situation? This will help us speed up your verification!"
+        case .finalCheck: return ""
         }
     }
     
@@ -130,6 +143,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .forgotPassword: return "background"
         case .resetLinkSent: return "background"
         case .createPassword: return "background"
+        case .termsAndConditions: return "background"
+        case .residentialSituation: return "background"
+        case .finalCheck: return "background"
         }
     }
 }
@@ -166,6 +182,8 @@ public struct OnboardingUserData: Codable {
     public var documentType: String = "Bank statement"
     public var isAddressVerified: Bool = false
     public var isIdentityVerified: Bool = false
+    public var residentialSituation: String = ""
+    public var termsAccepted: Bool = false
     
     // Preferences
     public var notificationsEnabled: Bool = false
@@ -199,35 +217,38 @@ public struct OnboardingConfiguration {
         switch flowType {
         case .signUp:
             return [
-                //.welcome,
                 .signUp,
                 .confirmCode,
                 .createAccount,
-                .employmentStatus,
-                .employmentDetails,
-                .employerAddress,
-                .workDetails,
-                .wealthSource,
-                .investmentAmount,
-                .verifyAccount,
-                .verifyIdentity,
                 .notifications,
-                .loading,
-                .verified
+                .termsAndConditions
             ]
         case .logIn:
             return [
-                //.welcome,
                 .signIn,
                 .confirmCode,
                 .notifications,
-                .loading
+                .termsAndConditions
             ]
         case .forgotPassword:
             return [
                 .forgotPassword,
                 .resetLinkSent,
                 .createPassword
+            ]
+        case .verification:
+            return [
+                .investmentAmount,
+                .employmentStatus,
+                .workDetails,
+                .employmentDetails,
+                .employerAddress,
+                .wealthSource,
+                .verifyIdentity,
+                .residentialSituation,
+                .verifyAccount,
+                .finalCheck,
+                .verified
             ]
         }
     }
@@ -318,5 +339,14 @@ public extension DropdownOption {
         DropdownOption(title: "Canada", value: "CA"),
         DropdownOption(title: "Australia", value: "AU"),
         DropdownOption(title: "Other", value: "other")
+    ]
+    
+    static let residentialSituationOptions: [DropdownOption] = [
+        DropdownOption(title: "I own my own home", value: "own_home"),
+        DropdownOption(title: "I am the registered tenant of a rental property", value: "registered_tenant"),
+        DropdownOption(title: "I share my accommodation and I am not the registered tenant", value: "shared_not_registered"),
+        DropdownOption(title: "I am staying in a hotel apartment for at least 3 month", value: "hotel_apartment"),
+        DropdownOption(title: "I live in a company sponsored residence", value: "company_residence"),
+        DropdownOption(title: "My residential situation not listened here", value: "not_listed")
     ]
 }

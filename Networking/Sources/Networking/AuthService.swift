@@ -33,19 +33,33 @@ public class AuthService: ObservableObject {
         self.currentUser = supabaseManager.currentUser
         self.isAuthenticated = supabaseManager.isAuthenticated
         
+        print("🔐 AuthService initialized")
+        print("   - Initial user: \(currentUser?.email ?? "None")")
+        print("   - Initial auth state: \(isAuthenticated)")
+        
         // Listen for auth state changes
         Task {
             for await state in auth.authStateChanges {
+                print("🔄 Auth state changed: \(state.event)")
                 switch state.event {
                 case .signedIn:
+                    print("   ✅ User signed in: \(state.session?.user.email ?? "No email")")
                     self.currentUser = state.session?.user
                     self.isAuthenticated = true
                 case .signedOut:
+                    print("   🚪 User signed out")
                     self.currentUser = nil
                     self.isAuthenticated = false
                 case .tokenRefreshed:
+                    print("   🔄 Token refreshed for: \(state.session?.user.email ?? "No email")")
                     self.currentUser = state.session?.user
+                    self.isAuthenticated = true
+                case .initialSession:
+                    print("   🔑 Initial session restored: \(state.session?.user.email ?? "No email")")
+                    self.currentUser = state.session?.user
+                    self.isAuthenticated = state.session != nil
                 default:
+                    print("   ℹ️ Other auth event: \(state.event)")
                     break
                 }
             }

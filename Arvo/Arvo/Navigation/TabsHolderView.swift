@@ -10,6 +10,7 @@ import DesignSystem
 
 struct TabsHolderView: View {
     
+    @StateObject private var onboardingManager = OnboardingManager.shared
     @State private var selectedTab: AppTab = .properties
     @State private var propertiesNavigationStack: [PropertiesNavigation] = []
     @State private var walletNavigationStack: [WalletNavigation] = []
@@ -56,6 +57,13 @@ struct TabsHolderView: View {
                 // User tapped on the properties tab twice - pop to root view
                 propertiesNavigationStack = []
             }
+        }
+        .fullScreenCover(isPresented: $onboardingManager.isOnboardingPresented) {
+            OnboardingView(
+                configuration: onboardingManager.getConfiguration(
+                    for: onboardingManager.currentFlow
+                )
+            )
         }
     }
 }

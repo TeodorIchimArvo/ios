@@ -70,33 +70,14 @@ struct WorkDetailsStepView: View {
             }
         }
         .sheet(isPresented: $showIndustryPicker) {
-            industryPickerSheet
-        }
-    }
-    
-    private var industryPickerSheet: some View {
-        NavigationView {
-            List(DropdownOption.employmentIndustryOptions) { option in
-                Button(action: {
+            PickerSheet(
+                items: DropdownOption.employmentIndustryOptions,
+                title: "Employment Industry",
+                isPresented: $showIndustryPicker,
+                onSelect: { option in
                     viewModel.updateUserData(\.employmentIndustry, value: option.title)
-                    showIndustryPicker = false
-                }) {
-                    HStack {
-                        Text(option.title)
-                            .foregroundColor(.primary)
-                        Spacer()
-                    }
                 }
-            }
-            .navigationTitle("Employment Industry")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        showIndustryPicker = false
-                    }
-                }
-            }
+            )
         }
     }
 }

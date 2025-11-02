@@ -14,6 +14,7 @@ struct PropertiesView: View {
     @Binding var generalSelectedTab: AppTab
     @StateObject private var featureFlags = FeatureFlags.shared
     @StateObject private var viewModel: PropertiesViewModelMocked
+    @StateObject private var verificationBannerManager = VerificationBannerManager.shared
     @State private var isBottomSheetExpanded: Bool = false
 
     init(path: Binding<[PropertiesNavigation]>, generalSelectedTab: Binding<AppTab>) {
@@ -46,6 +47,19 @@ struct PropertiesView: View {
                     }
                     .padding(.horizontal, 16)
                 }
+                
+                // Verification Banner (appears above bottom sheet)
+                VStack {
+                    Spacer()
+                    
+                    VerificationBannerView(
+                        isVisible: $verificationBannerManager.shouldShowBanner,
+                        onGetVerifiedTapped: {
+                            verificationBannerManager.startVerification()
+                        }
+                    )
+                }
+                .ignoresSafeArea(.keyboard)
             }
             .navigationDestination(for: PropertiesNavigation.self) { destination in
                 switch destination {
@@ -59,6 +73,10 @@ struct PropertiesView: View {
             }
             .onAppear {
                 viewModel.loadProperties()
+                // Check verification status when view appears
+                Task {
+                    await verificationBannerManager.checkVerificationStatus()
+                }
             }
         }
     }

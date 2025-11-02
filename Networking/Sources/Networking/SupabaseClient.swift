@@ -27,6 +27,7 @@ public class SupabaseClientManager: ObservableObject {
     
     private init() {
         // Initialize Supabase client with basic configuration
+        // Session persistence is handled automatically by the SDK
         self.client = SupabaseClient(
             supabaseURL: URL(string: SupabaseConfig.shared.supabaseURL)!,
             supabaseKey: SupabaseConfig.shared.supabaseAnonKey
@@ -37,6 +38,11 @@ public class SupabaseClientManager: ObservableObject {
         self.realtime = client.realtimeV2
         self.storage = client.storage
         self.functions = client.functions
+        
+        // Log initial auth state
+        print("🔐 Supabase Client initialized")
+        print("   - Current user: \(auth.currentUser?.email ?? "None")")
+        print("   - Is authenticated: \(isAuthenticated)")
     }
     
     /// Sign out the current user

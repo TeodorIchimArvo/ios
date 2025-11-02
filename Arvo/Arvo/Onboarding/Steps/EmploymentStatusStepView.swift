@@ -54,33 +54,14 @@ struct EmploymentStatusStepView: View {
             }
         }
         .sheet(isPresented: $showPicker) {
-            employmentStatusPickerSheet
-        }
-    }
-    
-    private var employmentStatusPickerSheet: some View {
-        NavigationView {
-            List(DropdownOption.employmentStatusOptions) { option in
-                Button(action: {
+            PickerSheet(
+                items: DropdownOption.employmentStatusOptions,
+                title: "Employment Status",
+                isPresented: $showPicker,
+                onSelect: { option in
                     viewModel.updateUserData(\.employmentStatus, value: option.title)
-                    showPicker = false
-                }) {
-                    HStack {
-                        Text(option.title)
-                            .foregroundColor(.primary)
-                        Spacer()
-                    }
                 }
-            }
-            .navigationTitle("Employment Status")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        showPicker = false
-                    }
-                }
-            }
+            )
         }
     }
 }

@@ -54,33 +54,14 @@ struct WealthSourceStepView: View {
             }
         }
         .sheet(isPresented: $showPicker) {
-            wealthSourcePickerSheet
-        }
-    }
-    
-    private var wealthSourcePickerSheet: some View {
-        NavigationView {
-            List(DropdownOption.wealthSourceOptions) { option in
-                Button(action: {
+            PickerSheet(
+                items: DropdownOption.wealthSourceOptions,
+                title: "Wealth Source",
+                isPresented: $showPicker,
+                onSelect: { option in
                     viewModel.updateUserData(\.wealthSource, value: option.title)
-                    showPicker = false
-                }) {
-                    HStack {
-                        Text(option.title)
-                            .foregroundColor(.primary)
-                        Spacer()
-                    }
                 }
-            }
-            .navigationTitle("Wealth Source")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        showPicker = false
-                    }
-                }
-            }
+            )
         }
     }
 }

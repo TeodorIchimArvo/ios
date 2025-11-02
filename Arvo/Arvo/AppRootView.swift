@@ -31,6 +31,12 @@ struct AppRootView: View {
             } else {
                 // Show main app
                 TabsHolderView()
+                    .onAppear {
+                        // Check verification status when main app appears
+                        Task {
+                            await VerificationBannerManager.shared.checkVerificationStatus()
+                        }
+                    }
             }
         }
         .confettiOverlay()
@@ -59,19 +65,37 @@ struct AppRootView: View {
     private func checkAppState() {
         // Small delay to ensure auth state is properly initialized
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            isInitialized = true
-            
-            // If user is not authenticated and onboarding is completed,
-            // reset onboarding to show it again
-            if !authService.isAuthenticated && onboardingManager.onboardingCompleted {
-                onboardingManager.resetOnboarding()
-            }
-            
-            // Debug logging
+            // Debug logging - check initial state
             print("🔍 AppRootView - checkAppState:")
-            print("   - isAuthenticated: \(authService.isAuthenticated)")
-            print("   - onboardingCompleted: \(onboardingManager.onboardingCompleted)")
-            print("   - shouldShowOnboarding: \(shouldShowOnboarding)")
+            print("   - isAuthenticated: \(self.authService.isAuthenticated)")
+            print("   - currentUser: \(self.authService.currentUser?.email ?? "None")")
+            print("   - onboardingCompleted: \(self.onboardingManager.onboardingCompleted)")
+            print("   - shouldShowOnboarding: \(self.shouldShowOnboarding)")
+            
+            // Verify authentication status
+            Task {
+                do {
+                    let isAuth = try await self.authService.checkAuthenticationStatus()
+                    print("   - Auth check result: \(isAuth)")
+                    
+                    // Update initialized state after auth check
+                    await MainActor.run {
+                        self.isInitialized = true
+                        
+                        // If user is not authenticated and onboarding is completed,
+                        // reset onboarding to show it again
+                        if !self.authService.isAuthenticated && self.onboardingManager.onboardingCompleted {
+                            print("   - Resetting onboarding (user not authenticated)")
+                            self.onboardingManager.resetOnboarding()
+                        }
+                    }
+                } catch {
+                    print("   - Auth check failed: \(error.localizedDescription)")
+                    await MainActor.run {
+                        self.isInitialized = true
+                    }
+                }
+            }
         }
     }
     

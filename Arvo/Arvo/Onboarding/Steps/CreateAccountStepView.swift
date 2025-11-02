@@ -10,6 +10,7 @@ import DesignSystem
 
 struct CreateAccountStepView: View {
     @ObservedObject var viewModel: OnboardingViewModel
+    @StateObject private var countryService = CountryService.shared
     @State private var showDatePicker: Bool = false
     @State private var showCitizenshipPicker: Bool = false
     @State private var showResidencyPicker: Bool = false
@@ -184,10 +185,41 @@ struct CreateAccountStepView: View {
             datePickerSheet
         }
         .sheet(isPresented: $showCitizenshipPicker) {
-            citizenshipPickerSheet
+            if countryService.isLoading {
+                ProgressView("Loading countries...")
+                    .padding()
+            } else {
+                PickerSheet(
+                    items: countryService.countries,
+                    title: "Citizenship",
+                    isPresented: $showCitizenshipPicker,
+                    onSelect: { country in
+                        viewModel.updateUserData(\.citizenship, value: country.name)
+                    }
+                )
+            }
         }
         .sheet(isPresented: $showResidencyPicker) {
-            residencyPickerSheet
+            if countryService.isLoading {
+                ProgressView("Loading countries...")
+                    .padding()
+            } else {
+                PickerSheet(
+                    items: countryService.countries,
+                    title: "Residency",
+                    isPresented: $showResidencyPicker,
+                    onSelect: { country in
+                        viewModel.updateUserData(\.residency, value: country.name)
+                    }
+                )
+            }
+        }
+        .onAppear {
+            if countryService.countries.isEmpty {
+                Task {
+                    await countryService.loadCountries()
+                }
+            }
         }
     }
     
@@ -211,67 +243,68 @@ struct CreateAccountStepView: View {
                 displayedComponents: .date
             )
             .datePickerStyle(.wheel)
+            .labelsHidden()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 20)
+            .background(
+                GeometryReader { geometry in
+                    Color.clear
+                        .onAppear {
+                            datePickerHeight = geometry.size.height + 44 + 50
+                        }
+                        .onChange(of: geometry.size.height) { _, newHeight in
+                            datePickerHeight = newHeight + 44 + 50
+                        }
+                        .preference(key: DatePickerHeightKey.self, value: geometry.size.height)
+                }
+            )
             .navigationTitle("Date of Birth")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: {
                         showDatePicker = false
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 24))
+                            .foregroundColor(.gray)
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        showDatePicker = false
+                    }) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 24))
+                            .foregroundColor(.primaryOrange)
                     }
                 }
             }
+            .onPreferenceChange(DatePickerHeightKey.self) { height in
+                // Calculate total height: content + navigation bar (44) + safe area top (50)
+                datePickerHeight = height + 44 + 50
+            }
         }
+        .presentationDetents([.height(datePickerHeight)])
+        .presentationDragIndicator(.visible)
     }
     
-    private var citizenshipPickerSheet: some View {
-        NavigationView {
-            List(DropdownOption.citizenshipOptions) { option in
-                Button(action: {
-                    viewModel.updateUserData(\.citizenship, value: option.title)
-                    showCitizenshipPicker = false
-                }) {
-                    HStack {
-                        Text(option.title)
-                            .foregroundColor(.primary)
-                        Spacer()
-                    }
-                }
-            }
-            .navigationTitle("Citizenship")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        showCitizenshipPicker = false
-                    }
-                }
-            }
-        }
-    }
-    
-    private var residencyPickerSheet: some View {
-        NavigationView {
-            List(DropdownOption.citizenshipOptions) { option in
-                Button(action: {
-                    viewModel.updateUserData(\.residency, value: option.title)
-                    showResidencyPicker = false
-                }) {
-                    HStack {
-                        Text(option.title)
-                            .foregroundColor(.primary)
-                        Spacer()
-                    }
-                }
-            }
-            .navigationTitle("Residency")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        showResidencyPicker = false
-                    }
-                }
-            }
-        }
+    @State private var datePickerHeight: CGFloat = 300
+}
+
+private struct DatePickerHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
+
+
+
+
+
+
+
+
+
+

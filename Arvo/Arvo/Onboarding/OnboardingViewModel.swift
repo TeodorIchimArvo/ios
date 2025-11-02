@@ -20,6 +20,7 @@ public class OnboardingViewModel: ObservableObject {
     @Published public var state: OnboardingState = .idle
     @Published public var currentStepIndex: Int = 0
     @Published public var errorMessage: String?
+    @Published public var isRestoringProgress: Bool = false
     
     // MARK: - Persistence Keys
     private let onboardingProgressKey = "onboarding_progress_step_index"
@@ -78,6 +79,7 @@ public class OnboardingViewModel: ObservableObject {
         // Only restore if we have a valid saved step and user is authenticated
         if savedStepIndex > 0 && authService.isAuthenticated {
             print("🔄 Restoring onboarding progress: step \(savedStepIndex)")
+            isRestoringProgress = true
             currentStepIndex = savedStepIndex
             
             // Restore user data
@@ -85,6 +87,11 @@ public class OnboardingViewModel: ObservableObject {
                let restoredUserData = try? JSONDecoder().decode(OnboardingUserData.self, from: userDataData) {
                 userData = restoredUserData
                 print("✅ Restored user data from previous session")
+            }
+            
+            // Reset the flag after view updates to allow view to update without animation
+            DispatchQueue.main.async {
+                self.isRestoringProgress = false
             }
         }
     }
@@ -349,6 +356,12 @@ public class OnboardingViewModel: ObservableObject {
                    !userData.confirmPassword.isEmpty && 
                    userData.password == userData.confirmPassword &&
                    isPasswordValid()
+        case .termsAndConditions:
+            return true // User must accept by clicking Accept button
+        case .residentialSituation:
+            return true // Optional - can skip with "Do this later"
+        case .finalCheck:
+            return true // User must confirm by clicking Confirm button
         }
     }
     
@@ -403,9 +416,8 @@ public class OnboardingViewModel: ObservableObject {
     }
     
     private func handleClose() {
-        // Handle close action - this would typically dismiss the onboarding
-        // and return to the main app or previous screen
-        state = .idle
+        // Handle close action - dismiss the onboarding and return to the main app
+        OnboardingManager.shared.dismissOnboarding()
     }
     
     private func handleResendCode() {
@@ -522,10 +534,18 @@ public class OnboardingViewModel: ObservableObject {
 
         // Clear any error message when moving to next step
         errorMessage = nil
-        state = .idle
-
-        withAnimation(.easeInOut(duration: 0.3)) {
+        
+        // Update step index with animation first (keep loading state during transition)
+        var transaction = Transaction(animation: .easeInOut(duration: 0.3))
+        transaction.disablesAnimations = false
+        withTransaction(transaction) {
             currentStepIndex += 1
+        }
+        
+        // Reset state to idle after transition completes
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self = self else { return }
+            self.state = .idle
         }
         
         // Save progress after moving to next step
@@ -591,8 +611,18 @@ public class OnboardingViewModel: ObservableObject {
         // Clear saved progress since onboarding is complete
         clearOnboardingProgress()
         
-        // Complete onboarding and dismiss the view
-        OnboardingManager.shared.completeOnboarding()
+        // If this is verification flow, just dismiss and check banner status
+        if configuration.flowType == .verification {
+            OnboardingManager.shared.dismissOnboarding()
+            
+            // Re-check verification status after completion
+            Task {
+                await VerificationBannerManager.shared.checkVerificationStatus()
+            }
+        } else {
+            // Complete onboarding and dismiss the view
+            OnboardingManager.shared.completeOnboarding()
+        }
     }
     
     private func showError(_ message: String) {
@@ -774,17 +804,20 @@ public class OnboardingViewModel: ObservableObject {
                     print("   - User ID: \(signUpResponse.user.id)")
                     print("   - Email confirmed at: \(signUpResponse.user.emailConfirmedAt?.description ?? "nil")")
                     print("   - Created at: \(signUpResponse.user.createdAt.description)")
-                    state = .success
                     
+                    // Move directly to next step (state is already .loading, will be reset after transition)
                     // For sign-up, always check if email confirmation is needed
                     if signUpResponse.user.emailConfirmedAt == nil {
                         print("📧 Email confirmation required, moving to confirm code step")
-                        print("   - Current step before move: \(currentStep)")
-                        moveToNextStep()
+                        print("   - Current step before move: \(self.currentStep)")
                     } else {
                         print("✅ Email already confirmed, proceeding to next step")
-                        print("   - Current step before move: \(currentStep)")
-                        moveToNextStep()
+                        print("   - Current step before move: \(self.currentStep)")
+                    }
+                    
+                    // Call moveToNextStep on main actor to ensure UI updates
+                    await MainActor.run {
+                        self.moveToNextStep()
                     }
                     
                 } catch {
@@ -811,9 +844,12 @@ public class OnboardingViewModel: ObservableObject {
                 )
                 
                 print("✅ OTP verification successful: \(response.user.email ?? "No email")")
-                state = .success
-                print("🔐 Moving to next step after successful verification")
-                moveToNextStep()
+                
+                await MainActor.run {
+                    self.state = .success
+                    print("🔐 Moving to next step after successful verification")
+                    self.moveToNextStep()
+                }
             } catch {
                 print("❌ OTP verification failed: \(error.localizedDescription)")
                 let errorMessage = authService.extractErrorMessage(from: error)

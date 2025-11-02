@@ -10,6 +10,7 @@ import DesignSystem
 
 struct EmploymentDetailsStepView: View {
     @ObservedObject var viewModel: OnboardingViewModel
+    @StateObject private var countryService = CountryService.shared
     @State private var showCountryPicker: Bool = false
     
     var body: some View {
@@ -92,40 +93,27 @@ struct EmploymentDetailsStepView: View {
             }
         }
         .sheet(isPresented: $showCountryPicker) {
-            countryPickerSheet
-        }
-    }
-    
-    private var countryPickerSheet: some View {
-        NavigationView {
-            List(Country.sampleCountries) { country in
-                Button(action: {
-                    viewModel.updateUserData(\.countryOfEmployment, value: country.name)
-                    showCountryPicker = false
-                }) {
-                    HStack {
-                        Text(country.flag)
-                            .font(.system(size: 20))
-                        
-                        Text(country.name)
-                            .foregroundColor(.primary)
-                        
-                        Spacer()
-                        
-                        Text(country.phoneCode)
-                            .foregroundColor(.secondary)
+            if countryService.isLoading {
+                ProgressView("Loading countries...")
+                    .padding()
+            } else {
+                PickerSheet(
+                    items: countryService.countries,
+                    title: "Country of Employment",
+                    isPresented: $showCountryPicker,
+                    onSelect: { country in
+                        viewModel.updateUserData(\.countryOfEmployment, value: country.name)
                     }
-                }
+                )
             }
-            .navigationTitle("Country of Employment")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        showCountryPicker = false
-                    }
+        }
+        .onAppear {
+            if countryService.countries.isEmpty {
+                Task {
+                    await countryService.loadCountries()
                 }
             }
         }
     }
 }
+

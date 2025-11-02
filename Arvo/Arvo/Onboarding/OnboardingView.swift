@@ -71,7 +71,7 @@ public struct OnboardingView: View {
                     .fill(index <= viewModel.currentStepIndex ? Color.primaryOrange : Color.filterBorderGray)
                     .frame(width: 8, height: 8)
                     .scaleEffect(index == viewModel.currentStepIndex ? 1.2 : 1.0)
-                    .animation(.easeInOut(duration: 0.3), value: viewModel.currentStepIndex)
+                    .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.3), value: viewModel.currentStepIndex)
             }
         }
     }
@@ -87,7 +87,7 @@ public struct OnboardingView: View {
                 }
             }
             .offset(x: -CGFloat(viewModel.currentStepIndex) * geometry.size.width)
-            .animation(.easeInOut(duration: 0.4), value: viewModel.currentStepIndex)
+            .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.4), value: viewModel.currentStepIndex)
         }
         .clipped()
     }
@@ -122,9 +122,25 @@ public struct OnboardingView: View {
         } else {
             // Regular step - full card with header and content
             VStack(spacing: 0) {
+                // Close button (for verification flow)
+                if viewModel.configuration.flowType == .verification {
+                    HStack {
+                        Spacer()
+                        Button(action: {
+                            viewModel.handleAction(.close)
+                        }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 24))
+                                .foregroundColor(.gray)
+                        }
+                    }
+                    .padding(.top, 16)
+                    .padding(.trailing, 20)
+                }
+                
                 // Header
                 stepHeader(for: step)
-                    .padding(.top, 20)
+                    .padding(.top, viewModel.configuration.flowType == .verification ? 8 : 20)
                     .padding(.horizontal, 20)
                 
                 // Content and actions with conditional scrolling
@@ -211,6 +227,14 @@ public struct OnboardingView: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 40, height: 40)
             
+            // Step counter (for verification flow)
+            if viewModel.configuration.flowType == .verification && viewModel.configuration.steps.count > 1 {
+                Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.gray)
+                    .tracking(0.5)
+            }
+            
             // Title (only if not empty)
             if !step.title.isEmpty {
                 Text(step.title)
@@ -272,6 +296,12 @@ public struct OnboardingView: View {
             ResetLinkSentStepView(viewModel: viewModel)
         case .createPassword:
             CreatePasswordStepView(viewModel: viewModel)
+        case .termsAndConditions:
+            TermsAndConditionsStepView(viewModel: viewModel)
+        case .residentialSituation:
+            ResidentialSituationStepView(viewModel: viewModel)
+        case .finalCheck:
+            FinalCheckStepView(viewModel: viewModel)
         }
     }
     
@@ -385,7 +415,25 @@ public struct OnboardingView: View {
                     viewModel.handleAction(.doThisLater)
                 }
             )
-        case .verifyAccount, .verifyIdentity:
+        case .verifyIdentity:
+            PrimaryButton(
+                title: "Do this later",
+                style: .secondary,
+                widthMode: .fullWidth,
+                action: {
+                    viewModel.handleAction(.doThisLater)
+                }
+            )
+        case .verifyAccount:
+            PrimaryButton(
+                title: "Do this later",
+                style: .secondary,
+                widthMode: .fullWidth,
+                action: {
+                    viewModel.handleAction(.doThisLater)
+                }
+            )
+        case .residentialSituation:
             PrimaryButton(
                 title: "Do this later",
                 style: .secondary,
@@ -509,20 +557,28 @@ public struct OnboardingView: View {
             return ("Next step", { viewModel.handleAction(.next) })
         case .investmentAmount:
             return ("Next step", { viewModel.handleAction(.next) })
-        case .verifyAccount, .verifyIdentity:
+        case .verifyAccount:
+            return ("Upload Photos", { viewModel.handleAction(.startVerification) })
+        case .verifyIdentity:
             return ("Start Verification", { viewModel.handleAction(.startVerification) })
         case .notifications:
             return ("Allow Notifications", { viewModel.handleAction(.allowNotifications) })
         case .loading:
             return ("Loading...", {})
         case .verified:
-            return ("Continue", { viewModel.handleAction(.next) })
+            return ("Start Building Your Wealth", { viewModel.handleAction(.next) })
         case .forgotPassword:
             return ("Request reset link", { viewModel.handleAction(.requestResetLink) })
         case .resetLinkSent:
             return ("Back to Login", { viewModel.handleAction(.backToLogin) })
         case .createPassword:
             return ("Submit", { viewModel.handleAction(.submitPassword) })
+        case .termsAndConditions:
+            return ("Accept", { viewModel.handleAction(.next) })
+        case .residentialSituation:
+            return ("Next step", { viewModel.handleAction(.next) })
+        case .finalCheck:
+            return ("Confirm", { viewModel.handleAction(.next) })
         }
     }
 }
