@@ -53,7 +53,6 @@ class ClusterManager: ClusterManagerProtocol {
     
     // Zoom thresholds
     private let clusterZoomThreshold: Double = 18.0 // Show clusters below this zoom level
-    private let showSingleAsClusterThreshold: Double = 18.0 // Show even single properties as cluster badges below this zoom
     private let baseClusteringDistance: Double = 0.01 // Base distance threshold for clustering at high zoom (in degrees)
     
     // Callback for annotation taps
@@ -125,18 +124,15 @@ class ClusterManager: ClusterManagerProtocol {
         
         print("📍 Created \(clusteredProperties.count) clusters")
         
-        // Determine if we should show single properties as cluster badges too
-        let shouldShowSinglesAsClusters = currentZoomLevel < showSingleAsClusterThreshold
-        print("📍 Show singles as cluster badges: \(shouldShowSinglesAsClusters) (zoom: \(currentZoomLevel) < \(showSingleAsClusterThreshold))")
-        
         // Create cluster annotations
         Task {
             var newClusterAnnotations: [ClusterAnnotationView] = []
+            var newIndividualAnnotations: [PropertyAnnotationView] = []
             
             for cluster in clusteredProperties {
                 if cluster.count > 1 {
+                    // Multiple properties - show as cluster badge
                     print("📍 Creating cluster annotation with \(cluster.count) properties at \(cluster.coordinate)")
-                    // Create cluster annotation for multiple properties
                     let annotation = ClusterAnnotationView(
                         clusterSize: cluster.count,
                         coordinate: cluster.coordinate,
@@ -151,37 +147,19 @@ class ClusterManager: ClusterManagerProtocol {
                     await annotation.addTo(mapView)
                     newClusterAnnotations.append(annotation)
                 } else if let property = cluster.properties.first {
-                    // Single property cluster
-                    if shouldShowSinglesAsClusters {
-                        print("📍 Creating cluster badge for single property: \(property.title)")
-                        // Show as cluster badge with count "1" to maintain visual consistency
-                        let annotation = ClusterAnnotationView(
-                            clusterSize: 1,
-                            coordinate: property.coordinate,
-                            onTap: { },
-                            onDoubleTap: { [weak self] in
-                                // Double tap: also navigate to property details (same as single tap for single property)
-                                print("🏠🏠 Single property double-tapped: \(property.title)")
-                                self?.handleClusterDoubleTap(cluster)
-                            }
-                        )
-                        
-                        annotation.updateForZoomLevel(currentZoomLevel)
-                        await annotation.addTo(mapView)
-                        newClusterAnnotations.append(annotation)
-                    } else {
-                        print("📍 Creating individual annotation for property: \(property.title)")
-                        // Show as individual annotation at higher zoom levels (shouldn't happen in cluster mode)
-                        let annotation = await createIndividualAnnotation(for: property)
-                        annotation.updateForZoomLevel(currentZoomLevel)
-                        await annotation.addTo(mapView)
-                        individualAnnotations.append(annotation)
-                    }
+                    // Single property - ALWAYS show as individual property annotation
+                    // This provides better UX by showing the actual property card instead of a "1" badge
+                    print("📍 Creating individual annotation for single-property cluster: \(property.title)")
+                    let annotation = await createIndividualAnnotation(for: property)
+                    annotation.updateForZoomLevel(currentZoomLevel)
+                    await annotation.addTo(mapView)
+                    newIndividualAnnotations.append(annotation)
                 }
             }
             
-            print("📍 Added \(newClusterAnnotations.count) cluster annotations and \(individualAnnotations.count) individual annotations")
+            print("📍 Added \(newClusterAnnotations.count) cluster annotations and \(newIndividualAnnotations.count) individual annotations")
             self.clusterAnnotations = newClusterAnnotations
+            self.individualAnnotations = newIndividualAnnotations
         }
     }
     

@@ -76,7 +76,7 @@ struct PropertyDetailMapView: View {
                 style: .primary,
                 state: .normal,
                 action: {
-                    print("ololo")
+                    viewModel.returnToCenter()
                 }
             )
             .padding(.bottom, 24)
@@ -92,6 +92,10 @@ class PropertyDetailMapViewModel: ObservableObject {
 
     private(set) var mapView: MTMapView
     private let propertyCard: PropertyCardModel
+    
+    // Same default center as main map (Burj Khalifa)
+    private let defaultCenter = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)
+    private let defaultZoom: Double = 10.0
 
     init(propertyCard: PropertyCardModel, mapView: MTMapView) {
         self.propertyCard = propertyCard
@@ -117,6 +121,26 @@ class PropertyDetailMapViewModel: ObservableObject {
             }
 
             print("✅ Flew to property at: \(propertyCard.coordinate.latitude), \(propertyCard.coordinate.longitude)")
+        }
+    }
+    
+    /// Return to default center position (Burj Khalifa)
+    func returnToCenter() {
+        isLoading = true
+        
+        Task { @MainActor in
+            let options = MTFlyToOptions()
+            await mapView.flyTo(
+                defaultCenter,
+                options: options,
+                animationOptions: nil
+            )
+            
+            await MainActor.run {
+                self.isLoading = false
+            }
+            
+            print("✅ Returned to center (Burj Khalifa): \(defaultCenter.latitude), \(defaultCenter.longitude)")
         }
     }
 }
