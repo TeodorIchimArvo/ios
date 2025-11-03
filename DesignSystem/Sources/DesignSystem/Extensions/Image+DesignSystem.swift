@@ -180,6 +180,11 @@ public extension Image {
     
     /// noticeCircled icon
     static let noticeCircled = Image("noticeCircled", bundle: Bundle.module)
+    
+    static let walletNoTransactions = Image("wallet-no-transactions", bundle: Bundle.module)
+    static let applePay = Image("apple-pay", bundle: Bundle.module)
+    static let creditCard = Image("credit-card", bundle: Bundle.module)
+    static let bankAccount = Image("bank-account", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

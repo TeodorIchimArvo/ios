@@ -536,7 +536,7 @@ public class OnboardingViewModel: ObservableObject {
         errorMessage = nil
         
         // Update step index with animation first (keep loading state during transition)
-        var transaction = Transaction(animation: .easeInOut(duration: 0.3))
+        var transaction = SwiftUI.Transaction(animation: .easeInOut(duration: 0.3))
         transaction.disablesAnimations = false
         withTransaction(transaction) {
             currentStepIndex += 1

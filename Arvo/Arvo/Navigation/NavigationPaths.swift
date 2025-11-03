@@ -29,7 +29,11 @@ enum PropertiesNavigation: Hashable {
 }
 
 enum WalletNavigation: Hashable {
-    // here have to be described children of wallet tab view
+    case transactionDetails(transaction: Transaction)
+    case choosePaymentMethod
+    case addCard
+    case addBank
+    case depositFunds
 }
 
 enum PortfolioNavigation: Hashable {
