@@ -21,20 +21,20 @@ public class OnboardingViewModel: ObservableObject {
     @Published public var currentStepIndex: Int = 0
     @Published public var errorMessage: String?
     @Published public var isRestoringProgress: Bool = false
-    
+
     // MARK: - Social Auth Data
     private var appleNameData: (givenName: String?, familyName: String?)? = nil
-    
+
     // MARK: - Persistence Keys
     private let onboardingProgressKey = "onboarding_progress_step_index"
     private let onboardingUserDataKey = "onboarding_user_data"
-    
+
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
     private let authService = AuthService.shared
     private let googleSignInHelper = GoogleSignInHelper.shared
     private let edgeFunctionsService = EdgeFunctionsService.shared
-    
+
     // MARK: - Computed Properties
     public var currentStep: OnboardingStep {
         guard currentStepIndex < configuration.steps.count else {
@@ -42,86 +42,86 @@ public class OnboardingViewModel: ObservableObject {
         }
         return configuration.steps[currentStepIndex]
     }
-    
+
     public var isLastStep: Bool {
         currentStepIndex >= configuration.steps.count - 1
     }
-    
+
     public var canGoBack: Bool {
         currentStepIndex > 0 && configuration.allowBackNavigation
     }
-    
+
     // MARK: - Initialization
     public init(configuration: OnboardingConfiguration) {
         self.configuration = configuration
         self.userData = OnboardingUserData()
     }
-    
+
     // MARK: - Public Methods
-    
+
     /// Save onboarding progress to UserDefaults
     private func saveOnboardingProgress() {
         // Only save progress after authentication steps (signUp, signIn, confirmCode)
         let authSteps: [OnboardingStep] = [.signUp, .signIn, .confirmCode]
-        
+
         if !authSteps.contains(currentStep) {
             print("💾 Saving onboarding progress: step \(currentStepIndex) (\(currentStep))")
             UserDefaults.standard.set(currentStepIndex, forKey: onboardingProgressKey)
-            
+
             // Also save user data
             if let userDataEncoded = try? JSONEncoder().encode(userData) {
                 UserDefaults.standard.set(userDataEncoded, forKey: onboardingUserDataKey)
             }
         }
     }
-    
+
     /// Restore onboarding progress from UserDefaults
     private func restoreOnboardingProgress() {
         let savedStepIndex = UserDefaults.standard.integer(forKey: onboardingProgressKey)
-        
+
         // Only restore if we have a valid saved step and user is authenticated
         if savedStepIndex > 0 && authService.isAuthenticated {
             print("🔄 Restoring onboarding progress: step \(savedStepIndex)")
             isRestoringProgress = true
             currentStepIndex = savedStepIndex
-            
+
             // Restore user data
             if let userDataData = UserDefaults.standard.data(forKey: onboardingUserDataKey),
                let restoredUserData = try? JSONDecoder().decode(OnboardingUserData.self, from: userDataData) {
                 userData = restoredUserData
                 print("✅ Restored user data from previous session")
             }
-            
+
             // Reset the flag after view updates to allow view to update without animation
             DispatchQueue.main.async {
                 self.isRestoringProgress = false
             }
         }
     }
-    
+
     /// Clear onboarding progress (called when onboarding is completed)
     private func clearOnboardingProgress() {
         print("🗑️ Clearing onboarding progress")
         UserDefaults.standard.removeObject(forKey: onboardingProgressKey)
         UserDefaults.standard.removeObject(forKey: onboardingUserDataKey)
     }
-    
+
     /// Save profile data to backend using KYC edge functions
     private func saveProfileData() async {
         guard authService.currentUser != nil else {
             print("❌ No authenticated user found for profile creation")
             return
         }
-        
+
         print("💾 Saving profile data via KYC endpoints")
-        
-        // Set display name in auth object if we have name data
-        await updateAuthDisplayName()
-        
+
+            // Set display name in auth object if we have name data
+            await updateAuthDisplayName()
+
         // Profile data is saved via KYC endpoints in saveProfileDataAtCurrentStep
         // This method is kept for compatibility but doesn't write to database directly
     }
-    
+
     /// Extract phone prefix from phone number
     private func extractPhonePrefix(from phoneNumber: String) -> String {
         // Extract country code from phone number (e.g., +971 from +971501234567)
@@ -133,7 +133,7 @@ public class OnboardingViewModel: ObservableObject {
         }
         return "+971" // Default to UAE
     }
-    
+
     /// Extract phone number without prefix
     private func extractPhoneNumber(from phoneNumber: String) -> String {
         // Remove country code and return just the number
@@ -146,14 +146,14 @@ public class OnboardingViewModel: ObservableObject {
         }
         return phoneNumber
     }
-    
+
     /// Validate sign-up data and proceed to next step
     private func validateAndProceedFromCreateAccount() async {
         // Set loading state - this will show loader on button
         await MainActor.run {
             self.state = .loading
         }
-        
+
         do {
             let request = SignUpValidationRequest(
                 email: userData.email,
@@ -166,15 +166,15 @@ public class OnboardingViewModel: ObservableObject {
                 country: userData.citizenship, // Using citizenship as country
                 birthdate: userData.dateOfBirth
             )
-            
+
             let response = try await edgeFunctionsService.validateSignUp(request)
-            
+
             if response.ok {
                 print("✅ Sign-up validation successful")
                 if let userPreview = response.userPreview {
                     print("   - User preview: \(userPreview.name) - \(userPreview.email)")
                 }
-                
+
                 await MainActor.run {
                     self.state = .success
                     self.moveToNextStep()
@@ -187,10 +187,10 @@ public class OnboardingViewModel: ObservableObject {
                 } else {
                     errorMessages = ["Validation failed. Please check your information."]
                 }
-                
+
                 let errorMessage = errorMessages.joined(separator: "\n")
                 print("❌ Sign-up validation failed: \(errorMessage)")
-                
+
                 await MainActor.run {
                     // Set to error state - this will re-enable the button
                     self.state = .error(errorMessage)
@@ -201,7 +201,7 @@ public class OnboardingViewModel: ObservableObject {
         } catch {
             print("❌ Failed to validate sign-up: \(error.localizedDescription)")
             let errorMessage = "Failed to validate sign-up data. Please try again."
-            
+
             await MainActor.run {
                 // Set to error state - this will re-enable the button
                 self.state = .error(errorMessage)
@@ -210,14 +210,14 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     /// Parse date from string
     private func parseDate(from dateString: String) -> Date? {
         let formatter = DateFormatter()
         formatter.dateFormat = "dd/MM/yyyy"
         return formatter.date(from: dateString)
     }
-    
+
     /// Parse investment amount from string
     private func parseInvestmentAmount(from amountString: String) -> Decimal? {
         // Remove currency symbols and parse to decimal
@@ -227,7 +227,7 @@ public class OnboardingViewModel: ObservableObject {
         }
         return nil
     }
-    
+
     /// Parse employment status from string
     private func parseEmploymentStatus(from statusString: String) -> String {
         // Map UI values to database values
@@ -240,11 +240,11 @@ public class OnboardingViewModel: ObservableObject {
         default: return statusString
         }
     }
-    
+
     /// Find dictionary value ID by value and dictionary type using edge functions
     private func findDictionaryValueId(by value: String, in dictionaryType: String) async -> String? {
         guard !value.isEmpty else { return nil }
-        
+
         do {
             // Map dictionary type names to number codes based on backend enum
             let numberCode: Int? = {
@@ -260,16 +260,16 @@ public class OnboardingViewModel: ObservableObject {
                 default: return nil
                 }
             }()
-            
+
             guard let code = numberCode else {
                 print("⚠️ Unknown dictionary type: \(dictionaryType)")
-                return nil
-            }
-            
+            return nil
+        }
+
             let values = try await edgeFunctionsService.getDictionaryValues(
                 numberCode: code
             )
-            
+
             // For wealth_source, map UI titles to actual backend dictionary values
             if dictionaryType.lowercased() == "wealth_source" {
                 let titleToBackendValueMap: [String: String] = [
@@ -279,7 +279,7 @@ public class OnboardingViewModel: ObservableObject {
                     "Inheritance": "Inheritance",
                     "Other": "Savings" // Fallback to Savings if Other doesn't exist
                 ]
-                
+
                 // Try to find by mapped backend value first
                 if let backendValue = titleToBackendValueMap[value] {
                     let matchingValue = values.first { dictValue in
@@ -294,7 +294,7 @@ public class OnboardingViewModel: ObservableObject {
                     }
                 }
             }
-            
+
             // Find matching value (case-insensitive) - try exact match, then partial match
             let matchingValue = values.first { dictValue in
                 dictValue.value.lowercased() == value.lowercased() ||
@@ -302,7 +302,7 @@ public class OnboardingViewModel: ObservableObject {
                 dictValue.value.lowercased().contains(value.lowercased()) ||
                 value.lowercased().contains(dictValue.value.lowercased())
             }
-            
+
             if let found = matchingValue {
                 print("✅ Found dictionary value '\(value)' in '\(dictionaryType)': \(found.id)")
                 return found.id
@@ -316,16 +316,16 @@ public class OnboardingViewModel: ObservableObject {
             return nil
         }
     }
-    
+
     /// Update the auth object's display name with user's first and last name
     private func updateAuthDisplayName() async {
         guard !userData.firstName.isEmpty || !userData.lastName.isEmpty else {
             print("📝 No name data available to set display name")
             return
         }
-        
+
         let displayName = "\(userData.firstName) \(userData.lastName)".trimmingCharacters(in: .whitespaces)
-        
+
         do {
             // Update the user's metadata with display name
             try await authService.updateUserMetadata(
@@ -341,22 +341,22 @@ public class OnboardingViewModel: ObservableObject {
     public func startOnboarding() {
         state = .idle
         errorMessage = nil
-        
+
         // Try to restore progress, otherwise start from beginning
         restoreOnboardingProgress()
-        
+
         // If no progress was restored, start from beginning
         if currentStepIndex == 0 {
             userData = OnboardingUserData()
         }
-        
+
         // Clear any pending error timers
         DispatchQueue.main.async {
             self.errorMessage = nil
             self.state = .idle
         }
     }
-    
+
     public func handleAction(_ action: OnboardingAction) {
         switch action {
         case .next:
@@ -393,11 +393,11 @@ public class OnboardingViewModel: ObservableObject {
             handleCancelPassword()
         }
     }
-    
+
     public func updateUserData<T>(_ keyPath: WritableKeyPath<OnboardingUserData, T>, value: T) {
         userData[keyPath: keyPath] = value
     }
-    
+
     public func validateCurrentStep() -> Bool {
         switch currentStep {
         case .welcome:
@@ -409,8 +409,8 @@ public class OnboardingViewModel: ObservableObject {
         case .confirmCode:
             return userData.verificationCode.count == 6
         case .createAccount:
-            return !userData.firstName.isEmpty && 
-                   !userData.lastName.isEmpty && 
+            return !userData.firstName.isEmpty &&
+                   !userData.lastName.isEmpty &&
                    !userData.email.isEmpty &&
                    !userData.phoneNumber.isEmpty &&
                    !userData.dateOfBirth.isEmpty &&
@@ -419,7 +419,7 @@ public class OnboardingViewModel: ObservableObject {
         case .employmentStatus:
             return !userData.employmentStatus.isEmpty
         case .employmentDetails:
-            return !userData.employerName.isEmpty && 
+            return !userData.employerName.isEmpty &&
                    !userData.countryOfEmployment.isEmpty &&
                    !userData.employerAddress.isEmpty
         case .employerAddress:
@@ -441,8 +441,8 @@ public class OnboardingViewModel: ObservableObject {
         case .resetLinkSent:
             return true // This step doesn't require validation
         case .createPassword:
-            return !userData.password.isEmpty && 
-                   !userData.confirmPassword.isEmpty && 
+            return !userData.password.isEmpty &&
+                   !userData.confirmPassword.isEmpty &&
                    userData.password == userData.confirmPassword &&
                    isPasswordValid()
         case .termsAndConditions:
@@ -453,7 +453,7 @@ public class OnboardingViewModel: ObservableObject {
             return true // User must confirm by clicking Confirm button
         }
     }
-    
+
     // MARK: - Private Methods
     private func handleNext() {
         print("🔄 OnboardingViewModel - handleNext called")
@@ -461,12 +461,12 @@ public class OnboardingViewModel: ObservableObject {
         print("   - Current step index: \(currentStepIndex)")
         print("   - Is last step: \(isLastStep)")
         print("   - Total steps: \(configuration.steps.count)")
-        
+
         guard validateCurrentStep() else {
             showError("Please fill in all required fields")
             return
         }
-        
+
         // Handle authentication for sign-in and sign-up steps
         if currentStep == .signIn {
             print("   - Handling sign in")
@@ -490,34 +490,34 @@ public class OnboardingViewModel: ObservableObject {
             moveToNextStep()
         }
     }
-    
+
     private func handleBack() {
         guard canGoBack else { return }
-        
+
         withAnimation(.easeInOut(duration: 0.3)) {
             currentStepIndex = max(0, currentStepIndex - 1)
         }
     }
-    
+
     private func handleSkip() {
         guard configuration.allowSkipSteps else { return }
-        
+
         if isLastStep {
             completeOnboarding()
         } else {
             moveToNextStep()
         }
     }
-    
+
     private func handleClose() {
         // Handle close action - dismiss the onboarding and return to the main app
         OnboardingManager.shared.dismissOnboarding()
     }
-    
+
     private func handleResendCode() {
         print("📧 OnboardingViewModel - Resending email confirmation to: \(userData.email)")
         state = .loading
-        
+
         Task {
             do {
                 // Resend email confirmation
@@ -533,7 +533,7 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     private func handleForgotPassword() {
         // Switch to forgot password flow
         configuration = OnboardingConfiguration(flowType: .forgotPassword)
@@ -541,16 +541,16 @@ public class OnboardingViewModel: ObservableObject {
         errorMessage = nil
         state = .idle
     }
-    
+
     private func handleSocialSignIn(provider: SocialProvider) {
         print("🔄 OnboardingViewModel - handleSocialSignIn called with provider: \(provider == .apple ? "Apple" : "Google")")
         state = .loading
-        
+
         Task {
             do {
                 let response: Session
                 var capturedAppleName: (givenName: String?, familyName: String?)? = nil
-                
+
                 switch provider {
                 case .google:
                     print("🔄 OnboardingViewModel - Starting Google sign in...")
@@ -559,20 +559,20 @@ public class OnboardingViewModel: ObservableObject {
                 case .apple:
                     print("🔄 OnboardingViewModel - Starting Apple sign in...")
                     response = try await authService.signInWithApple()
-                    
+
                     // Get Apple name and email data after signing in (captured during sign-in)
                     let appleNameData = await authService.getAppleNameData()
                     let appleEmail = await authService.getAppleEmail()
                     capturedAppleName = appleNameData
                     print("🍎 OnboardingViewModel - Captured Apple name data: givenName=\(appleNameData?.givenName ?? "nil"), familyName=\(appleNameData?.familyName ?? "nil")")
                     print("🍎 OnboardingViewModel - Captured Apple email: \(appleEmail ?? "nil")")
-                    
+
                     print("✅ OnboardingViewModel - Apple sign in successful")
                     print("   - User ID: \(response.user.id)")
                     print("   - Email: \(response.user.email ?? "No email")")
                     print("   - Email confirmed: \(response.user.emailConfirmedAt != nil)")
                 }
-                
+
                 // Capture email for pre-filling (before MainActor block)
                 let emailToPreFill: String?
                 if provider == .apple {
@@ -581,14 +581,14 @@ public class OnboardingViewModel: ObservableObject {
                 } else {
                     emailToPreFill = response.user.email
                 }
-                
+
                 // Ensure UI updates happen on main thread
                 await MainActor.run {
                     print("🔄 OnboardingViewModel - Updating UI on main thread")
                     print("   - Flow type: \(self.configuration.flowType)")
                     print("   - Onboarding completed: \(OnboardingManager.shared.onboardingCompleted)")
                     self.state = .success
-                    
+
                     // Check if user has already completed onboarding
                     if OnboardingManager.shared.onboardingCompleted {
                         // User has completed onboarding before, so this is a login
@@ -601,13 +601,13 @@ public class OnboardingViewModel: ObservableObject {
                     } else {
                         // Sign-up flow - update configuration to remove confirmCode for social auth
                         print("🔄 OnboardingViewModel - Updating configuration to remove confirmCode for social auth")
-                        
+
                         // Store Apple name data for pre-filling createAccount step
                         if provider == .apple, let appleName = capturedAppleName {
                             self.appleNameData = appleName
                             print("🍎 OnboardingViewModel - Stored Apple name data for pre-filling")
                         }
-                        
+
                         // Pre-fill user data with Apple name if available
                         if let appleName = capturedAppleName {
                             if let givenName = appleName.givenName, !givenName.isEmpty {
@@ -619,13 +619,13 @@ public class OnboardingViewModel: ObservableObject {
                                 print("🍎 OnboardingViewModel - Pre-filled lastName: \(familyName)")
                             }
                         }
-                        
+
                         // Pre-fill email
                         if let email = emailToPreFill, !email.isEmpty {
                             self.userData.email = email
                             print("📧 OnboardingViewModel - Pre-filled email: \(email)")
                         }
-                        
+
                         // Create new configuration without confirmCode
                         let socialAuthSteps = OnboardingConfiguration.socialAuthSteps(for: self.configuration.flowType)
                         self.configuration = OnboardingConfiguration(
@@ -635,7 +635,7 @@ public class OnboardingViewModel: ObservableObject {
                             allowSkipSteps: self.configuration.allowSkipSteps,
                             autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
                         )
-                        
+
                         // Find the index of createAccount step in the new configuration
                         if let createAccountIndex = self.configuration.steps.firstIndex(of: .createAccount) {
                             print("🔄 OnboardingViewModel - Updated configuration, jumping to createAccount at index \(createAccountIndex)")
@@ -657,10 +657,10 @@ public class OnboardingViewModel: ObservableObject {
                     print("   - Error code: \(nsError.code)")
                     print("   - Error userInfo: \(nsError.userInfo)")
                 }
-                
+
                 let errorMessage = authService.extractErrorMessage(from: error)
                 print("   - User-friendly error: \(errorMessage)")
-                
+
                 await MainActor.run {
                     self.state = .error(errorMessage)
                     self.showError(errorMessage)
@@ -668,7 +668,7 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     private func handleAllowNotifications() {
         // Request notification permissions
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
@@ -678,12 +678,12 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     private func handleDoThisLater() {
         print("🔄 OnboardingViewModel - handleDoThisLater called")
         print("   - Current step: \(currentStep)")
         print("   - Flow type: \(configuration.flowType)")
-        
+
         // For notifications step in regular onboarding, just move to next step
         if currentStep == .notifications {
             print("   - Notifications step: moving to next step")
@@ -695,13 +695,13 @@ public class OnboardingViewModel: ObservableObject {
         } else {
             // For other steps, move to next step
             print("   - Other step: moving to next step")
-            moveToNextStep()
+        moveToNextStep()
         }
     }
-    
+
     private func handleStartVerification() {
         state = .loading
-        
+
         // Simulate verification process
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
             switch self.currentStep {
@@ -716,12 +716,12 @@ public class OnboardingViewModel: ObservableObject {
             self.moveToNextStep()
         }
     }
-    
+
     private func handleEnterManually() {
         // Handle manual entry for address
         moveToNextStep()
     }
-    
+
     func moveToNextStep() {
         print("🔄 OnboardingViewModel - moveToNextStep called")
         print("   - Current step index: \(currentStepIndex)")
@@ -737,28 +737,28 @@ public class OnboardingViewModel: ObservableObject {
         // Save profile data for the step we're leaving (before moving to next step)
         // Capture the current step before it changes
         let stepToSave = currentStep
-        
+
         // Clear any error message when moving to next step
         errorMessage = nil
-        
+
         // Save profile data at key steps (async, but don't block navigation)
         Task {
             await saveProfileDataForStep(stepToSave)
         }
-        
+
         // Update step index with animation first (keep loading state during transition)
         var transaction = SwiftUI.Transaction(animation: .easeInOut(duration: 0.3))
         transaction.disablesAnimations = false
         withTransaction(transaction) {
             currentStepIndex += 1
         }
-        
+
         // Reset state to idle after transition completes
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self = self else { return }
             self.state = .idle
         }
-        
+
         // Save progress after moving to next step
         saveOnboardingProgress()
 
@@ -772,52 +772,52 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     /// Save profile data at specific onboarding steps using KYC endpoints
     private func saveProfileDataAtCurrentStep() async {
         await saveProfileDataForStep(currentStep)
     }
-    
+
     /// Save profile data for a specific step using KYC endpoints
     private func saveProfileDataForStep(_ step: OnboardingStep) async {
         switch step {
         case .investmentAmount:
             print("💾 Saving investment data via KYC first step")
             await saveInvestmentAmount()
-            
+
         case .employmentStatus:
             print("💾 Saving employment status via KYC second step")
             await saveEmploymentStatus()
-            
+
         case .workDetails:
             print("💾 Saving employment industry and job title via KYC third step")
             await saveEmploymentIndustryAndJobTitle()
-            
+
         case .employmentDetails:
             print("💾 Saving employer details via KYC fourth step")
             await saveEmployerDetails()
-            
+
         case .employerAddress:
             print("💾 Saving employer address via KYC fifth step")
             await saveEmployerAddress()
-            
+
         case .wealthSource:
             print("💾 Saving wealth source via KYC sixth step")
             await saveWealthSource()
-            
+
         default:
             // Don't save for other steps
             break
         }
     }
-    
+
     /// Save investment amount (KYC first step)
     private func saveInvestmentAmount() async {
         guard let amount = parseInvestmentAmount(from: userData.monthlyInvestmentAmount) else {
             print("⚠️ No valid investment amount to save")
             return
         }
-        
+
         do {
             let amountDouble = Double(truncating: amount as NSDecimalNumber)
             _ = try await edgeFunctionsService.setKYCFirstStep(amountDouble)
@@ -826,41 +826,41 @@ public class OnboardingViewModel: ObservableObject {
             print("❌ Failed to save investment amount: \(error.localizedDescription)")
         }
     }
-    
+
     /// Save employment status (KYC second step)
     private func saveEmploymentStatus() async {
         guard !userData.employmentStatus.isEmpty else {
             print("⚠️ No employment status to save")
             return
         }
-        
+
         do {
             guard let employmentStatusId = await findDictionaryValueId(by: userData.employmentStatus, in: "employment_status") else {
                 print("⚠️ Could not find employment status ID for: \(userData.employmentStatus)")
                 return
             }
-            
+
             _ = try await edgeFunctionsService.setKYCSecondStep(employmentStatusId)
             print("✅ Employment status saved: \(userData.employmentStatus)")
         } catch {
             print("❌ Failed to save employment status: \(error.localizedDescription)")
         }
     }
-    
+
     /// Save employment industry and job title (KYC third step)
     private func saveEmploymentIndustryAndJobTitle() async {
         guard !userData.employmentIndustry.isEmpty, !userData.jobTitle.isEmpty else {
             print("⚠️ Missing employment industry or job title")
             return
         }
-        
+
         do {
             guard let industryId = await findDictionaryValueId(by: userData.employmentIndustry, in: "employment_industry"),
                   let jobTitleId = await findDictionaryValueId(by: userData.jobTitle, in: "job_title") else {
                 print("⚠️ Could not find industry or job title IDs")
                 return
             }
-            
+
             _ = try await edgeFunctionsService.setKYCThirdStep(
                 employmentIndustryId: industryId,
                 jobTitleId: jobTitleId
@@ -870,20 +870,20 @@ public class OnboardingViewModel: ObservableObject {
             print("❌ Failed to save employment industry and job title: \(error.localizedDescription)")
         }
     }
-    
+
     /// Save employer details (KYC fourth step)
     private func saveEmployerDetails() async {
         guard !userData.employerName.isEmpty else {
             print("⚠️ No employer name to save")
             return
         }
-        
+
         do {
             guard let countryId = await findDictionaryValueId(by: userData.countryOfEmployment, in: "country_of_employment") else {
                 print("⚠️ Could not find country of employment ID")
                 return
             }
-            
+
             _ = try await edgeFunctionsService.setKYCFourthStep(
                 name: userData.employerName,
                 countryOfEmploymentId: countryId,
@@ -894,25 +894,25 @@ public class OnboardingViewModel: ObservableObject {
             print("❌ Failed to save employer details: \(error.localizedDescription)")
         }
     }
-    
+
     /// Save employer address (KYC fifth step)
     private func saveEmployerAddress() async {
         // Extract address components from userData.employerAddress
         // For now, we'll use the full address as street and leave other fields empty
         // This can be enhanced later to parse the address properly
-        
+
         do {
             guard let countryId = await findDictionaryValueId(by: userData.countryOfEmployment, in: "country_of_employment") else {
                 print("⚠️ Could not find country of employment ID")
                 return
             }
-            
+
             // Parse address - for now, use full address as street
             let street = userData.employerAddress
             let apartment = "" // Can be extracted from address if available
             let city = "" // Can be extracted from address
             let postalCode = "" // Can be extracted from address
-            
+
             _ = try await edgeFunctionsService.setKYCFifthStep(
                 street: street,
                 apartment: apartment,
@@ -925,30 +925,30 @@ public class OnboardingViewModel: ObservableObject {
             print("❌ Failed to save employer address: \(error.localizedDescription)")
         }
     }
-    
+
     /// Save wealth source (KYC sixth step)
     private func saveWealthSource() async {
         guard !userData.wealthSource.isEmpty else {
             print("⚠️ No wealth source to save")
             return
         }
-        
+
         do {
             guard let wealthSourceId = await findDictionaryValueId(by: userData.wealthSource, in: "wealth_source") else {
                 print("⚠️ Could not find wealth source ID")
                 return
             }
-            
+
             _ = try await edgeFunctionsService.setKYCSixthStep(wealthSourceId)
             print("✅ Wealth source saved: \(userData.wealthSource)")
         } catch {
             print("❌ Failed to save wealth source: \(error.localizedDescription)")
         }
     }
-    
+
     private func completeOnboarding() {
         state = .loading
-        
+
         // All data is saved via KYC endpoints at each step, so we just need to verify
         Task {
             do {
@@ -959,7 +959,7 @@ public class OnboardingViewModel: ObservableObject {
                 print("⚠️ KYC verification check failed: \(error.localizedDescription)")
                 // Continue with onboarding completion even if verification check fails
             }
-            
+
             // Simulate completion process
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 self.state = .success
@@ -968,15 +968,15 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     private func handleOnboardingComplete() {
         // Clear saved progress since onboarding is complete
         clearOnboardingProgress()
-        
+
         // If this is verification flow, just dismiss and check banner status
         if configuration.flowType == .verification {
             OnboardingManager.shared.dismissOnboarding()
-            
+
             // Re-check verification status after completion
             Task {
                 await VerificationBannerManager.shared.checkVerificationStatus()
@@ -986,60 +986,64 @@ public class OnboardingViewModel: ObservableObject {
             OnboardingManager.shared.completeOnboarding()
         }
     }
-    
+
     private func showError(_ message: String) {
         errorMessage = message
         state = .error(message)
-        
+
         // Clear error after 3 seconds
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
             self.errorMessage = nil
             self.state = .idle
         }
     }
-    
+
     private func isPasswordValid() -> Bool {
         let password = userData.password
+        // Minimum 8 characters required
+        guard password.count >= 8 else {
+            return false
+        }
         let level = calculatePasswordStrengthLevel(password)
         return level >= 2 // Medium (2) or Strong (3)
     }
-    
+
     private func calculatePasswordStrengthLevel(_ password: String) -> Int {
         var score = 0
-        
+
         // Length ≥ 8: Basic minimum (+1 point)
         if password.count >= 8 {
             score += 1
         }
-        
+
         // Length ≥ 12: Bonus for longer passwords (+1 point)
         if password.count >= 12 {
             score += 1
         }
-        
+
         // Contains uppercase letter (A-Z) (+1 point)
         if password.rangeOfCharacter(from: .uppercaseLetters) != nil {
             score += 1
         }
-        
+
         // Contains lowercase letter (a-z) (+1 point)
         if password.rangeOfCharacter(from: .lowercaseLetters) != nil {
             score += 1
         }
-        
+
         // Contains number (0-9) (+1 point)
         if password.rangeOfCharacter(from: .decimalDigits) != nil {
             score += 1
         }
-        
+
         // Contains symbol (!@#$%^&* etc.) (+1 point)
         let hasSpecialChars = password.rangeOfCharacter(from: CharacterSet(charactersIn: "!@#$%^&*()_+-=[]{}|;:,.<>?")) != nil
         if hasSpecialChars {
             score += 1
         }
-        
+
         // Score 0-2: Weak (1)
-        // Score 3-4: Medium (2) 
+        // Score 3-4: Medium (2)
         // Score 5-6: Strong (3)
         if score <= 2 {
             return 1
@@ -1049,27 +1053,27 @@ public class OnboardingViewModel: ObservableObject {
             return 3
         }
     }
-    
+
     private func isValidEmail(_ email: String) -> Bool {
         let emailRegex = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
         return NSPredicate(format: "SELF MATCHES %@", emailRegex).evaluate(with: email)
     }
-    
+
     private func handleRequestResetLink() {
         guard validateCurrentStep() else {
             showError("Please enter a valid email address")
             return
         }
-        
+
         state = .loading
-        
+
         // Simulate API call to send reset link
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             self.state = .success
             self.moveToNextStep()
         }
     }
-    
+
     private func handleBackToLogin() {
         // Switch back to sign-in flow
         configuration = OnboardingConfiguration(flowType: .logIn)
@@ -1077,15 +1081,15 @@ public class OnboardingViewModel: ObservableObject {
         errorMessage = nil
         state = .idle
     }
-    
+
     private func handleSubmitPassword() {
         guard validateCurrentStep() else {
             showError("Please ensure passwords match and meet requirements")
             return
         }
-        
+
         state = .loading
-        
+
         // Simulate API call to update password
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             self.state = .success
@@ -1093,26 +1097,26 @@ public class OnboardingViewModel: ObservableObject {
             self.handleBackToLogin()
         }
     }
-    
+
     private func handleCancelPassword() {
         // Return to sign-in flow
         handleBackToLogin()
     }
 
     // MARK: - Authentication Methods
-    
+
     private func handleSignIn() {
         state = .loading
-        
+
         Task {
             do {
                 let response = try await authService.signIn(
                     email: userData.email,
                     password: userData.password
                 )
-                
+
                 print("✅ Sign in successful: \(response.user.email ?? "No email")")
-                
+
                 await MainActor.run {
                     self.state = .success
                     // For sign-in flow, complete onboarding after successful authentication
@@ -1131,13 +1135,13 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     private func handleSignUp() {
         print("🔄 OnboardingViewModel - handleSignUp called")
         print("   - Current step: \(currentStep)")
         print("   - Current step index: \(currentStepIndex)")
         state = .loading
-        
+
         Task {
             // First, try to sign in to check if account already exists
             do {
@@ -1145,33 +1149,33 @@ public class OnboardingViewModel: ObservableObject {
                     email: userData.email,
                     password: userData.password
                 )
-                
+
                 print("✅ Sign in successful: \(signInResponse.user.email ?? "No email")")
                 print("   - User ID: \(signInResponse.user.id)")
                 print("   - Email confirmed at: \(signInResponse.user.emailConfirmedAt?.description ?? "nil")")
                 print("   - User is already authenticated, no email confirmation needed")
                 state = .success
-                
+
                 // User is already authenticated, change flow to login and complete onboarding
                 print("✅ User is authenticated, changing flow to login and completing onboarding")
                 OnboardingManager.shared.startOnboarding(flow: .logIn)
                 OnboardingManager.shared.completeOnboarding()
-                
+
             } catch {
                 // Sign in failed, try to sign up
                 print("📝 Sign in failed, attempting sign up: \(error.localizedDescription)")
-                
+
                 do {
                     let signUpResponse = try await authService.signUp(
                         email: userData.email,
                         password: userData.password
                     )
-                    
+
                     print("✅ Sign up successful: \(signUpResponse.user.email ?? "No email")")
                     print("   - User ID: \(signUpResponse.user.id)")
                     print("   - Email confirmed at: \(signUpResponse.user.emailConfirmedAt?.description ?? "nil")")
                     print("   - Created at: \(signUpResponse.user.createdAt.description)")
-                    
+
                     // Move directly to next step (state is already .loading, will be reset after transition)
                     // For sign-up, always check if email confirmation is needed
                     if signUpResponse.user.emailConfirmedAt == nil {
@@ -1181,12 +1185,12 @@ public class OnboardingViewModel: ObservableObject {
                         print("✅ Email already confirmed, proceeding to next step")
                         print("   - Current step before move: \(self.currentStep)")
                     }
-                    
+
                     // Call moveToNextStep on main actor to ensure UI updates
                     await MainActor.run {
                         self.moveToNextStep()
                     }
-                    
+
                 } catch {
                     let errorMessage = authService.extractErrorMessage(from: error)
                     state = .error(errorMessage)
@@ -1195,13 +1199,13 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     private func handleConfirmCode() {
         print("🔐 OnboardingViewModel - handleConfirmCode called")
         print("   - Current step index: \(currentStepIndex)")
         print("   - Verification code: \(userData.verificationCode)")
         state = .loading
-        
+
         Task {
             do {
                 let response = try await authService.verifyOTP(
@@ -1209,9 +1213,9 @@ public class OnboardingViewModel: ObservableObject {
                     token: userData.verificationCode,
                     type: .email
                 )
-                
+
                 print("✅ OTP verification successful: \(response.user.email ?? "No email")")
-                
+
                 await MainActor.run {
                     self.state = .success
                     print("🔐 Moving to next step after successful verification")
@@ -1225,7 +1229,7 @@ public class OnboardingViewModel: ObservableObject {
             }
         }
     }
-    
+
     // MARK: - Flow Switching Methods
     public func switchToSignUpFlow() {
         // Switch to sign-up flow
@@ -1234,7 +1238,7 @@ public class OnboardingViewModel: ObservableObject {
         errorMessage = nil
         state = .idle
     }
-    
+
     public func switchToSignInFlow() {
         // Switch to sign-in flow
         configuration = OnboardingConfiguration(flowType: .logIn)
