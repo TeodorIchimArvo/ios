@@ -115,11 +115,28 @@ In your Supabase dashboard, configure the following:
 
 #### Apple OAuth:
 
+**Important for Native iOS Apps:**
+
+For native iOS apps using Sign in with Apple, you need to use your **Services ID** (not the App ID) as the Client ID in Supabase.
+
 1. Go to **Authentication** → **Providers**
 2. Enable **Apple** provider
 3. Add your Apple OAuth credentials:
-   - **Client ID**: Your app's bundle identifier (`com.arvo.app`)
-   - **Client Secret**: Generate this in your Apple Developer account
+   - **Client ID**: Your **Services ID** (e.g., `www.arvo.co.dev` or `com.arvo.app.web` - NOT the bundle identifier)
+     - This should match the Services ID you configured in Apple Developer Console
+     - The Services ID is what Apple uses as the audience in the ID token for native apps
+   - **Client Secret**: Generate this in your Apple Developer account using your Services ID
+4. **Additional Configuration** (if using OAuth flow):
+   - If you're also using web OAuth, you may need to configure:
+     - **Services ID** for web: The Services ID used for web authentication
+     - **Signing Key**: The `.p8` file from Apple Developer Console
+     - **Key ID**: The Key ID associated with your signing key
+     - **Team ID**: Your Apple Developer Team ID
+
+**Troubleshooting "Unacceptable audience" error:**
+- Make sure the Client ID in Supabase matches the Services ID that Apple is using in the token
+- Check your Apple Developer Console to see which Services ID is configured for your App ID
+- The token audience will be the Services ID, not the App ID (bundle identifier)
 
 ### 5. URL Schemes Configuration
 
@@ -195,6 +212,12 @@ Make sure your app's bundle identifier matches:
    - Make sure "Sign in with Apple" capability is enabled
    - Verify your Apple Developer account has the capability enabled
    - Check that the bundle identifier matches
+   - **"Unacceptable audience in id_token" error**: 
+     - This means the Client ID in Supabase doesn't match the Services ID in your Apple token
+     - Go to Apple Developer Console → Identifiers → Services IDs
+     - Find the Services ID that's configured for your App ID
+     - Update Supabase Apple provider Client ID to match this Services ID (e.g., `www.arvo.co.dev`)
+     - Make sure you're using the Services ID, NOT the App ID (bundle identifier)
 
 5. **Supabase connection fails**
    - Verify your Supabase URL and anon key

@@ -76,14 +76,6 @@ struct EmploymentDetailsStepView: View {
                 )
             }
             
-            // Manual entry option
-            Button("Enter manually instead") {
-                viewModel.handleAction(.enterManually)
-            }
-            .font(.system(size: 14, weight: .medium))
-            .foregroundColor(.gray)
-            .padding(.top, 8)
-            
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)

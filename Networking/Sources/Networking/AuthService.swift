@@ -210,8 +210,24 @@ public class AuthService: ObservableObject {
     
     // MARK: - Apple Authentication
     
+    /// Temporary storage for Apple name and email data (only available on first sign-in)
+    private var lastAppleNameData: (givenName: String?, familyName: String?)? = nil
+    private var lastAppleEmail: String? = nil
+    
+    /// Get Apple name data from the last sign-in attempt
+    /// This is only available on the first sign-in, so we capture it before it's lost
+    public func getAppleNameData() async -> (givenName: String?, familyName: String?)? {
+        return lastAppleNameData
+    }
+    
+    /// Get Apple email from the last sign-in attempt
+    public func getAppleEmail() async -> String? {
+        return lastAppleEmail
+    }
+    
     /// Sign in with Apple
     public func signInWithApple() async throws -> Session {
+        print("🍎 AuthService - Starting Apple Sign-In...")
         isLoading = true
         errorMessage = nil
         
@@ -219,15 +235,51 @@ public class AuthService: ObservableObject {
             let request = ASAuthorizationAppleIDProvider().createRequest()
             request.requestedScopes = [.fullName, .email]
             
+            print("🍎 AuthService - Created Apple authorization request")
+            
             let controller = ASAuthorizationController(authorizationRequests: [request])
             let coordinator = AppleSignInCoordinator()
             
+            print("🍎 AuthService - Performing Apple authorization request...")
             let result = try await coordinator.performRequest(controller)
+            print("🍎 AuthService - Apple authorization completed")
             
-            guard let appleIDCredential = result.credential as? ASAuthorizationAppleIDCredential,
-                  let identityToken = appleIDCredential.identityToken,
-                  let idTokenString = String(data: identityToken, encoding: .utf8) else {
-                throw AuthError.authenticationError("Failed to get Apple ID token")
+            guard let appleIDCredential = result.credential as? ASAuthorizationAppleIDCredential else {
+                print("❌ AuthService - Failed to cast credential to ASAuthorizationAppleIDCredential")
+                throw AuthError.authenticationError("Failed to get Apple ID credential")
+            }
+            
+            guard let identityToken = appleIDCredential.identityToken else {
+                print("❌ AuthService - Identity token is nil")
+                throw AuthError.authenticationError("Failed to get Apple identity token")
+            }
+            
+            guard let idTokenString = String(data: identityToken, encoding: .utf8) else {
+                print("❌ AuthService - Failed to convert identity token to string")
+                throw AuthError.authenticationError("Failed to convert Apple ID token to string")
+            }
+            
+            print("🍎 AuthService - Got Apple ID token, signing in to Supabase...")
+            print("   - User ID: \(appleIDCredential.user)")
+            print("   - Email: \(appleIDCredential.email ?? "nil")")
+            print("   - Full name available: \(appleIDCredential.fullName != nil)")
+            
+            // Capture Apple name and email data before it's lost (only available on first sign-in)
+            if let fullName = appleIDCredential.fullName {
+                let givenName = fullName.givenName
+                let familyName = fullName.familyName
+                lastAppleNameData = (givenName: givenName, familyName: familyName)
+                print("🍎 AuthService - Captured Apple name: givenName=\(givenName ?? "nil"), familyName=\(familyName ?? "nil")")
+            } else {
+                lastAppleNameData = nil
+            }
+            
+            // Capture email from Apple credential (available on first sign-in)
+            if let email = appleIDCredential.email {
+                lastAppleEmail = email
+                print("🍎 AuthService - Captured Apple email: \(email)")
+            } else {
+                lastAppleEmail = nil
             }
             
             // Sign in to Supabase with Apple token
@@ -238,11 +290,46 @@ public class AuthService: ObservableObject {
                 )
             )
             
+            print("✅ AuthService - Apple Sign-In successful")
+            print("   - Supabase user ID: \(response.user.id)")
+            print("   - Email: \(response.user.email ?? "nil")")
+            
+            // Apple only provides the user's full name on the first sign-in
+            // Save it to user metadata if available
+            if let fullName = appleIDCredential.fullName {
+                let givenName = fullName.givenName ?? ""
+                let familyName = fullName.familyName ?? ""
+                let fullNameString = "\(givenName) \(familyName)".trimmingCharacters(in: .whitespaces)
+                
+                if !fullNameString.isEmpty {
+                    print("🍎 AuthService - Saving full name to user metadata: \(fullNameString)")
+                    do {
+                        try await updateUserMetadata(
+                            displayName: fullNameString,
+                            firstName: givenName,
+                            lastName: familyName
+                        )
+                        print("✅ AuthService - Successfully saved full name to metadata")
+                    } catch {
+                        print("⚠️ AuthService - Failed to save full name: \(error.localizedDescription)")
+                        // Don't throw - this is not critical
+                    }
+                }
+            }
+            
             isLoading = false
             return response
         } catch {
             isLoading = false
-            errorMessage = error.localizedDescription
+            let errorDescription = error.localizedDescription
+            errorMessage = errorDescription
+            print("❌ AuthService - Apple Sign-In failed: \(errorDescription)")
+            print("   - Error type: \(type(of: error))")
+            if let nsError = error as NSError? {
+                print("   - Error domain: \(nsError.domain)")
+                print("   - Error code: \(nsError.code)")
+                print("   - Error userInfo: \(nsError.userInfo)")
+            }
             throw error
         }
     }
@@ -422,22 +509,40 @@ public class AuthService: ObservableObject {
 
 private class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate {
     private var continuation: CheckedContinuation<ASAuthorization, Error>?
+    private var controller: ASAuthorizationController?
     
     func performRequest(_ controller: ASAuthorizationController) async throws -> ASAuthorization {
+        print("🍎 AppleSignInCoordinator - Starting authorization request")
+        // Retain the controller to prevent it from being deallocated
+        self.controller = controller
+        
         return try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
             controller.delegate = self
             controller.presentationContextProvider = self
+            
+            print("🍎 AppleSignInCoordinator - Performing requests...")
             controller.performRequests()
         }
     }
     
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        print("✅ AppleSignInCoordinator - Authorization completed successfully")
         continuation?.resume(returning: authorization)
+        continuation = nil
+        self.controller = nil
     }
     
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        print("❌ AppleSignInCoordinator - Authorization failed: \(error.localizedDescription)")
+        if let nsError = error as NSError? {
+            print("   - Error domain: \(nsError.domain)")
+            print("   - Error code: \(nsError.code)")
+            print("   - Error userInfo: \(nsError.userInfo)")
+        }
         continuation?.resume(throwing: error)
+        continuation = nil
+        self.controller = nil
     }
 }
 

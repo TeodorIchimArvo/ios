@@ -72,6 +72,38 @@ struct AppRootView: View {
             print("   - onboardingCompleted: \(self.onboardingManager.onboardingCompleted)")
             print("   - shouldShowOnboarding: \(self.shouldShowOnboarding)")
             
+            // Determine the correct flow based on onboarding completion
+            if self.authService.isAuthenticated {
+                if self.onboardingManager.onboardingCompleted {
+                    // User is authenticated and has completed onboarding - should be login flow
+                    if self.onboardingManager.currentFlow != .logIn {
+                        print("🔍 AppRootView - User authenticated with completed onboarding, switching to login flow")
+                        self.onboardingManager.currentFlow = .logIn
+                    }
+                } else {
+                    // User is authenticated but hasn't completed onboarding - should be sign-up flow
+                    if self.onboardingManager.currentFlow != .signUp {
+                        print("🔍 AppRootView - User authenticated but onboarding not completed, switching to sign-up flow")
+                        self.onboardingManager.currentFlow = .signUp
+                    }
+                }
+            } else {
+                // User is not authenticated - determine flow based on onboarding completion
+                if self.onboardingManager.onboardingCompleted {
+                    // User has completed onboarding before - show login flow
+                    if self.onboardingManager.currentFlow != .logIn {
+                        print("🔍 AppRootView - User not authenticated but onboarding completed, switching to login flow")
+                        self.onboardingManager.currentFlow = .logIn
+                    }
+                } else {
+                    // New user - show sign-up flow
+                    if self.onboardingManager.currentFlow != .signUp {
+                        print("🔍 AppRootView - New user, switching to sign-up flow")
+                        self.onboardingManager.currentFlow = .signUp
+                    }
+                }
+            }
+            
             // Verify authentication status
             Task {
                 do {

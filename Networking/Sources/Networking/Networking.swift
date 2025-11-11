@@ -21,5 +21,8 @@ public struct Networking {
     /// Database service
     public let database = DatabaseService.shared
     
+    /// Edge functions service
+    public let edgeFunctions = EdgeFunctionsService.shared
+    
     private init() {}
 }

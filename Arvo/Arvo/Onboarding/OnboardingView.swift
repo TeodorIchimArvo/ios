@@ -35,6 +35,11 @@ public struct OnboardingView: View {
         .padding(.horizontal, 20)
         .background(backgroundView)
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            // Dismiss keyboard when tapping on background
+            dismissKeyboard()
+        }
         .onAppear {
             viewModel.startOnboarding()
         }
@@ -61,6 +66,11 @@ public struct OnboardingView: View {
                 .fill(.ultraThinMaterial)
                 .ignoresSafeArea(.all)
         }
+    }
+    
+    // MARK: - Helper Functions
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
     
     // MARK: - Progress Indicator
@@ -121,6 +131,32 @@ public struct OnboardingView: View {
             .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
         } else {
             // Regular step - full card with header and content
+            KeyboardAwareCard(
+                maxHeight: geometry.size.height * 0.85 - 100,
+                step: step,
+                viewModel: viewModel,
+                isAnimating: isAnimating,
+                header: { stepHeader(for: step) },
+                content: { stepContent(for: step) },
+                actions: { stepActions(for: step) }
+            )
+        }
+    }
+    
+    // MARK: - Keyboard Aware Card
+    private struct KeyboardAwareCard<Header: View, Content: View, Actions: View>: View {
+        let maxHeight: CGFloat
+        let step: OnboardingStep
+        @ObservedObject var viewModel: OnboardingViewModel
+        let isAnimating: Bool
+        let header: () -> Header
+        let content: () -> Content
+        let actions: () -> Actions
+        @State private var keyboardHeight: CGFloat = 0
+        @State private var focusedFieldFrame: CGRect? = nil
+        @State private var cardFrame: CGRect = .zero
+        
+        var body: some View {
             VStack(spacing: 0) {
                 // Close button (for verification flow)
                 if viewModel.configuration.flowType == .verification {
@@ -138,27 +174,42 @@ public struct OnboardingView: View {
                     .padding(.trailing, 20)
                 }
                 
-                // Header
-                stepHeader(for: step)
+                // Header (tappable to dismiss keyboard)
+                header()
                     .padding(.top, viewModel.configuration.flowType == .verification ? 8 : 20)
                     .padding(.horizontal, 20)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        dismissKeyboard()
+                    }
+                    .allowsHitTesting(true)
                 
                 // Content and actions with conditional scrolling
                 ConditionalScrollView(
-                    maxHeight: geometry.size.height * 0.85 - 100,
+                    maxHeight: maxHeight,
+                    keyboardHeight: keyboardHeight,
+                    focusedFieldFrame: focusedFieldFrame,
+                    cardFrame: cardFrame,
                     content: {
                         VStack(spacing: 0) {
                             // Content
-                            stepContent(for: step)
+                            content()
                                 .padding(.horizontal, 20)
                                 .padding(.top, 16)
+                                .background(
+                                    GeometryReader { geometry in
+                                        Color.clear
+                                            .preference(key: FocusedFieldPreferenceKey.self, value: geometry.frame(in: .named("cardContent")))
+                                    }
+                                )
                             
                             // Actions
-                            stepActions(for: step)
+                            actions()
                                 .padding(.horizontal, 20)
                                 .padding(.top, 20)
                                 .padding(.bottom, 20)
                         }
+                        .coordinateSpace(name: "cardContent")
                     }
                 )
             }
@@ -168,6 +219,61 @@ public struct OnboardingView: View {
             .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
             .scaleEffect(isAnimating ? 0.95 : 1.0)
             .animation(.easeInOut(duration: 0.1), value: isAnimating)
+            .background(
+                GeometryReader { geometry in
+                    Color.clear
+                        .preference(key: CardFramePreferenceKey.self, value: geometry.frame(in: .global))
+                }
+            )
+            .offset(y: keyboardHeight > 0 ? -min(keyboardHeight * 0.5, 150) : 0)
+            .animation(.easeOut(duration: 0.25), value: keyboardHeight)
+            .onTapGesture {
+                // Dismiss keyboard when tapping on card background (non-interactive areas)
+                dismissKeyboard()
+            }
+            .onPreferenceChange(CardFramePreferenceKey.self) { frame in
+                cardFrame = frame
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
+                if let keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
+                    keyboardHeight = keyboardFrame.height
+                    // Use a small delay to let the keyboard animation start, then find focused field
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        if let firstResponder = UIResponder.currentFirstResponder as? UITextField {
+                            if let window = firstResponder.window {
+                                let textFieldFrame = firstResponder.convert(firstResponder.bounds, to: window)
+                                focusedFieldFrame = textFieldFrame
+                            }
+                        }
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardHeight = 0
+                focusedFieldFrame = nil
+            }
+        }
+        
+        // Helper function to dismiss keyboard
+        private func dismissKeyboard() {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+    }
+    
+    // MARK: - Preference Keys
+    private struct CardFramePreferenceKey: PreferenceKey {
+        static var defaultValue: CGRect = .zero
+        static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+            value = nextValue()
+        }
+    }
+    
+    private struct FocusedFieldPreferenceKey: PreferenceKey {
+        static var defaultValue: CGRect? = nil
+        static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+            if value == nil {
+                value = nextValue()
+            }
         }
     }
     
@@ -176,8 +282,49 @@ public struct OnboardingView: View {
     // MARK: - Conditional Scroll View
     private struct ConditionalScrollView<Content: View>: View {
         let maxHeight: CGFloat
+        let keyboardHeight: CGFloat
+        let focusedFieldFrame: CGRect?
+        let cardFrame: CGRect
         let content: () -> Content
         @State private var contentHeight: CGFloat = 0
+        @State private var scrollViewContentFrame: CGRect = .zero
+        
+        // Calculate dynamic padding based on focused field position
+        private var dynamicPadding: CGFloat {
+            guard keyboardHeight > 0,
+                  let fieldFrame = focusedFieldFrame,
+                  cardFrame.height > 0,
+                  cardFrame.minY > 0 else {
+                // Default padding when no field is focused or card frame not available
+                return keyboardHeight > 0 ? max(keyboardHeight * 0.3, 50) : 0
+            }
+            
+            // Calculate field position relative to screen
+            let screenHeight = UIScreen.main.bounds.height
+            let keyboardTop = screenHeight - keyboardHeight
+            let fieldBottom = fieldFrame.maxY
+            let fieldTop = fieldFrame.minY
+            
+            // Calculate card's visible area (accounting for card offset)
+            let cardOffset = keyboardHeight > 0 ? -min(keyboardHeight * 0.5, 150) : 0
+            let cardTop = cardFrame.minY + cardOffset
+            let cardBottom = cardFrame.maxY + cardOffset
+            
+            // Check if field would be covered by keyboard
+            let margin: CGFloat = 20 // Margin above keyboard
+            let desiredFieldBottom = keyboardTop - margin
+            
+            // If field is below the desired position (would be covered by keyboard)
+            if fieldBottom > desiredFieldBottom {
+                // Calculate how much we need to scroll to show the field
+                let fieldHeight: CGFloat = 50 // Approximate text field height
+                let paddingNeeded = fieldBottom - desiredFieldBottom + fieldHeight + margin
+                return max(paddingNeeded, 50) // Minimum 50pt padding
+            }
+            
+            // Field is already visible, but add some padding for comfort
+            return max(keyboardHeight * 0.2, 30)
+        }
         
         var body: some View {
             Group {
@@ -190,14 +337,20 @@ public struct OnboardingView: View {
                                     Color.clear
                                         .onAppear {
                                             contentHeight = geometry.size.height
+                                            scrollViewContentFrame = geometry.frame(in: .global)
                                         }
                                         .onChange(of: geometry.size.height) { _, newHeight in
                                             contentHeight = newHeight
                                         }
+                                        .onChange(of: geometry.frame(in: .global)) { _, newFrame in
+                                            scrollViewContentFrame = newFrame
+                                        }
                                 }
                             )
+                            .padding(.bottom, dynamicPadding)
                     }
                     .frame(maxHeight: maxHeight)
+                    .scrollDismissesKeyboard(.interactively)
                 } else {
                     // Content fits - no ScrollView needed
                     content()
@@ -235,12 +388,17 @@ public struct OnboardingView: View {
                     .tracking(0.5)
             }
             
+            // Determine alignment: center for welcome, signIn, signUp, and confirmCode; leading for all others
+            let shouldUseCenterAlignment = step == .welcome || step == .signIn || step == .signUp || step == .confirmCode
+            let textAlignment: TextAlignment = shouldUseCenterAlignment ? .center : .leading
+            
             // Title (only if not empty)
             if !step.title.isEmpty {
                 Text(step.title)
                     .font(.system(size: 24, weight: .bold))
                     .foregroundColor(.black)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(textAlignment)
+                    .frame(maxWidth: .infinity, alignment: shouldUseCenterAlignment ? .center : .leading)
             }
             
             // Subtitle (only if not empty)
@@ -248,8 +406,9 @@ public struct OnboardingView: View {
                 Text(step.subtitle)
                     .font(.system(size: 16, weight: .regular))
                     .foregroundColor(.gray)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(textAlignment)
                     .lineLimit(nil)
+                    .frame(maxWidth: .infinity, alignment: shouldUseCenterAlignment ? .center : .leading)
             }
         }
     }
@@ -327,24 +486,47 @@ public struct OnboardingView: View {
     @ViewBuilder
     private func primaryActionButton(for step: OnboardingStep) -> some View {
         let (title, action) = primaryActionInfo(for: step)
+        let isLoading = viewModel.state == .loading && step == .createAccount
         
-        PrimaryButton(
-            title: title,
-            style: .primary,
-            state: viewModel.state == .loading ? .disabled : .normal,
-            widthMode: .fullWidth,
-            action: {
-                withAnimation {
-                    isAnimating = true
+        if isLoading {
+            // Show loading button with spinner for createAccount step
+            Button(action: {}) {
+                HStack(spacing: 8) {
+                    Spacer()
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .scaleEffect(0.8)
+                    Text(title)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.white)
+                    Spacer()
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    withAnimation {
-                        isAnimating = false
-                    }
-                    action()
-                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(Color.primaryOrange.opacity(0.5))
+                .cornerRadius(8)
             }
-        )
+            .disabled(true)
+            .frame(maxWidth: .infinity)
+        } else {
+            PrimaryButton(
+                title: title,
+                style: .primary,
+                state: viewModel.state == .loading ? .disabled : .normal,
+                widthMode: .fullWidth,
+                action: {
+                    withAnimation {
+                        isAnimating = true
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        withAnimation {
+                            isAnimating = false
+                        }
+                        action()
+                    }
+                }
+            )
+        }
     }
     
     // MARK: - Secondary Action
@@ -498,16 +680,16 @@ public struct OnboardingView: View {
             }
             .padding(.horizontal, 20)
             
-            // Google Sign-in
-            PrimaryButton(
-                title: "Sign in with Google",
-                style: .secondary,
-                iconName: "google",
-                widthMode: .fullWidth,
-                action: {
-                    viewModel.handleAction(.signInWithGoogle)
-                }
-            )
+            // Google Sign-in (hidden for now)
+            // PrimaryButton(
+            //     title: "Sign in with Google",
+            //     style: .secondary,
+            //     iconName: "google",
+            //     widthMode: .fullWidth,
+            //     action: {
+            //         viewModel.handleAction(.signInWithGoogle)
+            //     }
+            // )
             
             // Apple Sign-in
             PrimaryButton(

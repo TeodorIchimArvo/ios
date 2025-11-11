@@ -100,19 +100,19 @@ public struct SupabaseConfig {
         }
         
         // Determine environment based on build configuration
-        #if DEBUG
+//        #if DEBUG
         self.environment = .development
         guard let url = plist["DEV_SUPABASE_URL"] as? String,
               let key = plist["DEV_SUPABASE_ANON_KEY"] as? String else {
             fatalError("DEV_SUPABASE_URL and DEV_SUPABASE_ANON_KEY must be set in SupabaseConfig.plist for DEBUG builds")
         }
-        #else
-        self.environment = .production
-        guard let url = plist["PROD_SUPABASE_URL"] as? String,
-              let key = plist["PROD_SUPABASE_ANON_KEY"] as? String else {
-            fatalError("PROD_SUPABASE_URL and PROD_SUPABASE_ANON_KEY must be set in SupabaseConfig.plist for RELEASE builds")
-        }
-        #endif
+//        #else
+//        self.environment = .production
+//        guard let url = plist["PROD_SUPABASE_URL"] as? String,
+//              let key = plist["PROD_SUPABASE_ANON_KEY"] as? String else {
+//            fatalError("PROD_SUPABASE_URL and PROD_SUPABASE_ANON_KEY must be set in SupabaseConfig.plist for RELEASE builds")
+//        }
+//        #endif
         
         self.supabaseURL = url
         self.supabaseAnonKey = key

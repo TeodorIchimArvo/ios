@@ -252,6 +252,27 @@ public struct OnboardingConfiguration {
             ]
         }
     }
+    
+    /// Get steps for social authentication (Apple/Google) - excludes confirmCode
+    public static func socialAuthSteps(for flowType: OnboardingFlowType) -> [OnboardingStep] {
+        switch flowType {
+        case .signUp:
+            return [
+                .signUp,
+                .createAccount,
+                .notifications,
+                .termsAndConditions
+            ]
+        case .logIn:
+            return [
+                .signIn,
+                .notifications,
+                .termsAndConditions
+            ]
+        default:
+            return defaultSteps(for: flowType)
+        }
+    }
 }
 
 // MARK: - Onboarding Actions

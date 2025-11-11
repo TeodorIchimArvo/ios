@@ -181,6 +181,7 @@ struct CreateAccountStepView: View {
                     .padding(.top, 8)
             }
         }
+        .padding(.bottom, 20)
         .sheet(isPresented: $showDatePicker) {
             datePickerSheet
         }

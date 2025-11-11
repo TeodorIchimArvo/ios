@@ -54,6 +54,17 @@ struct InvestmentAmountStepView: View {
                     .padding(.top, 8)
             }
         }
+        .onAppear {
+            // Set initial value to match displayed value so user can continue without scrolling
+            if viewModel.userData.monthlyInvestmentAmount.isEmpty {
+                viewModel.updateUserData(\.monthlyInvestmentAmount, value: "\(Int(investmentAmount))")
+            } else {
+                // If there's an existing value, use it
+                if let existingValue = Double(viewModel.userData.monthlyInvestmentAmount) {
+                    investmentAmount = existingValue
+                }
+            }
+        }
         .onChange(of: investmentAmount) { _, newValue in
             viewModel.updateUserData(\.monthlyInvestmentAmount, value: "\(Int(newValue))")
         }
@@ -65,6 +76,8 @@ struct InvestmentAmountStepView: View {
                 .font(.system(size: 14, weight: .regular))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
             
             Text("AED \(projectedPortfolioValue.formatted())")
                 .font(.system(size: 24, weight: .bold))
@@ -73,6 +86,9 @@ struct InvestmentAmountStepView: View {
             Text("with a monthly income of AED \(projectedMonthlyIncome.formatted())")
                 .font(.system(size: 14, weight: .regular))
                 .foregroundColor(.black)
+                .multilineTextAlignment(.center)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .background(Color.gray.opacity(0.05))
