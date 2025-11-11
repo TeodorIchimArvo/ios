@@ -7,8 +7,8 @@
 
 import Foundation
 @preconcurrency import MapTilerSDK
-import MapKit
 import CoreLocation
+import UIKit.UIColor
 
 // MARK: - MapTilerManager Protocol
 protocol MapTilerManagerProtocol {

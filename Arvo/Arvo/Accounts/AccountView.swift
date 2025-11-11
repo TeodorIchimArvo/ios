@@ -79,19 +79,6 @@ struct AccountView: View {
                             .font(.headline)
                             .foregroundColor(.orange)
                         
-                        // A/B Test Debug Access
-                        NavigationLink(destination: ABTestDebugView()) {
-                            HStack {
-                                Image(systemName: "flask")
-                                Text("A/B Test Debug")
-                            }
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Color.primaryOrange)
-                            .padding()
-                            .background(Color.filterLightGray)
-                            .cornerRadius(8)
-                        }
-                        
                         // Test Country Picker
                         NavigationLink(destination: TestCountryPickerView()) {
                             HStack {

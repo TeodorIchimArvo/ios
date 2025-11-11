@@ -6,9 +6,9 @@
 //  Refactored to use PropertyAnnotationCardView from DesignSystem
 //
 
-import UIKit
-import MapTilerSDK
 import DesignSystem
+import MapTilerSDK
+import UIKit
 
 class PropertyAnnotationView: MTCustomAnnotationView {
 
@@ -22,7 +22,7 @@ class PropertyAnnotationView: MTCustomAnnotationView {
     private let cardWidth: CGFloat = 300
     private let cardHeight: CGFloat = 90
     private let triangleHeight: CGFloat = 8
-    
+
     // Store current scale for offset calculations
     private var currentScale: CGFloat = 1.0
 
@@ -33,7 +33,11 @@ class PropertyAnnotationView: MTCustomAnnotationView {
         // Get first property image URL
         // TODO: Update PropertyCardModel to have imageURLs array instead of imageNames
         // For now, use hardcoded test URL - replace with: propertyCard.imageURLs.first
-        let testImageURL = "https://assets.savills.com/properties/UAEGYVI26836S/NBL08742HDR_l_gal.jpg"
+        let testImageURL =
+            "https://assets.savills.com/properties/UAEGYVI26836S/NBL08742HDR_l_gal.jpg"
+
+        // Check if property has been viewed
+        let isViewed = ViewedPropertiesManager.shared.isViewed(propertyId: propertyCard.id)
 
         // Create DesignSystem card view
         self.cardView = PropertyAnnotationCardView(
@@ -41,7 +45,9 @@ class PropertyAnnotationView: MTCustomAnnotationView {
             title: propertyCard.specifications,
             rentalReturn: propertyCard.netRentalYield,
             priceGrowth: propertyCard.capitalAppreciation,
-            width: cardWidth
+            width: cardWidth,
+            showDisclaimer: propertyCard.showDisclaimer,
+            isViewed: isViewed
         )
 
         // Total size includes card + triangle
@@ -72,7 +78,7 @@ class PropertyAnnotationView: MTCustomAnnotationView {
             cardView.topAnchor.constraint(equalTo: topAnchor),
             cardView.leadingAnchor.constraint(equalTo: leadingAnchor),
             cardView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            cardView.bottomAnchor.constraint(equalTo: bottomAnchor)
+            cardView.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
 
         cardView.isUserInteractionEnabled = true
@@ -145,28 +151,38 @@ class PropertyAnnotationView: MTCustomAnnotationView {
         // Scale annotation based on zoom level for better visibility
         let minScale: CGFloat = 0.4  // Much smaller at zoom out
         let maxScale: CGFloat = 1.0  // Normal size at zoom in
-        let minZoom: Double = 5.0    // Lower min zoom
-        let maxZoom: Double = 16.0   // Reasonable max zoom
+        let minZoom: Double = 5.0  // Lower min zoom
+        let maxZoom: Double = 16.0  // Reasonable max zoom
 
         // Calculate scale factor based on zoom level
         let clampedZoom = max(minZoom, min(maxZoom, zoomLevel))
         let normalizedZoom = (clampedZoom - minZoom) / (maxZoom - minZoom)
         let scale = minScale + (maxScale - minScale) * CGFloat(normalizedZoom)
-        
+
         // Store current scale for later use
         currentScale = scale
-        
+
         // Scale from bottom center (where triangle tip is) to keep it anchored to coordinate
         // When scaling from center, the bottom moves up by (height/2) * (1 - scale)
         // We compensate by translating down after scaling
         let totalHeight = cardHeight + triangleHeight
         let translateY = (totalHeight / 2) * (1.0 - scale)
-        
+
         UIView.animate(withDuration: 0.2) {
             // Apply scale first, then translate down to keep bottom anchored
             let scaleTransform = CGAffineTransform(scaleX: scale, y: scale)
             let translateTransform = CGAffineTransform(translationX: 0, y: translateY)
             self.transform = scaleTransform.concatenating(translateTransform)
         }
+    }
+
+    /// Update the viewed status of the annotation card
+    /// This should be called when returning to the map to refresh the badge visibility
+    func updateViewedStatus() {
+        // Check current viewed status
+        let isViewed = ViewedPropertiesManager.shared.isViewed(propertyId: propertyCard.id)
+
+        // Update the card view with new viewed status
+        cardView.updateViewedStatus(isViewed)
     }
 }

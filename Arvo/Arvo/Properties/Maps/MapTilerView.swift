@@ -5,16 +5,19 @@
 //  Created by Farid Shabonov on 17.09.2025.
 //
 
+import CoreLocation
+import DesignSystem
 import MapTilerSDK
 import SwiftUI
-import MapKit
-import CoreLocation
 
 // MARK: - Enhanced MapTilesView with MapTiler SDK Features
 struct MapTilerView: View {
     @Binding var path: [PropertiesNavigation]
     @StateObject private var viewModel: MapTilerViewModel
     @State private var mapContainerKey = UUID()
+
+    // Bottom padding constants for different contexts
+    private let mainMapBottomPadding: CGFloat = 180
 
     init(path: Binding<[PropertiesNavigation]>, viewModel: MapTilerViewModel? = nil) {
         self._path = path
@@ -24,31 +27,51 @@ struct MapTilerView: View {
     var body: some View {
         ZStack {
             // Main Map View
-            MTMapViewContainer(map: viewModel.mapView, onMapReady: nil, onMapInitialized: {
-                // Map is ready, load properties and markers
-                viewModel.loadProperties()
+            MTMapViewContainer(
+                map: viewModel.mapView, onMapReady: nil,
+                onMapInitialized: {
+                    // Map is ready, load properties and markers
+                    viewModel.loadProperties()
 
-                // Set up annotation tap handler
-                viewModel.onAnnotationTapped = { property in
-                    print("🚀 MapTilerView: Navigating to property details for: \(property.title)")
-                    path.append(.propertyDetails(propertyCard: property))
-                }
+                    // Set up annotation tap handler
+                    viewModel.onAnnotationTapped = { [weak viewModel] property in
+                        guard let viewModel = viewModel else { return }
+                        if viewModel.showPopupOnAnnotationTap {
+                            print("🚀 MapTilerView: Showing popup for property: \(property.title)")
+                            viewModel.showPropertyPopup(for: property)
+                        } else {
+                            print("🚀 MapTilerView: Navigating directly to property: \(property.title)")
+                            path.append(.propertyDetails(propertyCard: property))
+                        }
+                    }
 
-                // Set up zoom level monitoring
-                Task {
-                    await setupZoomLevelMonitoring()
-                }
-            }, onMarkerTapped: { coordinate in
-                // Handle marker tap by finding the closest property and navigating
-                Task {
-                    if let property = await viewModel.findClosestProperty(to: coordinate) {
-                        path.append(.propertyDetails(propertyCard: property))
+                    // Set up zoom level monitoring
+                    Task {
+                        await setupZoomLevelMonitoring()
+                    }
+                },
+                onMarkerTapped: { coordinate in
+                    // Handle marker tap by finding the closest property and showing popup or navigating
+                    Task {
+                        if let property = await viewModel.findClosestProperty(to: coordinate) {
+                            if viewModel.showPopupOnAnnotationTap {
+                                print(
+                                    "🚀 MapTilerView: Showing popup for polygon-tapped property: \(property.title)"
+                                )
+                                viewModel.showPropertyPopup(for: property)
+                            } else {
+                                print(
+                                    "🚀 MapTilerView: Navigating directly to polygon-tapped property: \(property.title)"
+                                )
+                                path.append(.propertyDetails(propertyCard: property))
+                            }
+                        }
                     }
                 }
-            })
+            )
             .id(mapContainerKey)
             .ignoresSafeArea()
-            
+
             // Overlay Controls
             VStack {
                 // Top Controls
@@ -64,9 +87,9 @@ struct MapTilerView: View {
                     .safeAreaPadding(.horizontal, 20)
                     .safeAreaPadding(.vertical, 40)
                     .frame(alignment: .trailing)
-                    
+
                     Spacer()
-                    
+
                     // Loading Indicator
                     if viewModel.isLoading {
                         ProgressView()
@@ -78,9 +101,9 @@ struct MapTilerView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                
+
                 Spacer()
-                
+
                 // Bottom Controls
                 VStack(spacing: 12) {
                     // Property Count
@@ -95,7 +118,7 @@ struct MapTilerView: View {
                     .padding(.vertical, 6)
                     .background(Color.white.opacity(0.9))
                     .clipShape(Capsule())
-                    
+
                     // Error Message
                     if let errorMessage = viewModel.errorMessage {
                         HStack {
@@ -113,16 +136,57 @@ struct MapTilerView: View {
                 }
                 .padding(.bottom, 16)
             }
+
+            // Property Detail Popup Overlay
+            if viewModel.isPopupPresented, let property = viewModel.selectedPropertyForPopup {
+                ZStack {
+                    // Semi-transparent background that dismisses on tap
+                    Color.black.opacity(0.3)
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            viewModel.dismissPropertyPopup()
+                        }
+
+                    // Popup content
+                    VStack {
+                        Spacer()
+
+                        MapPropertyDetailPopup(
+                            model: property.toMapPropertyDetailPopupModel(),
+                            bottomPadding: mainMapBottomPadding,
+                            onViewDetails: {
+                                // Dismiss popup and navigate to property details
+                                let selectedProperty = property
+                                viewModel.dismissPropertyPopup()
+
+                                // Small delay to ensure popup dismisses before navigation
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                    path.append(.propertyDetails(propertyCard: selectedProperty))
+                                }
+                            }
+                        )
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, mainMapBottomPadding)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(
+                    .spring(response: 0.3, dampingFraction: 0.8), value: viewModel.isPopupPresented)
+            }
         }
         .onAppear {
             // Force refresh the map container when view appears
             // This ensures the map is re-added to the view hierarchy after coming back from detail view
             mapContainerKey = UUID()
+
+            // Refresh viewed status for all annotations when returning to map
+            // This ensures the "Viewed" badge appears on properties that were viewed
+            viewModel.refreshAnnotationViewedStatus()
         }
     }
-    
+
     // MARK: - Private Methods
-    
+
     private func setupZoomLevelMonitoring() async {
         // Monitor zoom level changes using a timer
         Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -147,4 +211,3 @@ struct MapTilerView: View {
 #Preview("With Mock Data") {
     MapTilerView(path: .constant([]), viewModel: MockMapTilerViewModel())
 }
-

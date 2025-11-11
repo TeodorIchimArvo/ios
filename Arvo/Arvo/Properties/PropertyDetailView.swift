@@ -6,7 +6,7 @@
 //
 
 import DesignSystem
-import MapKit
+import CoreLocation
 import MapTilerSDK
 import SwiftUI
 
@@ -24,40 +24,46 @@ struct PropertyDetailView: View {
     let sampleTabs: [AdditionalInfoTabModel] = [
         AdditionalInfoTabModel(
             title: "Investment Strategy",
-            selectedColor: Color(hex: "#C1DEE9"),
+            selectedColor: .tabBlue,
             headerImageName: "infoCardChartPlus"
         ),
         AdditionalInfoTabModel(
             title: "Financials",
-            selectedColor: Color(hex: "#EFEBBC"),
+            selectedColor: .tabYellow,
             headerImageName: "infoCardDiamond"
         ),
         AdditionalInfoTabModel(
             title: "Next Steps",
-            selectedColor: Color(hex: "#D5E9C1"),
+            selectedColor: .tabGreen,
             headerImageName: "infoCardMap"
-        )
+        ),
     ]
     let propertyCard: PropertyCardModel?
     let sharedMapView: MTMapView
+    var onNavigateToProperty: ((PropertyCardModel) -> Void)?
 
-
-    init(propertyCard: PropertyCardModel, sharedMapView: MTMapView, generalSelectedTab: Binding<AppTab>) {
+    init(
+        propertyCard: PropertyCardModel,
+        sharedMapView: MTMapView,
+        generalSelectedTab: Binding<AppTab>,
+        onNavigateToProperty: ((PropertyCardModel) -> Void)? = nil
+    ) {
         self.propertyCard = propertyCard
         self.sharedMapView = sharedMapView
+        self.onNavigateToProperty = onNavigateToProperty
         self._generalSelectedTab = generalSelectedTab
         self._viewModel = StateObject(
             wrappedValue: PropertyDetailViewModelMocked(propertyId: propertyCard.id)
         )
     }
-    
+
     var body: some View {
         ZStack {
             if viewModel.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.white)
-            } else if let _ = viewModel.property {
+            } else if viewModel.property != nil {
                 ScrollableBottomSheet(
                     isExpanded: $isBottomSheetExpanded,
                     collapsedHeight: 520,
@@ -67,7 +73,7 @@ struct PropertyDetailView: View {
                     ZStack(alignment: .bottom) {
                         // Details card with rounded top
                         detailsCard
-                            .padding(.bottom, 100) // Space for bottom buttons
+                            .padding(.bottom, 100)  // Space for bottom buttons
                     }
                 }
                 .background(alignment: .top) {
@@ -104,12 +110,14 @@ struct PropertyDetailView: View {
             // If we have a property card, load from it
             if let propertyCard = propertyCard {
                 viewModel.loadProperty(from: propertyCard)
+                // Mark property as viewed when detail view appears
+                ViewedPropertiesManager.shared.markAsViewed(propertyId: propertyCard.id)
             }
         }
     }
-    
+
     // MARK: - Components
-    
+
     private var propertyImageCarousel: some View {
         ZStack(alignment: .bottomTrailing) {
             TabView(selection: $viewModel.selectedImageIndex) {
@@ -125,7 +133,7 @@ struct PropertyDetailView: View {
             }
             .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
             .ignoresSafeArea(edges: .all)
-            
+
             Text("\(viewModel.selectedImageIndex + 1)/\(viewModel.property?.images.count ?? 0)")
                 .font(.blinkerSemiBold(size: 14))
                 .foregroundStyle(.white)
@@ -137,37 +145,37 @@ struct PropertyDetailView: View {
                 .padding(.bottom, 70)
         }
     }
-    
+
     private var topNavigationBar: some View {
         HStack {
             // Back button using design system CircledButton
             CircledButton(type: .back) {
                 dismiss()
             }
-            
+
             Spacer()
-            
+
             // Action buttons using design system components
             HStack(spacing: 12) {
                 CircledButton(type: .share) {
                     viewModel.shareProperty()
                 }
-                
+
                 CircledButton(type: .star) {
                     viewModel.toggleFavorite()
                 }
-                
+
                 CircledButton(type: .bell, badgeCount: 9) {
                     // Handle bell action
                 }
-                
+
                 CircledButton(type: .cart, badgeCount: 9) {
                     // Handle cart action
                 }
             }
         }
     }
-    
+
     private var detailsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Property Title Overlay (over image)
@@ -180,37 +188,37 @@ struct PropertyDetailView: View {
                     .padding(.bottom, 12)
                     .multilineTextAlignment(.leading)
             }
-            
+
             // Main content
             VStack(alignment: .leading, spacing: 12) {
                 // Property Summary Section
                 propertySummarySection
-                
+
                 // Distance and Map Section
                 distanceMapSection
-                
+
                 // Property Price, Investment Metrics, and Timeline Combined Section
                 propertyPriceMetricsTimelineSection
-                
+
                 // Property Highlights Section
                 propertyHighlightsSection
-                
+
                 // What Investors Should Expect Section
                 Text("What Investors Should Expect")
                     .font(.blinkerSemiBold(size: 16))
                     .frame(alignment: .leading)
                 whatInvestorsShouldExpectSection
-                
+
                 // Exit Strategy Section
                 exitStrategySection
-                
+
                 fundingTimelineSection
-                
+
                 investmentStrategySection
-                
+
                 // Documents Section
                 documentsSection
-                
+
                 // Bottom spacing
                 Color.clear
                     .frame(height: 40)
@@ -218,7 +226,7 @@ struct PropertyDetailView: View {
             .padding(.horizontal, 16)
         }
     }
-    
+
     private var propertySummarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -229,10 +237,10 @@ struct PropertyDetailView: View {
                         .font(.blinkerSemiBold(size: 14))
                         .foregroundStyle(Color.darkGray)
                 }
-                
+
                 Text(" | ")
                     .foregroundStyle(Color.gray)
-                
+
                 // Status
                 HStack(spacing: 4) {
                     Image.propertyStatus
@@ -241,10 +249,10 @@ struct PropertyDetailView: View {
                         .font(.blinkerSemiBold(size: 14))
                         .foregroundStyle(Color.darkGray)
                 }
-                
+
                 Text(" | ")
                     .foregroundStyle(.gray)
-                
+
                 // Size
                 HStack(spacing: 4) {
                     Image.squareMeter
@@ -253,11 +261,11 @@ struct PropertyDetailView: View {
                         .font(.blinkerSemiBold(size: 14))
                         .foregroundStyle(Color.darkGray)
                 }
-                
+
                 Text(" | ")
                     .foregroundStyle(.gray)
             }
-            
+
             // Location
             HStack(spacing: 4) {
                 Image.uaeFlag
@@ -271,19 +279,19 @@ struct PropertyDetailView: View {
         }
         .frame(alignment: .leading)
     }
-    
+
     private var distanceMapSection: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(viewModel.property?.distanceFromLandmark ?? "")
                     .font(.blinkerSemiBold(size: 24))
                     .foregroundStyle(.black)
-                
+
                 Text("Away from \(viewModel.property?.landmark ?? "")")
                     .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.darkGray)
             }
-            
+
             Spacer()
             ZStack(alignment: .trailing) {
                 Image.mapPreviewButtonBackground
@@ -320,7 +328,7 @@ struct PropertyDetailView: View {
                 .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
         )
     }
-    
+
     private var propertyPriceMetricsTimelineSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             // Header row with "Property Price" label and views counter
@@ -328,9 +336,9 @@ struct PropertyDetailView: View {
                 Text("Property Price")
                     .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color(.darkGray))
-                
+
                 Spacer()
-                
+
                 HStack(spacing: 4) {
                     Image.sparkles
                         .font(.blinker(size: 12))
@@ -339,7 +347,7 @@ struct PropertyDetailView: View {
                         .foregroundStyle(Color.gray)
                 }
             }
-            
+
             // Price display with border
             CurrencyText.semiBold(
                 value: viewModel.property?.price ?? 0,
@@ -366,20 +374,20 @@ struct PropertyDetailView: View {
                     }
                 }
                 .frame(height: 8)
-                
+
                 HStack {
                     // Funding percentage text
                     Text("\(Int(fundingProgress * 100))% funded")
                         .font(.blinkerSemiBold(size: 14))
                         .foregroundStyle(Color.darkGray)
-                    
+
                     Spacer()
-                    
+
                     if let fundedDate = viewModel.property?.fundedDate {
                         Text("Funded on \(fundedDate, formatter: dateFormatter)")
                             .font(.blinkerSemiBold(size: 14))
                             .foregroundStyle(Color.darkGray)
-                        
+
                         Image(systemName: "info.circle")
                             .font(.blinkerSemiBold(size: 14))
                             .foregroundStyle(Color.darkGray)
@@ -391,44 +399,46 @@ struct PropertyDetailView: View {
             VStack(spacing: 16) {
                 infoRow(
                     title: "Investors",
-                    value: "\(viewModel.property?.fundingStatus.totalInvestors ?? viewModel.property?.fundingStatus.currentInvestors ?? 0)"
+                    value:
+                        "\(viewModel.property?.fundingStatus.totalInvestors ?? viewModel.property?.fundingStatus.currentInvestors ?? 0)"
                 )
-                
+
                 HStack {
                     Text("Average Investment")
                         .font(.blinker(size: 14))
                         .foregroundStyle(Color.darkGray)
-                    
+
                     Spacer()
-                    
+
                     CurrencyText.semiBold(
                         value: viewModel.property?.averageInvestment ?? 0,
                         size: 14
                     )
                 }
-                
+
                 infoRow(
                     title: "Est. Net Yield",
                     value: "\(String(format: "%.2f", viewModel.property?.annualGrossYield ?? 0))%"
                 )
-                
+
                 infoRow(
                     title: "Est. Capital Appreciation",
-                    value: "\(String(format: "%.2f", viewModel.property?.estimatedCapitalAppreciation ?? 0))%"
+                    value:
+                        "\(String(format: "%.2f", viewModel.property?.estimatedCapitalAppreciation ?? 0))%"
                 )
-                
+
                 infoRow(
                     title: "Est. 5 Year Return",
                     value: "48.51%"
                 )
             }
-            
+
             // Timeline
             VStack(alignment: .leading, spacing: 16) {
                 Text("Timeline")
                     .font(.blinkerSemiBold(size: 18))
                     .foregroundStyle(Color.darkGray)
-                
+
                 TimeLine(items: timelineItems)
             }
         }
@@ -440,7 +450,7 @@ struct PropertyDetailView: View {
                 .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
         )
     }
-    
+
     private var propertyHighlightsSection: some View {
         VStack(spacing: 16) {
             // Well priced card
@@ -449,26 +459,28 @@ struct PropertyDetailView: View {
                 title: "Well priced",
                 description: "This property offers a 10% discount compared its valuation"
             )
-            
+
             // Informational card
             highlightCard(
                 icon: .coins,
                 title: "Current rent is 6,900 per month",
-                description: "Rent is distributed monthly to your wallet, after standard charges and fees "
+                description:
+                    "Rent is distributed monthly to your wallet, after standard charges and fees "
             )
-            
+
             // Informational card
             highlightCard(
                 icon: .chartLine,
                 title: "7.82% Net Rental Return",
                 description: "With a Rental Return of 9.75% without accounting for fees"
             )
-            
+
             // Informational card
             highlightCard(
                 icon: .noticeCircled,
                 title: "Informational",
-                description: "All information on this page is from the date that the property closed funding."
+                description:
+                    "All information on this page is from the date that the property closed funding."
             )
         }
         .padding(16)
@@ -479,18 +491,20 @@ struct PropertyDetailView: View {
                 .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
         )
     }
-    
+
     private var whatInvestorsShouldExpectSection: some View {
-        StepCard(model: .init(
-            stepNumber: 1,
-            totalSteps: 3,
-            stepIndicatorText: "Step 1/3",
-            description: "We will establish a Special Purpose Vehicle (SPV) in the DIFC and issue shares to all investors accordingly.",
-            actionButtonText: "Next",
-            illustration: "Test"
-        ))
+        StepCard(
+            model: .init(
+                stepNumber: 1,
+                totalSteps: 3,
+                stepIndicatorText: "Step 1/3",
+                description:
+                    "We will establish a Special Purpose Vehicle (SPV) in the DIFC and issue shares to all investors accordingly.",
+                actionButtonText: "Next",
+                illustration: "Test"
+            ))
     }
-    
+
     private var exitStrategySection: some View {
         VStack(alignment: .leading, spacing: 16) {
             ExpandableCard(
@@ -504,19 +518,19 @@ struct PropertyDetailView: View {
                             Text(exitStrategy.strategy)
                                 .font(.blinkerSemiBold(size: 16))
                                 .foregroundStyle(Color.darkGray)
-                            
+
                             Text(exitStrategy.description)
                                 .font(.blinker(size: 14))
                                 .foregroundStyle(Color.gray)
                         }
-                        
+
                         // Exit details
                         VStack(spacing: 12) {
                             infoRow(
                                 title: "Investment Period",
                                 value: "\(exitStrategy.years) years"
                             )
-                            
+
                             infoRow(
                                 title: "Target Return",
                                 value: exitStrategy.formattedTargetReturn
@@ -537,7 +551,7 @@ struct PropertyDetailView: View {
                 .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
         )
     }
-    
+
     private var fundingTimelineSection: some View {
         // Timeline
         VStack(alignment: .leading, spacing: 16) {
@@ -554,7 +568,7 @@ struct PropertyDetailView: View {
                 )
         }
     }
-    
+
     private var investmentStrategySection: some View {
         VStack(alignment: .leading, spacing: 16) {
             AdditionalInfoTabsView(
@@ -566,12 +580,16 @@ struct PropertyDetailView: View {
                     case 0:
                         Text("High Yield Properties")
                             .font(.headline)
-                        Text("Properties designed to maximize rental income by offering higher-than-average rental yields.")
-                            .foregroundColor(.secondary)
+                        Text(
+                            "Properties designed to maximize rental income by offering higher-than-average rental yields."
+                        )
+                        .foregroundColor(.secondary)
                         Text("Prime Location")
                             .font(.headline)
-                        Text("Sobha Hartland Greens is a residential complex made up of 6 residential mid-rise buildings and located along the Sobha Hartland Boulevard.")
-                            .foregroundColor(.secondary)
+                        Text(
+                            "Sobha Hartland Greens is a residential complex made up of 6 residential mid-rise buildings and located along the Sobha Hartland Boulevard."
+                        )
+                        .foregroundColor(.secondary)
                     case 1:
                         HStack(spacing: 0) {
                             Text("Rental Yield")
@@ -639,7 +657,7 @@ struct PropertyDetailView: View {
             .background(Color(white: 0.96))
         }
     }
-    
+
     private var documentsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             ExpandableCard(
@@ -669,46 +687,46 @@ struct PropertyDetailView: View {
                 .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
         )
     }
-    
+
     // MARK: - Helper Views
-    
+
     private func infoRow(title: String, value: String) -> some View {
         HStack {
             Text(title)
                 .font(.blinker(size: 14))
                 .foregroundStyle(Color.darkGray)
-            
+
             Spacer()
-            
+
             Text(value)
                 .font(.blinkerSemiBold(size: 14))
                 .foregroundStyle(.black)
         }
     }
-    
+
     private func highlightCard(icon: Image, title: String, description: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             icon
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 30, height: 30)
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.blinkerBold(size: 16))
                     .foregroundStyle(Color.darkGray)
-                
+
                 Text(description)
                     .font(.blinker(size: 14))
                     .foregroundStyle(Color.gray)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            
+
             Spacer()
         }
         .padding(.horizontal, 0)
     }
-    
+
     private func documentIcon(for type: PropertyDocument.DocumentType) -> Image {
         switch type {
         case .ownership:
@@ -723,10 +741,10 @@ struct PropertyDetailView: View {
             return Image(systemName: "dollarsign.circle.fill")
         }
     }
-    
+
     private var timelineItems: [TimelineItem] {
         guard let property = viewModel.property else { return [] }
-        
+
         return property.timeline.map { timelineItem in
             let status: TimelineStatus
             switch timelineItem.status {
@@ -737,7 +755,7 @@ struct PropertyDetailView: View {
             case .upcoming:
                 status = .upcoming
             }
-            
+
             return TimelineItem(
                 title: timelineItem.title,
                 date: timelineItem.date,
@@ -745,37 +763,45 @@ struct PropertyDetailView: View {
             )
         }
     }
-    
+
     private var fundingTimeLineItems: [TimelineItem] {
         guard let property = viewModel.property else { return [] }
-        
+
         return [
             .init(
                 title: "Establishing an SPV",
-                date: Date(timeIntervalSince1970: 1713148800),
+                date: Date(timeIntervalSince1970: 1_713_148_800),
                 status: .upcoming
             ),
             .init(
                 title: "Title Deed Transfer and Share Issuance",
-                date: Date(timeIntervalSince1970: 1713148800),
+                date: Date(timeIntervalSince1970: 1_713_148_800),
                 status: .upcoming
             ),
             .init(
                 title: "First Rental Payment",
-                date: Date(timeIntervalSince1970: 1714555012),
+                date: Date(timeIntervalSince1970: 1_714_555_012),
                 status: .upcoming
-            )
+            ),
         ]
     }
-    
+
     private var mapPopupView: some View {
         Group {
             if let propertyCard = propertyCard {
                 PropertyDetailMapView(
                     propertyCard: propertyCard,
                     mapView: sharedMapView,
+                    allProperties: MockMapTilerViewModel.shared.properties,
                     onClose: {
                         viewModel.showMapPopup = false
+                    },
+                    onNavigateToProperty: { newProperty in
+                        // Close the map popup first
+                        viewModel.showMapPopup = false
+
+                        // Navigate to the new property's detail view
+                        onNavigateToProperty?(newProperty)
                     }
                 )
                 .background(Color.white)
@@ -801,7 +827,7 @@ struct PropertyDetailView: View {
             }
         }
     }
-    
+
     // MARK: - Helpers
 
     /// Calculate funding progress as a value between 0.0 and 1.0
@@ -830,15 +856,13 @@ struct PropertyDetailView: View {
 // MARK: - Share Sheet
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
-    
+
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
-    
+
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
-
-
 
 #Preview {
     // Configure MapTiler for preview
@@ -851,7 +875,11 @@ struct ShareSheet: UIViewControllerRepresentable {
             center: CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744),
             zoom: 10.0
         ),
-        referenceStyle: .custom(URL(string: "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD")!)
+        referenceStyle: .custom(
+            URL(
+                string:
+                    "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD"
+            )!)
     )
 
     return NavigationView {

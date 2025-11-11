@@ -8,7 +8,7 @@
 import UIKit
 import MapTilerSDK
 import DesignSystem
-import MapKit
+import CoreLocation
 import SwiftUI
 
 /// Custom annotation view for displaying property clusters on the map

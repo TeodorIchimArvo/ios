@@ -5,15 +5,15 @@
 //  Created by Konrad on 15.01.2025.
 //
 
-import SwiftUI
 import CoreLocation
+import SwiftUI
 
 // MARK: - Investment Strategy Enum
 public enum InvestmentStrategy: String, CaseIterable {
     case capitalAppreciation = "High Growth"
     case balanced = "Balanced"
     case highYield = "High Yield"
-    
+
     public var iconName: String {
         switch self {
         case .capitalAppreciation: return "plant_fill"
@@ -21,7 +21,7 @@ public enum InvestmentStrategy: String, CaseIterable {
         case .highYield: return "two_coins"
         }
     }
-    
+
     public var color: Color {
         switch self {
         case .capitalAppreciation: return Color(.filterGreen)
@@ -49,7 +49,8 @@ public struct PropertyCardModel: Identifiable {
     public let imageNames: [String]
     public let investmentStrategy: InvestmentStrategy
     public let distanceFromBurjKhalifa: String
-    
+    public let showDisclaimer: Bool
+
     public init(
         id: UUID,
         coordinate: CLLocationCoordinate2D,
@@ -67,7 +68,8 @@ public struct PropertyCardModel: Identifiable {
         imageNames: [String],
         features: [String],
         investmentStrategy: InvestmentStrategy,
-        distanceFromBurjKhalifa: String
+        distanceFromBurjKhalifa: String,
+        showDisclaimer: Bool = false
     ) {
         self.id = id
         self.coordinate = coordinate
@@ -85,14 +87,15 @@ public struct PropertyCardModel: Identifiable {
         self.imageNames = imageNames
         self.investmentStrategy = investmentStrategy
         self.distanceFromBurjKhalifa = distanceFromBurjKhalifa
+        self.showDisclaimer = showDisclaimer
     }
-    
+
     public enum PropertyType: String, CaseIterable {
         case apartment = "Apartment"
         case villa = "Villa"
         case townhouse = "Townhouse"
         case penthouse = "Penthouse"
-        
+
         var icon: String {
             switch self {
             case .apartment: return "building.2.fill"
@@ -101,7 +104,7 @@ public struct PropertyCardModel: Identifiable {
             case .penthouse: return "crown.fill"
             }
         }
-        
+
         var color: UIColor {
             switch self {
             case .apartment: return UIColor.systemBlue
@@ -117,7 +120,7 @@ public struct PropertyCardModel: Identifiable {
 public struct PropertyCardAction {
     public let onCardTapped: () -> Void
     public let onLikeTapped: () -> Void
-    
+
     public init(
         onCardTapped: @escaping () -> Void = {},
         onLikeTapped: @escaping () -> Void = {}

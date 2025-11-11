@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import GoogleMaps
 @preconcurrency import MapTilerSDK
 import Networking
 import DesignSystem
@@ -34,19 +33,6 @@ struct ArvoApp: App {
 
         //MARK: Open map tiles
         MapTilerConfig.configure()
-
-        // Initialize Google Maps SDK with your API key
-        // Try to get API key from environment variables first, then fallback to config
-        let apiKey = GoogleMapsConfig.apiKeyFromEnvironment ??
-                    GoogleMapsConfig.apiKeyFromPlist ??
-                    GoogleMapsConfig.apiKey
-        
-        // Only initialize if we have a valid API key (not the placeholder)
-        if apiKey != "YOUR_API_KEY_HERE" && !apiKey.isEmpty {
-            GMSServices.provideAPIKey(apiKey)
-        } else {
-            print("⚠️ Google Maps API key not configured. Please add your API key to GoogleMapsConfig.swift")
-        }
         
         // Initialize Google Sign-In
         GoogleSignInHelper.shared.configure()

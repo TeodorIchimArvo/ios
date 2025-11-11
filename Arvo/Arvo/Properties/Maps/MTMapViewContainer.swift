@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-import MapKit
+import CoreLocation
 import MapTilerSDK
 
 // MARK: - MTMapViewContainer for SwiftUI

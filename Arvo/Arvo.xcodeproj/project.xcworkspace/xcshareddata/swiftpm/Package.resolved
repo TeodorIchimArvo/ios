@@ -55,15 +55,6 @@
       }
     },
     {
-      "identity" : "ios-maps-sdk",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/googlemaps/ios-maps-sdk",
-      "state" : {
-        "revision" : "eae9fb0930f6f8ebcc5bfa6f7683da3cc3782cc3",
-        "version" : "10.3.0"
-      }
-    },
-    {
       "identity" : "maptiler-sdk-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/maptiler/maptiler-sdk-swift.git",

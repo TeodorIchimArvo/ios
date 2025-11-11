@@ -6,7 +6,7 @@
 //
 
 import MapTilerSDK
-import MapKit
+import CoreLocation
 import DesignSystem
 
 // MARK: - Mock ViewModel for Testing

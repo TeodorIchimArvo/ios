@@ -5,12 +5,11 @@
 //  Created by Farid Shabonov on 17.09.2025.
 //
 
+import CoreLocation
+import DesignSystem
 import Foundation
 import MapTilerSDK
-import MapKit
-import CoreLocation
 import SwiftUI
-import DesignSystem
 
 // MARK: - MapTilerViewModel Protocol
 @MainActor
@@ -22,7 +21,9 @@ protocol MapTilerViewModelProtocol: ObservableObject {
     var isLoading: Bool { get }
     var errorMessage: String? { get set }
     var isClusteringEnabled: Bool { get set }
-    
+    var onAnnotationTapped: ((PropertyCardModel) -> Void)? { get set }
+    var showPopupOnAnnotationTap: Bool { get set }
+
     func loadProperties()
     func resetCamera()
     func selectPropertyAtCoordinate(_ coordinate: CLLocationCoordinate2D) async
@@ -40,24 +41,29 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     @Published var customAnnotations: [PropertyAnnotationView] = []
     @Published var isLoading = false
     @Published var errorMessage: String?
-    @Published var isClusteringEnabled: Bool = true // Clustering enabled by default
-    
+    @Published var isClusteringEnabled: Bool = true  // Clustering enabled by default
+    @Published var showPopupOnAnnotationTap: Bool = false  // Default: direct navigation
+
+    // Popup state management
+    @Published var selectedPropertyForPopup: PropertyCardModel?
+    @Published var isPopupPresented: Bool = false
+
     // MARK: - Private Properties
     private(set) var mapView: MTMapView
-    private let defaultCenter = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744) // Burj Khalifa
+    private let defaultCenter = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)  // Burj Khalifa
     private let defaultZoom: Double = 10.0
-    
+
     // Cluster manager for handling clustering logic (OCP - Open/Closed Principle)
     // Internal so subclasses can access
     var clusterManager: ClusterManager?
     var dataSource: DefaultPropertyDataSource?
-    
+
     // Callback for annotation taps
     var onAnnotationTapped: ((PropertyCardModel) -> Void)?
-    
+
     // Current zoom level for annotation scaling
     @Published var currentZoomLevel: Double = 10.0
-    
+
     // MARK: - Initialization
     init() {
         // Configure MapTiler SDK
@@ -74,7 +80,11 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         self.mapView = MTMapView(
             frame: initialFrame,
             options: options,
-            referenceStyle: .custom(URL(string: "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD")!)
+            referenceStyle: .custom(
+                URL(
+                    string:
+                        "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD"
+                )!)
         )
     }
 
@@ -84,36 +94,39 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             await MapTilerManager.shared.cleanupResources(mapView)
         }
     }
-    
+
     // MARK: - Public Methods
-    
+
     /// Load properties from data source
     func loadProperties() {
         isLoading = true
         errorMessage = nil
-        
+
         Task {
             // TODO: Implement API Call here for loading properties once API will be done
             let loadedProperties = await loadSampleProperties()
-            
+
             await MainActor.run {
                 self.properties = loadedProperties
                 self.isLoading = false
-                
+
                 print("🚀 Loaded \(loadedProperties.count) properties")
                 print("🚀 Clustering enabled: \(self.isClusteringEnabled)")
-                
+
                 // Initialize cluster manager with data source
                 self.dataSource = DefaultPropertyDataSource(properties: loadedProperties)
                 if let dataSource = self.dataSource {
-                    self.clusterManager = ClusterManager(mapView: self.mapView, dataSource: dataSource)
-                    
+                    self.clusterManager = ClusterManager(
+                        mapView: self.mapView, dataSource: dataSource)
+
                     // Wire up property tap to call the viewModel's callback (which will be set by the view)
                     self.clusterManager?.onPropertyTapped = { [weak self] property in
-                        print("🔗 ClusterManager.onPropertyTapped triggered, forwarding to viewModel.onAnnotationTapped")
+                        print(
+                            "🔗 ClusterManager.onPropertyTapped triggered, forwarding to viewModel.onAnnotationTapped"
+                        )
                         self?.onAnnotationTapped?(property)
                     }
-                    
+
                     self.clusterManager?.onClusterTapped = { [weak self] cluster in
                         // Cluster tap will automatically zoom in (handled by ClusterManager)
                         print("Cluster tapped with \(cluster.count) properties")
@@ -123,7 +136,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
                     print("⚠️ Failed to initialize ClusterManager - dataSource is nil")
                 }
             }
-            
+
             // IMPORTANT: Add markers AFTER cluster manager is initialized
             // Must happen after MainActor.run completes
             await MainActor.run {
@@ -140,7 +153,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     /// Wait for map style to be fully loaded with timeout
     private func waitForStyleLoaded() async {
         let maxAttempts = 20
-        let delayMs: UInt64 = 100_000_000 // 100ms
+        let delayMs: UInt64 = 100_000_000  // 100ms
 
         for attempt in 1...maxAttempts {
             if mapView.style != nil {
@@ -153,7 +166,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
 
         print("⚠️ Main map style not loaded after \(maxAttempts) attempts")
     }
-    
+
     /// Reset camera to default position
     func resetCamera() {
         Task {
@@ -161,7 +174,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             await mapView.flyTo(defaultCenter, options: options, animationOptions: nil)
         }
     }
-    
+
     /// Select property at a given coordinate (for marker tap handling)
     func selectPropertyAtCoordinate(_ coordinate: CLLocationCoordinate2D) async {
         // Find the property closest to the tapped coordinate
@@ -169,14 +182,14 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         // This method is now handled by the view layer for navigation
         // The actual navigation is done in MapTilesView
     }
-    
+
     /// Add markers for all properties
     func addMarkers() {
         Task {
             await addMarkersToMap()
         }
     }
-    
+
     /// Remove all markers from map
     func removeAllMarkers() {
         Task {
@@ -184,31 +197,47 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             if isClusteringEnabled, let clusterManager = clusterManager {
                 clusterManager.removeAllAnnotations()
             }
-            
+
             // Remove all markers
             for marker in mapItems {
                 await mapView.removeMarker(marker)
             }
-            
+
             // Remove all custom annotations
             for annotation in customAnnotations {
                 annotation.remove()
             }
-            
+
             await MainActor.run {
                 self.mapItems.removeAll()
                 self.customAnnotations.removeAll()
             }
         }
     }
-    
+
     /// Clean up all building resources (for manual cleanup if needed)
     func cleanupBuildingResources() {
         Task {
             await MapTilerManager.shared.removeBuildingPolygonsFromMap(mapView)
         }
     }
-    
+
+    /// Refresh viewed status for all annotations
+    /// Call this when returning to the map to update badge visibility
+    func refreshAnnotationViewedStatus() {
+        if isClusteringEnabled, let clusterManager = clusterManager {
+            // Refresh individual annotations in cluster manager
+            for annotation in clusterManager.individualAnnotations {
+                annotation.updateViewedStatus()
+            }
+        } else {
+            // Refresh annotations in legacy mode
+            for annotation in customAnnotations {
+                annotation.updateViewedStatus()
+            }
+        }
+    }
+
     /// Update annotations for zoom level changes
     func updateAnnotationsForZoom(_ zoomLevel: Double) {
         // Use cluster manager if enabled
@@ -217,15 +246,15 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             let threshold = clusterManager.getClusterThreshold()
             let previouslyShowingClusters = currentZoomLevel < threshold
             let nowShowingClusters = zoomLevel < threshold
-            
+
             // Check if zoom changed significantly within cluster mode
             // This triggers re-clustering to merge/split clusters based on new zoom-aware distance
             let zoomChangedSignificantly = abs(zoomLevel - currentZoomLevel) > 0.5
             let inClusterMode = nowShowingClusters
-            
+
             // Update current zoom level AFTER checking the previous state
             currentZoomLevel = zoomLevel
-            
+
             // If state changed (cluster <-> individual), update clusters
             if previouslyShowingClusters != nowShowingClusters {
                 print("🔄 Zoom threshold crossed: \(currentZoomLevel) - Updating clusters")
@@ -233,7 +262,9 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             } else if inClusterMode && zoomChangedSignificantly {
                 // Re-cluster when zoom changes significantly within cluster mode
                 // This ensures clusters merge/split based on zoom-aware distance
-                print("🔄 Significant zoom change in cluster mode: \(currentZoomLevel) - Re-clustering")
+                print(
+                    "🔄 Significant zoom change in cluster mode: \(currentZoomLevel) - Re-clustering"
+                )
                 clusterManager.updateClusters(for: zoomLevel)
             } else {
                 // Just update scaling (minor zoom changes)
@@ -242,56 +273,55 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         } else {
             // Update current zoom level
             currentZoomLevel = zoomLevel
-            
+
             // Update all annotations with new zoom level (legacy behavior)
             for annotation in customAnnotations {
                 annotation.updateForZoomLevel(zoomLevel)
             }
         }
     }
-    
-    
+
     /// Load sample properties (replace with real data source)
     private func loadSampleProperties() async -> [PropertyCardModel] {
         // Simulate network delay
-        try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
-        
+        try? await Task.sleep(nanoseconds: 500_000_000)  // 0.5 seconds
+
         return [
             PropertyCardModel.mockedFirstProperty,
             PropertyCardModel.mockedSecondProperty,
             PropertyCardModel.mockedThirdProperty,
             PropertyCardModel.mockedForthProperty,
-            PropertyCardModel.mockedFifthProperty
+            PropertyCardModel.mockedFifthProperty,
         ]
     }
-    
+
     /// Add markers to the map view
     private func addMarkersToMap() async {
         // Clear existing markers and annotations first
         for marker in mapItems {
             await mapView.removeMarker(marker)
         }
-        
+
         for annotation in customAnnotations {
             annotation.remove()
         }
-        
+
         // Get current zoom level
         let currentZoom = await mapView.getZoom()
-        
+
         print("🗺️ addMarkersToMap: Current zoom: \(currentZoom)")
         print("🗺️ Clustering enabled: \(isClusteringEnabled)")
         print("🗺️ ClusterManager exists: \(clusterManager != nil)")
-        
+
         // Use cluster manager if enabled
         if isClusteringEnabled, let clusterManager = clusterManager {
             print("🗺️ Using ClusterManager to display annotations")
             // Clear any existing annotations managed by cluster manager
             clusterManager.removeAllAnnotations()
-            
+
             // Let cluster manager handle annotation display based on zoom
             clusterManager.updateClusters(for: currentZoom)
-            
+
             // Clear local annotations since cluster manager handles them
             await MainActor.run {
                 self.customAnnotations.removeAll()
@@ -301,70 +331,74 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             // Legacy behavior - show all annotations
             // Create new custom annotations
             var newAnnotations: [PropertyAnnotationView] = []
-            
+
             for property in properties {
                 // Create custom annotation view
                 let annotation = PropertyAnnotationView(propertyCard: property) { [weak self] in
                     // Handle annotation tap
                     self?.onAnnotationTapped?(property)
                 }
-                
+
                 // Set initial scale based on current zoom level
                 annotation.updateForZoomLevel(currentZoom)
-                
+
                 // Add annotation to map
                 await annotation.addTo(mapView)
                 newAnnotations.append(annotation)
             }
-            
+
             // Update annotations on main actor
             await MainActor.run {
                 self.customAnnotations = newAnnotations
-                self.mapItems.removeAll() // Clear markers since we're using annotations now
+                self.mapItems.removeAll()  // Clear markers since we're using annotations now
             }
         }
-        
+
         // Center the map on the annotations after they're added
         if !properties.isEmpty {
             await centerMapOnProperties()
         }
     }
-    
+
     /// Center the map on all properties to ensure markers are visible
     private func centerMapOnProperties() async {
         guard !properties.isEmpty else { return }
-        
+
         // Calculate the center point of all properties
-        let avgLatitude = properties.map { $0.coordinate.latitude }.reduce(0, +) / Double(properties.count)
-        let avgLongitude = properties.map { $0.coordinate.longitude }.reduce(0, +) / Double(properties.count)
+        let avgLatitude =
+            properties.map { $0.coordinate.latitude }.reduce(0, +) / Double(properties.count)
+        let avgLongitude =
+            properties.map { $0.coordinate.longitude }.reduce(0, +) / Double(properties.count)
         let center = CLLocationCoordinate2D(latitude: avgLatitude, longitude: avgLongitude)
-        
+
         // Create fly to options and center the map
         let options = MTFlyToOptions()
         await mapView.flyTo(center, options: options, animationOptions: nil)
     }
-    
+
     /// Find the property closest to a given coordinate
     func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyCardModel? {
         guard
             !properties.isEmpty,
-            let geoJSONBuilding = await MapTilerManager.shared.findBuildingInGeoJSON(at: coordinate) else {
+            let geoJSONBuilding = await MapTilerManager.shared.findBuildingInGeoJSON(at: coordinate)
+        else {
             return nil
         }
 
         // ONLY check if tap is within any GeoJSON building polygon
         return findClosestPropertyToBuilding(geoJSONBuilding)
     }
-    
-    
+
     /// Find the closest property to a building
-    private func findClosestPropertyToBuilding(_ buildingCoordinates: [CLLocationCoordinate2D]) -> PropertyCardModel? {
+    private func findClosestPropertyToBuilding(_ buildingCoordinates: [CLLocationCoordinate2D])
+        -> PropertyCardModel?
+    {
         guard !properties.isEmpty else { return nil }
-        
+
         let buildingCenter = calculateCenter(of: buildingCoordinates)
         var closestProperty: PropertyCardModel?
         var closestDistance = Double.infinity
-        
+
         for property in properties {
             let distance = calculateDistance(from: buildingCenter, to: property.coordinate)
             if distance < closestDistance {
@@ -372,21 +406,38 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
                 closestProperty = property
             }
         }
-        
+
         return closestProperty
     }
-    
+
     /// Calculate center of coordinates
-    private func calculateCenter(of coordinates: [CLLocationCoordinate2D]) -> CLLocationCoordinate2D {
+    private func calculateCenter(of coordinates: [CLLocationCoordinate2D]) -> CLLocationCoordinate2D
+    {
         let avgLat = coordinates.map { $0.latitude }.reduce(0, +) / Double(coordinates.count)
         let avgLon = coordinates.map { $0.longitude }.reduce(0, +) / Double(coordinates.count)
         return CLLocationCoordinate2D(latitude: avgLat, longitude: avgLon)
     }
-    
+
     /// Calculate distance between two coordinates
-    private func calculateDistance(from coord1: CLLocationCoordinate2D, to coord2: CLLocationCoordinate2D) -> Double {
+    private func calculateDistance(
+        from coord1: CLLocationCoordinate2D, to coord2: CLLocationCoordinate2D
+    ) -> Double {
         let latDiff = coord1.latitude - coord2.latitude
         let lonDiff = coord1.longitude - coord2.longitude
         return sqrt(latDiff * latDiff + lonDiff * lonDiff)
+    }
+
+    // MARK: - Popup Management
+
+    /// Show property popup for the given property
+    func showPropertyPopup(for property: PropertyCardModel) {
+        selectedPropertyForPopup = property
+        isPopupPresented = true
+    }
+
+    /// Dismiss the property popup
+    func dismissPropertyPopup() {
+        isPopupPresented = false
+        selectedPropertyForPopup = nil
     }
 }
