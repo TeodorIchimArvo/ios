@@ -11,14 +11,15 @@ import SwiftUI
 struct PropertiesView: View {
     @Binding var path: [PropertiesNavigation]
     @Binding var generalSelectedTab: AppTab
-    @StateObject private var viewModel: PropertiesViewModelMocked
+    @StateObject private var viewModel: PropertiesViewModel
+    @StateObject private var mapViewModel = MapTilerViewModel()
     @StateObject private var verificationBannerManager = VerificationBannerManager.shared
     @State private var isBottomSheetExpanded: Bool = false
 
     init(path: Binding<[PropertiesNavigation]>, generalSelectedTab: Binding<AppTab>) {
         self._path = path
         self._generalSelectedTab = generalSelectedTab
-        self._viewModel = StateObject(wrappedValue: PropertiesViewModelMocked())
+        self._viewModel = StateObject(wrappedValue: PropertiesViewModel())
     }
 
     var body: some View {
@@ -64,7 +65,7 @@ struct PropertiesView: View {
                 case .propertyDetails(let propertyCard):
                     PropertyDetailView(
                         propertyCard: propertyCard,
-                        sharedMapView: MockMapTilerViewModel.shared.mapView,
+                        sharedMapView: mapViewModel.mapView,
                         generalSelectedTab: $generalSelectedTab,
                         onNavigateToProperty: { newProperty in
                             // Navigate to the new property's detail view
@@ -85,7 +86,7 @@ struct PropertiesView: View {
 
     // MARK: - Background Map View
     private var mapBackgroundView: some View {
-        MapTilerView(path: $path, viewModel: MockMapTilerViewModel.shared)
+        MapTilerView(path: $path, viewModel: mapViewModel)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea(.all, edges: .top)
     }

@@ -1,0 +1,332 @@
+//
+//  PropertyDetailsModel+API.swift
+//  Arvo
+//
+//  Created by Farid Shabonov on 15.01.2025.
+//
+
+import CoreLocation
+import Foundation
+import Networking
+
+extension PropertyDetailsModel {
+    /// Creates PropertyDetailsModel from PropertyDetailsAPI
+    /// Maps API response structure to existing PropertyDetailsModel format
+    init(from apiModel: PropertyDetailsAPI) {
+        // Convert string ID to UUID - fail if conversion fails to prevent "property not found" errors
+        guard let id = UUID(uuidString: apiModel.id) else {
+            print(
+                "❌ PropertyDetailsModel+API: Failed to convert property ID '\(apiModel.id)' to UUID"
+            )
+            fatalError(
+                "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
+            )
+        }
+
+        // Map name from title
+        let name = apiModel.title
+
+        // Map location (city only, area removed from API)
+        let location = apiModel.location.city ?? "Dubai"
+
+        // Map images
+        let images = apiModel.media.images
+
+        // Map price (need to calculate from funding or use a default)
+        // API doesn't have direct price in details, use totalAmount from funding
+        let price = apiModel.funding.totalAmount ?? 0.0
+
+        // Currency is always AED for UAE properties
+        let currency = "AED"
+
+        // Map investment type from investmentStrategy (not in details API, default to balanced)
+        // This would need to come from the list API or be passed separately
+        let investmentType: InvestmentType = .balanced
+
+        // Map funding status
+        let percentageFunded =
+            apiModel.funding.totalAmount.map { totalAmount in
+                totalAmount > 0 ? (apiModel.funding.fundedAmount / totalAmount) * 100.0 : 0.0
+            } ?? 0.0
+
+        // Calculate days left from timeline events
+        var daysLeft = 0
+        if let firstUpcomingEvent = apiModel.funding.timeline.events.first(where: { event in
+            // Find first event with date in the future
+            if let eventDate = Self.parseDate(event.date) {
+                return eventDate > Date()
+            }
+            return false
+        }) {
+            if let eventDate = Self.parseDate(firstUpcomingEvent.date) {
+                let calendar = Calendar.current
+                let components = calendar.dateComponents([.day], from: Date(), to: eventDate)
+                daysLeft = max(0, components.day ?? 0)
+            }
+        }
+
+        let fundingStatus = FundingStatus(
+            currentInvestors: apiModel.funding.investors,
+            targetInvestors: apiModel.funding.investors,  // API doesn't have target, use current
+            percentageFunded: percentageFunded,
+            daysLeft: daysLeft,
+            totalInvestors: apiModel.funding.investors
+        )
+
+        // Map key metrics from financials and funding sections
+        // Calculate expected return from fiveYearReturn in funding or financials
+        let expectedReturn =
+            apiModel.funding.fiveYearReturn ?? apiModel.financials.est5YearReturn ?? 0.0
+
+        // Calculate price per share (totalAmount / investors, or default)
+        let pricePerShare =
+            apiModel.funding.totalAmount.map { totalAmount in
+                apiModel.funding.investors > 0
+                    ? totalAmount / Double(apiModel.funding.investors) : 0.0
+            } ?? 0.0
+
+        // Calculate total shares (simplified - would need actual share calculation)
+        let totalShares = Int((apiModel.funding.totalAmount ?? 0.0) / max(pricePerShare, 1.0))
+
+        // Min investment (use averageInvestment from funding or default)
+        let minInvestment = apiModel.funding.averageInvestment ?? 5000.0
+
+        let keyMetrics = KeyMetrics(
+            expectedReturn: expectedReturn,
+            rentalYield: apiModel.financials.annualRentalReturn ?? apiModel.financials.rentalReturn
+                ?? 0.0,
+            netRoi: apiModel.financials.annualNetRentalReturn ?? apiModel.financials.annualNetYield
+                ?? 0.0,
+            growthRate: apiModel.financials.annualValueGrowth ?? apiModel.funding.valueGrowth
+                ?? 0.0,
+            pricePerShare: pricePerShare,
+            totalShares: totalShares,
+            minInvestment: minInvestment,
+            currency: "AED"
+        )
+
+        // Map documents from documentsGrouped
+        var documents: [PropertyDocument] = []
+        for group in apiModel.documentsGrouped {
+            for file in group.files {
+                if let signedUrl = file.signedUrl {
+                    let documentType: PropertyDocument.DocumentType = {
+                        let titleLower = group.title.lowercased()
+                        if titleLower.contains("ownership") || titleLower.contains("title") {
+                            return .ownership
+                        } else if titleLower.contains("valuation")
+                            || titleLower.contains("appraisal")
+                        {
+                            return .valuation
+                        } else if titleLower.contains("inspection") {
+                            return .inspection
+                        } else if titleLower.contains("legal") {
+                            return .legal
+                        } else if titleLower.contains("financial") {
+                            return .financial
+                        } else {
+                            return .legal
+                        }
+                    }()
+
+                    documents.append(
+                        PropertyDocument(
+                            title: file.fileName ?? group.title,
+                            subtitle: group.title,
+                            type: documentType,
+                            url: signedUrl
+                        ))
+                }
+            }
+        }
+
+        // Map timeline from funding.timeline.events
+        var timelineItems: [PropertyTimeline] = []
+        for event in apiModel.funding.timeline.events {
+            if let eventDate = Self.parseDate(event.date) {
+                let status: PropertyTimeline.TimelineItemStatus = {
+                    // Use status from API if available, otherwise infer from date
+                    if let eventStatus = event.status {
+                        switch eventStatus {
+                        case .completed:
+                            return .completed
+                        case .inProgress:
+                            return .inProgress
+                        case .pending:
+                            return eventDate < Date() ? .completed : .upcoming
+                        }
+                    }
+                    // Fallback to date-based inference
+                    if eventDate < Date() {
+                        return .completed
+                    } else {
+                        // Check if this is the current event
+                        let sortedEvents = apiModel.funding.timeline.events.compactMap {
+                            e -> (date: Date, event: PropertyTimelineEvent)? in
+                            guard let d = Self.parseDate(e.date) else { return nil }
+                            return (date: d, event: e)
+                        }.sorted { $0.date < $1.date }
+
+                        if let firstFuture = sortedEvents.first(where: { $0.date > Date() }),
+                            firstFuture.event.date == event.date
+                        {
+                            return .inProgress
+                        }
+                        return .upcoming
+                    }
+                }()
+
+                timelineItems.append(
+                    PropertyTimeline(
+                        title: event.label,
+                        date: eventDate,
+                        status: status
+                    ))
+            }
+        }
+        let timeline = timelineItems.sorted { $0.date < $1.date }
+
+        // Map exit strategy (not in API, create default)
+        let exitStrategy = ExitStrategy(
+            strategy: "7 Year Exit Strategy",
+            years: 7,
+            targetReturn: apiModel.funding.fiveYearReturn ?? apiModel.financials.est5YearReturn
+                ?? 50.0,
+            description:
+                "Long-term hold strategy focusing on rental income accumulation with strategic exit timing"
+        )
+
+        // Map description
+        let description = apiModel.descriptions.long ?? apiModel.descriptions.short ?? ""
+
+        // Map highlights from descriptions.amenities and descriptions.building
+        var highlights: [String] = []
+        if let amenities = apiModel.descriptions.amenities {
+            highlights.append(contentsOf: amenities)
+        }
+        if let building = apiModel.descriptions.building {
+            highlights.append(contentsOf: building)
+        }
+        let finalHighlights =
+            highlights.isEmpty ? ["Premium location", "Modern amenities"] : highlights
+
+        // Map property type
+        let propertyType: String
+        if let bedrooms = apiModel.bedrooms {
+            if bedrooms == 0 {
+                propertyType = "Studio"
+            } else {
+                propertyType = "\(bedrooms)BR"
+            }
+        } else {
+            propertyType = "Property"
+        }
+
+        // Map status
+        let status: String
+        if let rented = apiModel.rented {
+            status = rented ? "Rented" : "Available"
+        } else {
+            status = apiModel.status.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+
+        // Map size (in sq. ft.)
+        let size = apiModel.sizeSqFt ?? (apiModel.sizeSqm.map { $0 * 10.764 }) ?? 0.0
+
+        // Map distance from landmark (use API values if available, otherwise calculate)
+        let distanceFromLandmark: String
+        let landmark: String
+        if let distanceKm = apiModel.location.distanceToLandmarkKm {
+            distanceFromLandmark = String(format: "%.2f", distanceKm)
+            landmark = apiModel.location.landmark ?? "Landmark"
+        } else if let mapLat = apiModel.location.mapLat,
+            let mapLng = apiModel.location.mapLng
+        {
+            let burjKhalifa = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)
+            let propertyLocation = CLLocationCoordinate2D(latitude: mapLat, longitude: mapLng)
+            let distance = Self.calculateDistance(from: burjKhalifa, to: propertyLocation)
+            distanceFromLandmark = String(format: "%.2f", distance)
+            landmark = apiModel.location.landmark ?? "Burj Khalifa"
+        } else {
+            distanceFromLandmark = "N/A"
+            landmark = apiModel.location.landmark ?? "Landmark"
+        }
+
+        // Views count from popularity section
+        let viewsCount = apiModel.popularity?.peopleViewedLifetime ?? 0
+
+        // Funded date (extract from timeline if available)
+        let fundedDate = apiModel.funding.timeline.events.first(where: { event in
+            event.label.lowercased().contains("funded")
+                || event.label.lowercased().contains("closed")
+        }).flatMap { Self.parseDate($0.date) }
+
+        // Current valuation from yield section
+        let currentValuation =
+            apiModel.yield?.currentValuation ?? apiModel.funding.totalAmount ?? 0.0
+
+        // Average investment from funding section
+        let averageInvestment =
+            apiModel.funding.averageInvestment
+            ?? (apiModel.funding.investors > 0 && apiModel.funding.fundedAmount > 0
+                ? apiModel.funding.fundedAmount / Double(apiModel.funding.investors) : 5000.0)
+
+        // Annual gross yield from financials (use rental return percentage, not monetary amount)
+        let annualGrossYield =
+            apiModel.financials.annualRentalReturn ?? apiModel.financials.rentalReturn ?? 0.0
+
+        // Estimated capital appreciation from financials or funding
+        let estimatedCapitalAppreciation =
+            apiModel.financials.annualValueGrowth ?? apiModel.funding.valueGrowth ?? 0.0
+
+        // Investor portfolio (not in API, set to nil)
+        let investorPortfolio: InvestorPortfolio? = nil
+
+        // Call memberwise initializer with all mapped values
+        self.init(
+            id: id,
+            name: name,
+            location: location,
+            images: images,
+            price: price,
+            currency: currency,
+            investmentType: investmentType,
+            fundingStatus: fundingStatus,
+            keyMetrics: keyMetrics,
+            documents: documents,
+            timeline: timeline,
+            exitStrategy: exitStrategy,
+            description: description,
+            highlights: finalHighlights,
+            propertyType: propertyType,
+            status: status,
+            size: size,
+            distanceFromLandmark: distanceFromLandmark,
+            landmark: landmark,
+            viewsCount: viewsCount,
+            fundedDate: fundedDate,
+            currentValuation: currentValuation,
+            averageInvestment: averageInvestment,
+            annualGrossYield: annualGrossYield,
+            estimatedCapitalAppreciation: estimatedCapitalAppreciation,
+            investorPortfolio: investorPortfolio
+        )
+    }
+
+    /// Parse date string in YYYY-MM-DD format
+    private static func parseDate(_ dateString: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        return formatter.date(from: dateString)
+    }
+
+    /// Calculate distance between two coordinates in kilometers
+    private static func calculateDistance(
+        from coord1: CLLocationCoordinate2D, to coord2: CLLocationCoordinate2D
+    ) -> Double {
+        let location1 = CLLocation(latitude: coord1.latitude, longitude: coord1.longitude)
+        let location2 = CLLocation(latitude: coord2.latitude, longitude: coord2.longitude)
+        return location1.distance(from: location2) / 1000.0  // Convert meters to kilometers
+    }
+}

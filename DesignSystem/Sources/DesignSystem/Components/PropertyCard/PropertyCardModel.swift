@@ -32,7 +32,7 @@ public enum InvestmentStrategy: String, CaseIterable {
 }
 
 // MARK: - Property Card Model
-public struct PropertyCardModel: Identifiable {
+public struct PropertyCardModel: Identifiable, Hashable {
     public let id: UUID
     public let coordinate: CLLocationCoordinate2D
     public let title: String
@@ -46,10 +46,10 @@ public struct PropertyCardModel: Identifiable {
     public let fundingPercentage: Double
     public let fundingStatusText: String
     public let likesCount: Int
-    public let imageNames: [String]
+    public let imageNames: [String]  // Deprecated: kept for backward compatibility
+    public let imageURLs: [String]  // Remote image URLs from API
     public let investmentStrategy: InvestmentStrategy
     public let distanceFromBurjKhalifa: String
-    public let showDisclaimer: Bool
 
     public init(
         id: UUID,
@@ -65,11 +65,11 @@ public struct PropertyCardModel: Identifiable {
         fundingPercentage: Double,
         fundingStatusText: String,
         likesCount: Int,
-        imageNames: [String],
+        imageNames: [String] = [],
+        imageURLs: [String] = [],
         features: [String],
         investmentStrategy: InvestmentStrategy,
         distanceFromBurjKhalifa: String,
-        showDisclaimer: Bool = false
     ) {
         self.id = id
         self.coordinate = coordinate
@@ -85,9 +85,19 @@ public struct PropertyCardModel: Identifiable {
         self.fundingStatusText = fundingStatusText
         self.likesCount = likesCount
         self.imageNames = imageNames
+        self.imageURLs = imageURLs
         self.investmentStrategy = investmentStrategy
         self.distanceFromBurjKhalifa = distanceFromBurjKhalifa
-        self.showDisclaimer = showDisclaimer
+    }
+    
+    // MARK: - Hashable Implementation
+    // Use only id for hashing to ensure consistency with PropertiesNavigation
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
+    
+    public static func == (lhs: PropertyCardModel, rhs: PropertyCardModel) -> Bool {
+        lhs.id == rhs.id
     }
 
     public enum PropertyType: String, CaseIterable {

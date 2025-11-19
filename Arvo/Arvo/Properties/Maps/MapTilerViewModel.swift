@@ -9,6 +9,7 @@ import CoreLocation
 import DesignSystem
 import Foundation
 import MapTilerSDK
+import Networking
 import SwiftUI
 
 // MARK: - MapTilerViewModel Protocol
@@ -64,6 +65,9 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     // Current zoom level for annotation scaling
     @Published var currentZoomLevel: Double = 10.0
 
+    // Track if markers are being added to prevent duplicates
+    private var isAddingMarkers: Bool = false
+
     // MARK: - Initialization
     init() {
         // Configure MapTiler SDK
@@ -103,38 +107,49 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         errorMessage = nil
 
         Task {
-            // TODO: Implement API Call here for loading properties once API will be done
-            let loadedProperties = await loadSampleProperties()
+            do {
+                let response = try await PropertiesService.shared.fetchPropertiesList()
+                let loadedProperties = response.items.map { PropertyCardModel(from: $0) }
 
-            await MainActor.run {
-                self.properties = loadedProperties
-                self.isLoading = false
+                await MainActor.run {
+                    self.properties = loadedProperties
+                    self.isLoading = false
 
-                print("🚀 Loaded \(loadedProperties.count) properties")
-                print("🚀 Clustering enabled: \(self.isClusteringEnabled)")
+                    print("🚀 Loaded \(loadedProperties.count) properties from API")
+                    print("🚀 Clustering enabled: \(self.isClusteringEnabled)")
 
-                // Initialize cluster manager with data source
-                self.dataSource = DefaultPropertyDataSource(properties: loadedProperties)
-                if let dataSource = self.dataSource {
-                    self.clusterManager = ClusterManager(
-                        mapView: self.mapView, dataSource: dataSource)
+                    // Initialize cluster manager with data source
+                    self.dataSource = DefaultPropertyDataSource(properties: loadedProperties)
+                    if let dataSource = self.dataSource {
+                        self.clusterManager = ClusterManager(
+                            mapView: self.mapView, dataSource: dataSource)
 
-                    // Wire up property tap to call the viewModel's callback (which will be set by the view)
-                    self.clusterManager?.onPropertyTapped = { [weak self] property in
-                        print(
-                            "🔗 ClusterManager.onPropertyTapped triggered, forwarding to viewModel.onAnnotationTapped"
-                        )
-                        self?.onAnnotationTapped?(property)
+                        // Wire up property tap to call the viewModel's callback (which will be set by the view)
+                        self.clusterManager?.onPropertyTapped = { [weak self] property in
+                            // Verify ID is valid before forwarding
+                            guard UUID(uuidString: property.id.uuidString) != nil else {
+                                return
+                            }
+                            
+                            self?.onAnnotationTapped?(property)
+                        }
+
+                        self.clusterManager?.onClusterTapped = { [weak self] cluster in
+                            // Cluster tap will automatically zoom in (handled by ClusterManager)
+                            print("Cluster tapped with \(cluster.count) properties")
+                        }
+                        print("🚀 ClusterManager initialized successfully")
+                    } else {
+                        print("⚠️ Failed to initialize ClusterManager - dataSource is nil")
                     }
-
-                    self.clusterManager?.onClusterTapped = { [weak self] cluster in
-                        // Cluster tap will automatically zoom in (handled by ClusterManager)
-                        print("Cluster tapped with \(cluster.count) properties")
-                    }
-                    print("🚀 ClusterManager initialized successfully")
-                } else {
-                    print("⚠️ Failed to initialize ClusterManager - dataSource is nil")
                 }
+            } catch {
+                await MainActor.run {
+                    self.errorMessage = error.localizedDescription
+                    self.isLoading = false
+                    print("❌ Failed to load properties: \(error.localizedDescription)")
+                }
+                return
             }
 
             // IMPORTANT: Add markers AFTER cluster manager is initialized
@@ -281,22 +296,17 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         }
     }
 
-    /// Load sample properties (replace with real data source)
-    private func loadSampleProperties() async -> [PropertyCardModel] {
-        // Simulate network delay
-        try? await Task.sleep(nanoseconds: 500_000_000)  // 0.5 seconds
-
-        return [
-            PropertyCardModel.mockedFirstProperty,
-            PropertyCardModel.mockedSecondProperty,
-            PropertyCardModel.mockedThirdProperty,
-            PropertyCardModel.mockedForthProperty,
-            PropertyCardModel.mockedFifthProperty,
-        ]
-    }
-
     /// Add markers to the map view
     private func addMarkersToMap() async {
+        // Prevent concurrent calls that could cause duplicates
+        guard !isAddingMarkers else {
+            print("⚠️ addMarkersToMap: Already in progress, skipping duplicate call")
+            return
+        }
+
+        isAddingMarkers = true
+        defer { isAddingMarkers = false }
+
         // Clear existing markers and annotations first
         for marker in mapItems {
             await mapView.removeMarker(marker)
@@ -304,6 +314,11 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
 
         for annotation in customAnnotations {
             annotation.remove()
+        }
+
+        // Clear cluster manager annotations if enabled (must happen before creating new ones)
+        if isClusteringEnabled, let clusterManager = clusterManager {
+            clusterManager.removeAllAnnotations()
         }
 
         // Get current zoom level
@@ -316,8 +331,10 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         // Use cluster manager if enabled
         if isClusteringEnabled, let clusterManager = clusterManager {
             print("🗺️ Using ClusterManager to display annotations")
-            // Clear any existing annotations managed by cluster manager
-            clusterManager.removeAllAnnotations()
+
+            // Ensure cluster manager is fully cleaned up before adding new annotations
+            // Wait a bit to ensure removal is complete
+            try? await Task.sleep(nanoseconds: 100_000_000)  // 100ms
 
             // Let cluster manager handle annotation display based on zoom
             clusterManager.updateClusters(for: currentZoom)

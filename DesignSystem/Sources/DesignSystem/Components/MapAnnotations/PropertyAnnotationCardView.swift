@@ -23,7 +23,6 @@ public class PropertyAnnotationCardView: UIView {
     private let rentalReturn: String
     private let priceGrowth: String
     private let width: CGFloat
-    private let showDisclaimer: Bool
     private var isViewed: Bool
 
     // MARK: - Initialization
@@ -35,7 +34,6 @@ public class PropertyAnnotationCardView: UIView {
     ///   - rentalReturn: Rental return percentage (e.g., "6.44%")
     ///   - priceGrowth: Price growth percentage (e.g., "+12%")
     ///   - width: Card width (defaults to 300pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public init(
         imageURL: URL?,
@@ -43,7 +41,6 @@ public class PropertyAnnotationCardView: UIView {
         rentalReturn: String,
         priceGrowth: String,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         // Store parameters for potential updates
@@ -52,7 +49,6 @@ public class PropertyAnnotationCardView: UIView {
         self.rentalReturn = rentalReturn
         self.priceGrowth = priceGrowth
         self.width = width
-        self.showDisclaimer = showDisclaimer
         self.isViewed = isViewed
 
         self.card = PropertyAnnotationCard(
@@ -61,7 +57,6 @@ public class PropertyAnnotationCardView: UIView {
             rentalReturn: rentalReturn,
             priceGrowth: priceGrowth,
             width: width,
-            showDisclaimer: showDisclaimer,
             isViewed: isViewed
         )
         self.hostingController = UIHostingController(rootView: card)
@@ -79,7 +74,6 @@ public class PropertyAnnotationCardView: UIView {
     ///   - rentalReturn: Rental return percentage (e.g., "6.44%")
     ///   - priceGrowth: Price growth percentage (e.g., "+12%")
     ///   - width: Card width (defaults to 300pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public convenience init(
         imageURLString: String,
@@ -87,7 +81,6 @@ public class PropertyAnnotationCardView: UIView {
         rentalReturn: String,
         priceGrowth: String,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         self.init(
@@ -96,7 +89,6 @@ public class PropertyAnnotationCardView: UIView {
             rentalReturn: rentalReturn,
             priceGrowth: priceGrowth,
             width: width,
-            showDisclaimer: showDisclaimer,
             isViewed: isViewed
         )
     }
@@ -108,7 +100,6 @@ public class PropertyAnnotationCardView: UIView {
     ///   - rentalReturnPercent: Rental return as decimal (e.g., 6.44 for 6.44%)
     ///   - priceGrowthPercent: Price growth as decimal (e.g., 12.0 for +12%)
     ///   - width: Card width (defaults to 300pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public convenience init(
         imageURL: URL?,
@@ -116,7 +107,6 @@ public class PropertyAnnotationCardView: UIView {
         rentalReturnPercent: Double,
         priceGrowthPercent: Double,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         self.init(
@@ -127,7 +117,6 @@ public class PropertyAnnotationCardView: UIView {
                 ? String(format: "+%.0f%%", priceGrowthPercent)
                 : String(format: "%.0f%%", priceGrowthPercent),
             width: width,
-            showDisclaimer: showDisclaimer,
             isViewed: isViewed
         )
     }
@@ -139,7 +128,6 @@ public class PropertyAnnotationCardView: UIView {
     ///   - rentalReturnPercent: Rental return as decimal (e.g., 6.44 for 6.44%)
     ///   - priceGrowthPercent: Price growth as decimal (e.g., 12.0 for +12%)
     ///   - width: Card width (defaults to 300pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public convenience init(
         imageURLString: String,
@@ -147,7 +135,6 @@ public class PropertyAnnotationCardView: UIView {
         rentalReturnPercent: Double,
         priceGrowthPercent: Double,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         self.init(
@@ -156,7 +143,6 @@ public class PropertyAnnotationCardView: UIView {
             rentalReturnPercent: rentalReturnPercent,
             priceGrowthPercent: priceGrowthPercent,
             width: width,
-            showDisclaimer: showDisclaimer,
             isViewed: isViewed
         )
     }
@@ -205,7 +191,6 @@ public class PropertyAnnotationCardView: UIView {
             rentalReturn: rentalReturn,
             priceGrowth: priceGrowth,
             width: width,
-            showDisclaimer: showDisclaimer,
             isViewed: isViewed
         )
 

@@ -18,7 +18,6 @@ public struct PropertyAnnotationCard: View {
     private let rentalReturn: String
     private let priceGrowth: String
     private let width: CGFloat
-    private let showDisclaimer: Bool
     private let isViewed: Bool
 
     // MARK: - Design Constants (from Figma)
@@ -49,7 +48,6 @@ public struct PropertyAnnotationCard: View {
     ///   - rentalReturn: Rental return percentage (e.g., "6.44%")
     ///   - priceGrowth: Price growth percentage (e.g., "+12%")
     ///   - width: Card width (defaults to 300pt, min 280pt, max 400pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public init(
         imageURL: URL?,
@@ -57,7 +55,6 @@ public struct PropertyAnnotationCard: View {
         rentalReturn: String,
         priceGrowth: String,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         self.imageURL = imageURL
@@ -65,7 +62,6 @@ public struct PropertyAnnotationCard: View {
         self.rentalReturn = rentalReturn
         self.priceGrowth = priceGrowth
         self.width = min(max(280, width), 400)
-        self.showDisclaimer = showDisclaimer
         self.isViewed = isViewed
     }
 
@@ -76,7 +72,6 @@ public struct PropertyAnnotationCard: View {
     ///   - rentalReturn: Rental return percentage (e.g., "6.44%")
     ///   - priceGrowth: Price growth percentage (e.g., "+12%")
     ///   - width: Card width (defaults to 300pt, min 280pt, max 400pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public init(
         imageURLString: String,
@@ -84,7 +79,6 @@ public struct PropertyAnnotationCard: View {
         rentalReturn: String,
         priceGrowth: String,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         self.imageURL = URL(string: imageURLString)
@@ -92,7 +86,6 @@ public struct PropertyAnnotationCard: View {
         self.rentalReturn = rentalReturn
         self.priceGrowth = priceGrowth
         self.width = min(max(280, width), 400)
-        self.showDisclaimer = showDisclaimer
         self.isViewed = isViewed
     }
 
@@ -137,9 +130,9 @@ public struct PropertyAnnotationCard: View {
 
     // MARK: - Computed Properties
 
-    /// Calculates the effective card height based on whether disclaimer is shown
+    /// Calculates the effective card height (always includes disclaimer section)
     private var effectiveCardHeight: CGFloat {
-        showDisclaimer ? cardHeight + disclaimerSectionHeight : cardHeight
+        cardHeight + disclaimerSectionHeight
     }
 
     // MARK: - Subviews
@@ -226,25 +219,23 @@ public struct PropertyAnnotationCard: View {
             }
             .padding(.vertical, verticalPadding)
 
-            // Disclaimer section (only shown when flag is true)
-            if showDisclaimer {
-                VStack(alignment: .center, spacing: 0) {
-                    // Separator line
-                    Divider()
-                        .background(Color.darkGray)
-                        .padding(.top, 8)
-                        .padding(.horizontal, horizontalPadding)
+            // Disclaimer section (always shown)
+            VStack(alignment: .center, spacing: 0) {
+                // Separator line
+                Divider()
+                    .background(Color.darkGray)
+                    .padding(.top, 8)
+                    .padding(.horizontal, horizontalPadding)
 
-                    // Disclaimer text
-                    Text("Figures are projections, and may change")
-                        .font(.blinker(size: 12))
-                        .foregroundColor(Color.darkGray)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 8)
-                        .padding(.horizontal, horizontalPadding)
-                        .padding(.bottom, 8)
-                        .multilineTextAlignment(.center)
-                }
+                // Disclaimer text
+                Text("Figures are projections, and may change")
+                    .font(.blinker(size: 12))
+                    .foregroundColor(Color.darkGray)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, 8)
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.bottom, 8)
+                    .multilineTextAlignment(.center)
             }
         }
     }
@@ -284,7 +275,6 @@ extension PropertyAnnotationCard {
     ///   - rentalReturnPercent: Rental return as decimal (e.g., 6.44 for 6.44%)
     ///   - priceGrowthPercent: Price growth as decimal (e.g., 12.0 for +12%)
     ///   - width: Card width (defaults to 300pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public init(
         imageURL: URL?,
@@ -292,7 +282,6 @@ extension PropertyAnnotationCard {
         rentalReturnPercent: Double,
         priceGrowthPercent: Double,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         let rentalReturnFormatted = String(format: "%.2f%%", rentalReturnPercent)
@@ -307,7 +296,6 @@ extension PropertyAnnotationCard {
             rentalReturn: rentalReturnFormatted,
             priceGrowth: priceGrowthFormatted,
             width: width,
-            showDisclaimer: showDisclaimer,
             isViewed: isViewed
         )
     }
@@ -319,7 +307,6 @@ extension PropertyAnnotationCard {
     ///   - rentalReturnPercent: Rental return as decimal (e.g., 6.44 for 6.44%)
     ///   - priceGrowthPercent: Price growth as decimal (e.g., 12.0 for +12%)
     ///   - width: Card width (defaults to 300pt)
-    ///   - showDisclaimer: Whether to show the disclaimer text and separator (default: false)
     ///   - isViewed: Whether to show the "Viewed" badge in the top-left corner (default: false)
     public init(
         imageURLString: String,
@@ -327,7 +314,6 @@ extension PropertyAnnotationCard {
         rentalReturnPercent: Double,
         priceGrowthPercent: Double,
         width: CGFloat = 300,
-        showDisclaimer: Bool = false,
         isViewed: Bool = false
     ) {
         let rentalReturnFormatted = String(format: "%.2f%%", rentalReturnPercent)
@@ -342,7 +328,6 @@ extension PropertyAnnotationCard {
             rentalReturn: rentalReturnFormatted,
             priceGrowth: priceGrowthFormatted,
             width: width,
-            showDisclaimer: showDisclaimer,
             isViewed: isViewed
         )
     }
@@ -481,16 +466,14 @@ extension PropertyAnnotationCard {
             imageURL: testURL,
             title: "1 Bed | 2 Baths",
             rentalReturn: "7.44%",
-            priceGrowth: "+14.32%",
-            showDisclaimer: true
+            priceGrowth: "+14.32%"
         )
 
         PropertyAnnotationCard(
             imageURL: testURL,
             title: "2 Bed | 3 Baths",
             rentalReturn: "7.25%",
-            priceGrowth: "+15%",
-            showDisclaimer: true
+            priceGrowth: "+15%"
         )
     }
     .padding(50)
@@ -523,7 +506,6 @@ extension PropertyAnnotationCard {
             title: "Studio | 1 Bath",
             rentalReturn: "5.80%",
             priceGrowth: "+8%",
-            showDisclaimer: true,
             isViewed: true
         )
     }

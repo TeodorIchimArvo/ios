@@ -22,11 +22,15 @@ extension PropertyCardModel {
         fundingPercentage: 69.0,
         fundingStatusText: "funded",
         likesCount: 153,
-        imageNames: ["property-preview-1", "property-preview-2", "property-preview-3"],
+        imageNames: [],
+        imageURLs: [
+            "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800",
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800",
+            "https://images.unsplash.com/photo-1600607687644-c7171b42498b?w=800"
+        ],
         features: ["3 Bedrooms", "2 Bathrooms", "City View", "Gym Access"],
         investmentStrategy: .capitalAppreciation,
-        distanceFromBurjKhalifa: "1.45 km away from Burj Khalifa",
-        showDisclaimer: true
+        distanceFromBurjKhalifa: "1.45 km away from Burj Khalifa"
     )
     public static let mockedSecondProperty: PropertyCardModel = .init(
         id: UUID(),
@@ -42,7 +46,11 @@ extension PropertyCardModel {
         fundingPercentage: 45.0,
         fundingStatusText: "funded",
         likesCount: 89,
-        imageNames: ["property-preview-2", "property-preview-3"],
+        imageNames: [],
+        imageURLs: [
+            "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=800",
+            "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800"
+        ],
         features: ["2 Bedrooms", "2 Bathrooms", "Pool View", "Balcony"],
         investmentStrategy: .balanced,
         distanceFromBurjKhalifa: "3.2 km away from Burj Khalifa"
@@ -61,11 +69,13 @@ extension PropertyCardModel {
         fundingPercentage: 78.0,
         fundingStatusText: "funded",
         likesCount: 234,
-        imageNames: ["property-preview-3"],
+        imageNames: [],
+        imageURLs: [
+            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800"
+        ],
         features: ["4 Bedrooms", "3 Bathrooms", "Private Pool", "Garden"],
         investmentStrategy: .highYield,
-        distanceFromBurjKhalifa: "2.1 km away from Burj Khalifa",
-        showDisclaimer: true
+        distanceFromBurjKhalifa: "2.1 km away from Burj Khalifa"
     )
     public static let mockedForthProperty: PropertyCardModel = .init(
         id: UUID(),
@@ -81,8 +91,12 @@ extension PropertyCardModel {
         fundingPercentage: 32.0,
         fundingStatusText: "funded",
         likesCount: 67,
-        imageNames: [
-            "property-preview-3", "property-preview-2", "property-preview-1", "property-preview-3",
+        imageNames: [],
+        imageURLs: [
+            "https://images.unsplash.com/photo-1600607688969-a5fcd26a57f2?w=800",
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800",
+            "https://images.unsplash.com/photo-1600607687644-c7171b42498b?w=800",
+            "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=800"
         ],
         features: ["1 Bedroom", "1 Bathroom", "Marina View", "Beach Access"],
         investmentStrategy: .capitalAppreciation,
@@ -102,10 +116,13 @@ extension PropertyCardModel {
         fundingPercentage: 85.0,
         fundingStatusText: "funded",
         likesCount: 198,
-        imageNames: ["property-preview-1", "property-preview-2"],
+        imageNames: [],
+        imageURLs: [
+            "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=800",
+            "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800"
+        ],
         features: ["2 Bedrooms", "2 Bathrooms", "Beach View", "Private Beach Access"],
         investmentStrategy: .balanced,
-        distanceFromBurjKhalifa: "0.8 km away from Burj Khalifa",
-        showDisclaimer: true
+        distanceFromBurjKhalifa: "0.8 km away from Burj Khalifa"
     )
 }

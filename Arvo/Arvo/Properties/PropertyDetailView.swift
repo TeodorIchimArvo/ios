@@ -10,9 +10,55 @@ import CoreLocation
 import MapTilerSDK
 import SwiftUI
 
+// MARK: - Remote Detail Image Component
+struct RemoteDetailImage: View {
+    let url: URL
+    
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            switch phase {
+            case .empty:
+                // Loading state - show placeholder
+                DetailImagePlaceholder()
+            case .success(let image):
+                // Success state - display image
+                image
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .drawingGroup()
+            case .failure:
+                // Error state - show placeholder
+                DetailImagePlaceholder()
+            @unknown default:
+                DetailImagePlaceholder()
+            }
+        }
+    }
+}
+
+// MARK: - Detail Image Placeholder
+struct DetailImagePlaceholder: View {
+    var body: some View {
+        ZStack {
+            Color.cardOutline.opacity(0.4)
+            
+            VStack(spacing: 12) {
+                Image(systemName: "house.fill")
+                    .font(.system(size: 60))
+                    .foregroundStyle(Color.secondaryGray)
+                
+                Text("Property Image")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Color.secondaryGray)
+            }
+        }
+        .drawingGroup()
+    }
+}
+
 struct PropertyDetailView: View {
 
-    @StateObject private var viewModel: PropertyDetailViewModelMocked
+    @StateObject private var viewModel: PropertyDetailViewModel
     @Environment(\.dismiss) private var dismiss
     @Binding var generalSelectedTab: AppTab
     @State private var isBottomSheetExpanded: Bool = false
@@ -48,12 +94,19 @@ struct PropertyDetailView: View {
         generalSelectedTab: Binding<AppTab>,
         onNavigateToProperty: ((PropertyCardModel) -> Void)? = nil
     ) {
+        // Verify ID is valid
+        guard UUID(uuidString: propertyCard.id.uuidString) != nil else {
+            fatalError("Invalid property ID format in PropertyDetailView init")
+        }
+        
         self.propertyCard = propertyCard
         self.sharedMapView = sharedMapView
         self.onNavigateToProperty = onNavigateToProperty
         self._generalSelectedTab = generalSelectedTab
+        // Don't load immediately in init - let onAppear handle it with the full propertyCard
+        // This ensures we use loadProperty(from:) which has better error handling and logging
         self._viewModel = StateObject(
-            wrappedValue: PropertyDetailViewModelMocked(propertyId: propertyCard.id)
+            wrappedValue: PropertyDetailViewModel(propertyId: nil)
         )
     }
 
@@ -109,7 +162,12 @@ struct PropertyDetailView: View {
         .onAppear {
             // If we have a property card, load from it
             if let propertyCard = propertyCard {
-                viewModel.loadProperty(from: propertyCard)
+                // Always use loadProperty(from:) to ensure we use the propertyCard's ID
+                // This ensures consistency between list and annotation paths
+                // Only load if not already loaded and not currently loading
+                if viewModel.property == nil && !viewModel.isLoading {
+                    viewModel.loadProperty(from: propertyCard)
+                }
                 // Mark property as viewed when detail view appears
                 ViewedPropertiesManager.shared.markAsViewed(propertyId: propertyCard.id)
             }
@@ -120,29 +178,61 @@ struct PropertyDetailView: View {
 
     private var propertyImageCarousel: some View {
         ZStack(alignment: .bottomTrailing) {
-            TabView(selection: $viewModel.selectedImageIndex) {
-                ForEach(0..<(viewModel.property?.images.count ?? 0), id: \.self) { index in
-                    Image.testPropertyImage
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+            // Get images from API or show placeholder if empty
+            let images = viewModel.property?.images ?? []
+            let imageCount = max(images.count, 1)
+            
+            TabView(selection: Binding(
+                get: { viewModel.selectedImageIndex },
+                set: { newValue in
+                    // Ensure index stays within bounds
+                    let maxIndex = max(imageCount - 1, 0)
+                    viewModel.selectedImageIndex = min(max(newValue, 0), maxIndex)
+                }
+            )) {
+                if images.isEmpty {
+                    // Show placeholder when no images available
+                    DetailImagePlaceholder()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
                         .ignoresSafeArea(edges: .all)
-                        .tag(index)
+                        .tag(0)
+                } else {
+                    // Show images from API
+                    ForEach(0..<images.count, id: \.self) { index in
+                        let imageURLString = images[index]
+                        if !imageURLString.isEmpty, let url = URL(string: imageURLString) {
+                            RemoteDetailImage(url: url)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .clipped()
+                                .ignoresSafeArea(edges: .all)
+                                .tag(index)
+                        } else {
+                            // Invalid URL - show placeholder
+                            DetailImagePlaceholder()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .clipped()
+                                .ignoresSafeArea(edges: .all)
+                                .tag(index)
+                        }
+                    }
                 }
             }
             .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
             .ignoresSafeArea(edges: .all)
-
-            Text("\(viewModel.selectedImageIndex + 1)/\(viewModel.property?.images.count ?? 0)")
-                .font(.blinkerSemiBold(size: 14))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.black.opacity(0.5))
-                .cornerRadius(20)
-                .padding(.trailing, 20)
-                .padding(.bottom, 70)
+            
+            // Image counter - only show if there are multiple images
+            if imageCount > 1 {
+                Text("\(viewModel.selectedImageIndex + 1)/\(imageCount)")
+                    .font(.blinkerSemiBold(size: 14))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color.black.opacity(0.5))
+                    .cornerRadius(20)
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 70)
+            }
         }
     }
 
@@ -792,7 +882,7 @@ struct PropertyDetailView: View {
                 PropertyDetailMapView(
                     propertyCard: propertyCard,
                     mapView: sharedMapView,
-                    allProperties: MockMapTilerViewModel.shared.properties,
+                    allProperties: [], // Properties will be loaded by PropertyDetailMapView's ViewModel
                     onClose: {
                         viewModel.showMapPopup = false
                     },

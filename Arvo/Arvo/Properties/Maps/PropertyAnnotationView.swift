@@ -30,23 +30,27 @@ class PropertyAnnotationView: MTCustomAnnotationView {
         self.propertyCard = propertyCard
         self.onTap = onTap
 
-        // Get first property image URL
-        // TODO: Update PropertyCardModel to have imageURLs array instead of imageNames
-        // For now, use hardcoded test URL - replace with: propertyCard.imageURLs.first
-        let testImageURL =
-            "https://assets.savills.com/properties/UAEGYVI26836S/NBL08742HDR_l_gal.jpg"
+        // Get first property image URL from API
+        // Validate URL before using - PropertyAnnotationCardView accepts optional URL
+        let imageURL: URL?
+        if let firstURLString = propertyCard.imageURLs.first,
+           !firstURLString.isEmpty {
+            imageURL = URL(string: firstURLString)
+        } else {
+            imageURL = nil
+        }
 
         // Check if property has been viewed
         let isViewed = ViewedPropertiesManager.shared.isViewed(propertyId: propertyCard.id)
 
         // Create DesignSystem card view
+        // PropertyAnnotationCardView handles nil URL by showing placeholder
         self.cardView = PropertyAnnotationCardView(
-            imageURLString: testImageURL,
+            imageURL: imageURL,
             title: propertyCard.specifications,
             rentalReturn: propertyCard.netRentalYield,
             priceGrowth: propertyCard.capitalAppreciation,
             width: cardWidth,
-            showDisclaimer: propertyCard.showDisclaimer,
             isViewed: isViewed
         )
 
@@ -100,7 +104,11 @@ class PropertyAnnotationView: MTCustomAnnotationView {
     }
 
     @objc private func handleTap() {
-        print("🏠 PropertyAnnotationView tapped: \(propertyCard.title)")
+        // Verify ID is valid before calling onTap
+        guard UUID(uuidString: propertyCard.id.uuidString) != nil else {
+            return
+        }
+        
         onTap()
     }
 

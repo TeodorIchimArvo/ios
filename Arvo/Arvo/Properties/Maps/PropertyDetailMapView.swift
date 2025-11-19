@@ -8,6 +8,7 @@
 import CoreLocation
 import DesignSystem
 import MapTilerSDK
+import Networking
 import SwiftUI
 
 // Bottom padding constant for detail map context
@@ -240,42 +241,33 @@ class PropertyDetailMapViewModel: ObservableObject {
         selectedPropertyForPopup = nil
     }
 
-    /// Set up annotation tap handler by redirecting MapTilerViewModel's callback
+    /// Set up annotation tap handler
+    /// Note: PropertyDetailMapView uses its own mapView instance, so we handle taps directly
     func setupAnnotationTapHandler(handler: @escaping (PropertyCardModel) -> Void) {
-        // Access MockMapTilerViewModel.shared to redirect its onAnnotationTapped
-        // This is a workaround since PropertyDetailMapView uses a shared mapView
-        if let mockViewModel = getMapTilerViewModel() {
-            // Store the previous handler
-            previousAnnotationTapHandler = mockViewModel.onAnnotationTapped
-
-            // Set up our handler
-            mockViewModel.onAnnotationTapped = handler
-        }
+        // Store the handler for use when annotations are tapped
+        onAnnotationTappedCallback = handler
     }
 
     /// Restore the original annotation tap handler
     func restoreAnnotationTapHandler() {
-        if let mockViewModel = getMapTilerViewModel(),
-            let previousHandler = previousAnnotationTapHandler
-        {
-            mockViewModel.onAnnotationTapped = previousHandler
-            previousAnnotationTapHandler = nil
-        }
-    }
-
-    /// Get the MapTilerViewModel that manages this mapView
-    /// This accesses MockMapTilerViewModel.shared since PropertyDetailView uses it
-    private func getMapTilerViewModel() -> MapTilerViewModelProtocol? {
-        // Access MockMapTilerViewModel.shared
-        // This is a workaround - ideally we'd pass the view model reference
-        return MockMapTilerViewModel.shared
+        onAnnotationTappedCallback = nil
+        previousAnnotationTapHandler = nil
     }
 
     /// Find the property closest to a given coordinate
     func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyCardModel? {
-        // Use allProperties if available, otherwise fall back to MockMapTilerViewModel.shared.properties
-        let propertiesToSearch =
-            allProperties.isEmpty ? MockMapTilerViewModel.shared.properties : allProperties
+        // Load properties from API if allProperties is empty
+        var propertiesToSearch = allProperties
+        if propertiesToSearch.isEmpty {
+            do {
+                let response = try await PropertiesService.shared.fetchPropertiesList()
+                propertiesToSearch = response.items.map { PropertyCardModel(from: $0) }
+            } catch {
+                print("⚠️ Failed to load properties in PropertyDetailMapView: \(error.localizedDescription)")
+                return nil
+            }
+        }
+        
         guard !propertiesToSearch.isEmpty else { return nil }
 
         var closestProperty: PropertyCardModel?

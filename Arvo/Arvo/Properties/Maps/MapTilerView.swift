@@ -37,10 +37,8 @@ struct MapTilerView: View {
                     viewModel.onAnnotationTapped = { [weak viewModel] property in
                         guard let viewModel = viewModel else { return }
                         if viewModel.showPopupOnAnnotationTap {
-                            print("🚀 MapTilerView: Showing popup for property: \(property.title)")
                             viewModel.showPropertyPopup(for: property)
                         } else {
-                            print("🚀 MapTilerView: Navigating directly to property: \(property.title)")
                             path.append(.propertyDetails(propertyCard: property))
                         }
                     }
@@ -55,14 +53,8 @@ struct MapTilerView: View {
                     Task {
                         if let property = await viewModel.findClosestProperty(to: coordinate) {
                             if viewModel.showPopupOnAnnotationTap {
-                                print(
-                                    "🚀 MapTilerView: Showing popup for polygon-tapped property: \(property.title)"
-                                )
                                 viewModel.showPropertyPopup(for: property)
                             } else {
-                                print(
-                                    "🚀 MapTilerView: Navigating directly to polygon-tapped property: \(property.title)"
-                                )
                                 path.append(.propertyDetails(propertyCard: property))
                             }
                         }
@@ -209,5 +201,5 @@ struct MapTilerView: View {
 }
 
 #Preview("With Mock Data") {
-    MapTilerView(path: .constant([]), viewModel: MockMapTilerViewModel())
+    MapTilerView(path: .constant([]), viewModel: MapTilerViewModel())
 }

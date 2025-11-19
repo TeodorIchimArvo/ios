@@ -7,6 +7,57 @@
 
 import SwiftUI
 
+// MARK: - Remote Image Component with Loading States
+struct RemotePropertyImage: View {
+    let url: URL
+    let placeholder: () -> AnyView
+    
+    init(url: URL, @ViewBuilder placeholder: @escaping () -> some View = { AnyView(PropertyImagePlaceholder()) }) {
+        self.url = url
+        self.placeholder = { AnyView(placeholder()) }
+    }
+    
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            switch phase {
+            case .empty:
+                // Loading state
+                placeholder()
+            case .success(let image):
+                // Success state
+                image
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .drawingGroup()
+            case .failure:
+                // Error state
+                placeholder()
+            @unknown default:
+                placeholder()
+            }
+        }
+    }
+}
+
+// MARK: - Property Image Placeholder
+struct PropertyImagePlaceholder: View {
+    var body: some View {
+        ZStack {
+            Color.cardOutline.opacity(0.4)
+            
+            VStack(spacing: 8) {
+                Image(systemName: "house.fill")
+                    .font(.system(size: 40))
+                    .foregroundStyle(Color.secondaryGray)
+                
+                Text("Property Image")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color.secondaryGray)
+            }
+        }
+        .drawingGroup()
+    }
+}
 
 // MARK: - Property Card Component
 public struct PropertyCard: View {
@@ -15,6 +66,15 @@ public struct PropertyCard: View {
     
     private let model: PropertyCardModel
     private let action: PropertyCardAction?
+    
+    // Computed property for image sources (URLs preferred, fallback to local names)
+    private var imageSources: [String] {
+        model.imageURLs.isEmpty ? model.imageNames : model.imageURLs
+    }
+    
+    private var imageCount: Int {
+        max(imageSources.count, 1)
+    }
     
     public init(
         model: PropertyCardModel,
@@ -33,54 +93,34 @@ public struct PropertyCard: View {
                 ZStack(alignment: .topLeading) {
                     // Swipeable Property Images
                     TabView(selection: $currentImageIndex) {
-                        ForEach(0..<max(model.imageNames.count, 1), id: \.self) { index in
-                            if index < model.imageNames.count {
-                                // Try to load the actual image, fallback to placeholder if not found
-                                Group {
-                                    if let image = UIImage(named: model.imageNames[index], in: Bundle.module, compatibleWith: nil) {
-                                        Image(uiImage: image)
-                                            .resizable()
-                                            .aspectRatio(contentMode: .fill)
-                                            .drawingGroup()
+                        ForEach(0..<imageCount, id: \.self) { index in
+                            Group {
+                                if index < imageSources.count {
+                                    let imageSource = imageSources[index]
+                                    
+                                    // Check if it's a URL or local asset name
+                                    if let url = URL(string: imageSource), imageSource.hasPrefix("http") {
+                                        // Remote image URL
+                                        RemotePropertyImage(url: url)
                                     } else {
-                                        // Fallback placeholder if image not found
-                                        ZStack {
-                                            Color.cardOutline.opacity(0.4)
-
-                                            VStack(spacing: 8) {
-                                                Image(systemName: "house.fill")
-                                                    .font(.system(size: 40))
-                                                    .foregroundStyle(Color.secondaryGray)
-                                                
-                                                Text("Property Image")
-                                                    .font(.system(size: 14, weight: .medium))
-                                                    .foregroundStyle(Color.secondaryGray)
-                                            }
+                                        // Local asset name (backward compatibility)
+                                        if let image = UIImage(named: imageSource, in: Bundle.module, compatibleWith: nil) {
+                                            Image(uiImage: image)
+                                                .resizable()
+                                                .aspectRatio(contentMode: .fill)
+                                                .drawingGroup()
+                                        } else {
+                                            PropertyImagePlaceholder()
                                         }
-                                        .drawingGroup()
                                     }
+                                } else {
+                                    // Fallback placeholder image
+                                    PropertyImagePlaceholder()
                                 }
-                                .frame(height: 200)
-                                .tag(index)
-                            } else {
-                                // Fallback placeholder image
-                                ZStack {
-                                    Color.cardOutline.opacity(0.4)
-
-                                    VStack(spacing: 8) {
-                                        Image(systemName: "house.fill")
-                                            .font(.system(size: 40))
-                                            .foregroundStyle(Color.secondaryGray)
-                                        
-                                        Text("Property Image")
-                                            .font(.system(size: 14, weight: .medium))
-                                            .foregroundStyle(Color.secondaryGray)
-                                    }
-                                }
-                                .drawingGroup()
-                                .frame(height: 200)
-                                .tag(index)
                             }
+                            .frame(height: 200)
+                            .clipped()
+                            .tag(index)
                         }
                     }
                     .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
@@ -112,7 +152,7 @@ public struct PropertyCard: View {
                         HStack(alignment: .center, spacing: 4) {
                             Spacer()
 
-                            ForEach(0..<max(model.imageNames.count, 1), id: \.self) { index in
+                            ForEach(0..<imageCount, id: \.self) { index in
                                 Circle()
                                     .fill(index == currentImageIndex ? Color.white : Color.white.opacity(0.5))
                                     .frame(width: 6, height: 6)

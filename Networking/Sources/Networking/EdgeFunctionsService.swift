@@ -24,6 +24,26 @@ public class EdgeFunctionsService: ObservableObject {
         self.functions = supabaseManager.functions
     }
     
+    // MARK: - Shared Header Preparation
+    
+    /// Prepare HTTP headers for Supabase API requests
+    /// - Parameter includeAuthToken: If true, upgrades Authorization header to session token when available
+    /// - Returns: Dictionary of HTTP headers including Authorization, apikey, and Content-Type
+    public static func prepareHeaders(includeAuthToken: Bool = true) async -> [String: String] {
+        let anonKey = SupabaseConfig.shared.supabaseAnonKey
+        var headers: [String: String] = [
+            "Authorization": "Bearer \(anonKey)",
+            "apikey": "apikey \(anonKey)",
+            "Content-Type": "application/json"
+        ]
+        
+        if includeAuthToken, let session = try? await SupabaseClientManager.shared.auth.session {
+            headers["Authorization"] = "Bearer \(session.accessToken)"
+        }
+        
+        return headers
+    }
+    
     // MARK: - Generic Edge Function Call (using direct HTTP)
     
     /// Call an edge function with a request body using direct HTTP
@@ -51,13 +71,11 @@ public class EdgeFunctionsService: ObservableObject {
             
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
-            request.setValue("Bearer \(anonKey)", forHTTPHeaderField: "Authorization")
-            request.setValue("apikey \(anonKey)", forHTTPHeaderField: "apikey")
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             
-            // Add auth token if available
-            if let session = try? await supabaseManager.auth.session {
-                request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
+            // Headers prepared via shared prepareHeaders method
+            let headers = await Self.prepareHeaders(includeAuthToken: true)
+            for (key, value) in headers {
+                request.setValue(value, forHTTPHeaderField: key)
             }
             
             if let body = body {
@@ -378,13 +396,11 @@ public class EdgeFunctionsService: ObservableObject {
             
             var request = URLRequest(url: url)
             request.httpMethod = method
-            request.setValue("Bearer \(anonKey)", forHTTPHeaderField: "Authorization")
-            request.setValue("apikey \(anonKey)", forHTTPHeaderField: "apikey")
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             
-            // Add auth token if available
-            if let session = try? await supabaseManager.auth.session {
-                request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
+            // Headers prepared via shared prepareHeaders method
+            let headers = await Self.prepareHeaders(includeAuthToken: true)
+            for (key, value) in headers {
+                request.setValue(value, forHTTPHeaderField: key)
             }
             
             if let body = body, (method == "POST" || method == "PUT") {

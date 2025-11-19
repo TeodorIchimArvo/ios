@@ -2,7 +2,7 @@
 //  Wallet.swift
 //  Networking
 //
-//  Created by Assistant on 15.01.2025.
+//  Created by Farid Shabonov on 15.01.2025.
 //
 
 import Foundation

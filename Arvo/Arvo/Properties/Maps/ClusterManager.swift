@@ -76,11 +76,13 @@ class ClusterManager: ClusterManagerProtocol {
         
         print("📍 ClusterManager: updateClusters called with zoom: \(zoomLevel)")
         print("📍 Clustering threshold: \(clusterZoomThreshold)")
+        print("📍 Current annotations: \(clusterAnnotations.count) clusters, \(individualAnnotations.count) individual")
         
-        // Remove all existing annotations first
+        // Remove all existing annotations first (critical to prevent duplicates)
         removeAllAnnotations()
         
         // Decide whether to show clusters or individual annotations
+        // Note: showClusters() and showIndividualAnnotations() are async and handle their own Task creation
         if shouldShowClusters(at: zoomLevel) {
             print("📍 Showing CLUSTERS (zoom < \(clusterZoomThreshold))")
             showClusters()
@@ -92,6 +94,8 @@ class ClusterManager: ClusterManagerProtocol {
     
     /// Remove all annotations from the map
     func removeAllAnnotations() {
+        print("🗑️ ClusterManager.removeAllAnnotations: Removing \(clusterAnnotations.count) cluster annotations and \(individualAnnotations.count) individual annotations")
+        
         // Remove cluster annotations
         for annotation in clusterAnnotations {
             annotation.remove()
@@ -103,6 +107,8 @@ class ClusterManager: ClusterManagerProtocol {
             annotation.remove()
         }
         individualAnnotations.removeAll()
+        
+        print("🗑️ ClusterManager.removeAllAnnotations: Cleanup complete")
     }
     
     // MARK: - Private Methods
@@ -188,7 +194,11 @@ class ClusterManager: ClusterManagerProtocol {
     /// Create individual property annotation
     private func createIndividualAnnotation(for property: PropertyCardModel) async -> PropertyAnnotationView {
         return PropertyAnnotationView(propertyCard: property) { [weak self] in
-            print("🏠 PropertyAnnotationView onTap closure called for: \(property.title)")
+            // Verify ID is still valid before passing
+            guard UUID(uuidString: property.id.uuidString) != nil else {
+                return
+            }
+            
             self?.onPropertyTapped?(property)
         }
     }
