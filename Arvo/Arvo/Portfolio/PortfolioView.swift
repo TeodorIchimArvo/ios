@@ -51,7 +51,7 @@ struct PortfolioView: View {
                     if viewModel.hasInvestments {
                         ScrollableBottomSheet(
                             isExpanded: $isBottomSheetExpanded,
-                            collapsedHeight: 180,
+                            collapsedHeight: 138,
                             expandedHeight: geometry.size.height * 1.1,
                             includeTabBarHeight: true // Extend over tab bar
                         ) {
@@ -64,7 +64,7 @@ struct PortfolioView: View {
                     } else {
                         ScrollableBottomSheet(
                             isExpanded: $isBottomSheetExpanded,
-                            collapsedHeight: 180,
+                            collapsedHeight: 138,
                             expandedHeight: geometry.size.height * 1.1,
                             includeTabBarHeight: true, // Extend over tab bar
                             background: {

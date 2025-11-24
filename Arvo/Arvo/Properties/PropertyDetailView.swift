@@ -119,8 +119,8 @@ struct PropertyDetailView: View {
             } else if viewModel.property != nil {
                 ScrollableBottomSheet(
                     isExpanded: $isBottomSheetExpanded,
-                    collapsedHeight: 540,
-                    expandedHeight: 1.0,
+                    collapsedHeight: 0.7,
+                    expandedHeight: 0.9,
                     backgroundColor: .uiBackground,
                     includeTabBarHeight: true
                 ) {

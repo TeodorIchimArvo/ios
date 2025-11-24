@@ -48,7 +48,24 @@ struct TabsHolderView: View {
         }
         .tint(.primaryOrange)
         .onAppear {
-            // Ensure tab bar uses our custom tint color
+            // Configure tab bar appearance
+            let appearance = UITabBarAppearance()
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = UIColor.systemBackground
+            
+            // Remove shadow/gradient effect
+            appearance.shadowColor = nil
+            appearance.shadowImage = nil
+            
+            // Set icon colors
+            appearance.stackedLayoutAppearance.normal.iconColor = UIColor(Color.buttonDarkGray)
+            appearance.stackedLayoutAppearance.selected.iconColor = UIColor(Color.primaryOrange)
+            
+            // Apply to both standard and scroll edge appearances
+            UITabBar.appearance().standardAppearance = appearance
+            UITabBar.appearance().scrollEdgeAppearance = appearance
+            
+            // Legacy appearance for backwards compatibility
             UITabBar.appearance().tintColor = UIColor(Color.primaryOrange)
             UITabBar.appearance().unselectedItemTintColor = UIColor(Color.buttonDarkGray)
         }

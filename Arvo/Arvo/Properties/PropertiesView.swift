@@ -31,23 +31,23 @@ struct PropertiesView: View {
 
                 // Bottom Sheet - shown with animation after content loads
                 if showBottomSheet {
-                    ScrollableBottomSheet(
-                        isExpanded: $isBottomSheetExpanded,
-                        collapsedHeight: 236,
+                ScrollableBottomSheet(
+                    isExpanded: $isBottomSheetExpanded,
+                        collapsedHeight: 138,
                         expandedHeight: 0.8,
                         includeTabBarHeight: true
-                    ) {
-                        VStack(spacing: 0) {
-                            // Filter Tabs
-                            filterTabsView
+                ) {
+                    VStack(spacing: 0) {
+                        // Filter Tabs
+                        filterTabsView
 
-                            // Investment Strategy Filter Chips
-                            filterChipsView
+                        // Investment Strategy Filter Chips
+                        filterChipsView
 
-                            // Properties List
-                            propertiesListContent
-                        }
-                        .padding(.horizontal, 16)
+                        // Properties List
+                        propertiesListContent
+                    }
+                    .padding(.horizontal, 16)
                     }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
