@@ -680,16 +680,16 @@ public struct OnboardingView: View {
             }
             .padding(.horizontal, 20)
             
-            // Google Sign-in (hidden for now)
-            // PrimaryButton(
-            //     title: "Sign in with Google",
-            //     style: .secondary,
-            //     iconName: "google",
-            //     widthMode: .fullWidth,
-            //     action: {
-            //         viewModel.handleAction(.signInWithGoogle)
-            //     }
-            // )
+            // Google Sign-in
+            PrimaryButton(
+                title: "Sign in with Google",
+                style: .secondary,
+                iconName: "google",
+                widthMode: .fullWidth,
+                action: {
+                    viewModel.handleAction(.signInWithGoogle)
+                }
+            )
             
             // Apple Sign-in
             PrimaryButton(

@@ -55,12 +55,30 @@
       }
     },
     {
+      "identity" : "idensicmobilesdk-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SumSubstance/IdensicMobileSDK-iOS.git",
+      "state" : {
+        "revision" : "2ca68b95c6599e8c219e10d68fdf52c3463fe46b",
+        "version" : "1.39.1"
+      }
+    },
+    {
       "identity" : "maptiler-sdk-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/maptiler/maptiler-sdk-swift.git",
       "state" : {
         "revision" : "8f90d864156945bb86940c05915f7467d8c4ed1b",
         "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "openssl",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/krzyzanowskim/OpenSSL",
+      "state" : {
+        "revision" : "e7d34385da795aaaeb2212e38c7401e5c333f792",
+        "version" : "3.6.1"
       }
     },
     {
@@ -133,6 +151,15 @@
       "state" : {
         "revision" : "3bef9a21e2bcf1d0f078ddf6731c3c8996f32c3e",
         "version" : "1.4.0"
+      }
+    },
+    {
+      "identity" : "twilio-video-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/twilio/twilio-video-ios",
+      "state" : {
+        "revision" : "392798ea29ff3428b1c2a028c1c5d96e8662c2f3",
+        "version" : "5.10.2"
       }
     },
     {

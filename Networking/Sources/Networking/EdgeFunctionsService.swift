@@ -309,7 +309,10 @@ public class EdgeFunctionsService: ObservableObject {
     }
     
     /// Get ID verification SDK token (seventh step - Sumsub)
+    /// Response format: {"ok":true,"data":{"token":"...","userId":"..."},"requestId":"..."}
     public func getIdVerificationToken() async throws -> SumsubTokenResponse {
+        // The invoke method already handles the wrapper format {ok, data, requestId}
+        // and extracts the data field automatically
         return try await invoke(
             functionName: "kyc",
             path: "/seventh-step/token",
@@ -333,6 +336,35 @@ public class EdgeFunctionsService: ObservableObject {
             path: "/verify",
             method: "PUT",
             body: nil
+        )
+    }
+    
+    /// Check if profile initialization data is complete
+    public func checkProfileInitData() async throws -> ProfileCheckResponse {
+        return try await invoke(
+            functionName: "kyc",
+            path: "/profile/check",
+            method: "GET"
+        )
+    }
+    
+    /// Update profile data
+    public func updateProfile(_ request: UpdateProfileRequest) async throws -> EmptyResponse {
+        let body: [String: Any] = [
+            "first_name": request.firstName,
+            "last_name": request.lastName,
+            "phone_prefix": request.phonePrefix,
+            "phone_number": request.phoneNumber,
+            "residency_id": request.residencyId,
+            "citizenship_id": request.citizenshipId,
+            "birthdate": request.birthdate
+        ]
+        
+        return try await invoke(
+            functionName: "kyc",
+            path: "/profile",
+            method: "PUT",
+            body: body
         )
     }
     
@@ -744,6 +776,80 @@ public struct SumsubTokenResponse: Codable {
 
 public struct EmptyResponse: Codable {
     public init() {}
+}
+
+public struct ProfileCheckResponse: Codable {
+    public let isProfileComplete: Bool
+    public let profile: ProfileData?
+    
+    enum CodingKeys: String, CodingKey {
+        case isProfileComplete = "is_profile_complete"
+        case profile
+    }
+}
+
+public struct ProfileData: Codable {
+    public let email: String?
+    public let firstName: String?
+    public let lastName: String?
+    public let phonePrefix: String?
+    public let phoneNumber: String?
+    public let residencyId: String?
+    public let residencyValue: String?
+    public let citizenshipId: String?
+    public let citizenshipValue: String?
+    public let birthdate: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case email
+        case firstName = "first_name"
+        case lastName = "last_name"
+        case phonePrefix = "phone_prefix"
+        case phoneNumber = "phone_number"
+        case residencyId = "residency_id"
+        case residencyValue = "residency_value"
+        case citizenshipId = "citizenship_id"
+        case citizenshipValue = "citizenship_value"
+        case birthdate
+    }
+}
+
+public struct UpdateProfileRequest: Codable {
+    public let firstName: String
+    public let lastName: String
+    public let phonePrefix: String
+    public let phoneNumber: String
+    public let residencyId: String
+    public let citizenshipId: String
+    public let birthdate: String
+    
+    public init(
+        firstName: String,
+        lastName: String,
+        phonePrefix: String,
+        phoneNumber: String,
+        residencyId: String,
+        citizenshipId: String,
+        birthdate: String
+    ) {
+        self.firstName = firstName
+        self.lastName = lastName
+        self.phonePrefix = phonePrefix
+        self.phoneNumber = phoneNumber
+        self.residencyId = residencyId
+        self.citizenshipId = citizenshipId
+        self.birthdate = birthdate
+    }
+    
+    enum CodingKeys: String, CodingKey {
+        case firstName = "first_name"
+        case lastName = "last_name"
+        case phonePrefix = "phone_prefix"
+        case phoneNumber = "phone_number"
+        case residencyId = "residency_id"
+        case citizenshipId = "citizenship_id"
+        case birthdate
+    }
 }
 
 // MARK: - Dictionary Models

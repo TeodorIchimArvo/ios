@@ -170,9 +170,14 @@ public class AuthService: ObservableObject {
         errorMessage = nil
         
         do {
+            // Use Supabase web callback URL - Supabase will handle the redirect
+            // The app will intercept the callback through the web callback URL
+            let supabaseURL = SupabaseConfig.shared.supabaseURL
+            let callbackURL = URL(string: "\(supabaseURL)/auth/v1/callback")!
+            
             let response = try await auth.signInWithOAuth(
                 provider: provider,
-                redirectTo: URL(string: "arvo://auth/callback")
+                redirectTo: callbackURL
             )
             
             isLoading = false
@@ -180,6 +185,19 @@ public class AuthService: ObservableObject {
         } catch {
             isLoading = false
             errorMessage = error.localizedDescription
+            throw error
+        }
+    }
+    
+    /// Handle OAuth callback URL from Supabase
+    public func handleOAuthCallback(url: URL) async throws -> Session {
+        print("🔗 AuthService - Handling OAuth callback: \(url)")
+        do {
+            let session = try await auth.session(from: url)
+            print("✅ AuthService - OAuth callback handled successfully")
+            return session
+        } catch {
+            print("❌ AuthService - Failed to handle OAuth callback: \(error.localizedDescription)")
             throw error
         }
     }
@@ -478,14 +496,19 @@ public class AuthService: ObservableObject {
                 case "sms_rate_limit_exceeded":
                     return "Too many SMS requests. Please wait a moment before trying again."
                 case "invalid_token":
-                    return "Invalid verification code. Please try again."
+                    return "Expired or Incorrect code"
                 case "token_expired":
-                    return "Verification code has expired. Please request a new one."
+                    return "Expired or Incorrect code"
                 case "conflict":
                     return "Account already exists with this email address."
                 case "too_many_requests":
                     return "Too many requests. Please wait a moment before trying again."
                 default:
+                    // Check if message contains OTP-related errors
+                    let lowercasedMessage = message.lowercased()
+                    if lowercasedMessage.contains("token") && (lowercasedMessage.contains("expired") || lowercasedMessage.contains("invalid")) {
+                        return "Expired or Incorrect code"
+                    }
                     return message.isEmpty ? "Authentication failed. Please try again." : message
                 }
             case .pkceGrantCodeExchange(message: let message, error: _, code: _):

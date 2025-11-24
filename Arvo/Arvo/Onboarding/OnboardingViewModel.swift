@@ -11,6 +11,8 @@ import Combine
 import Networking
 import Supabase
 import Auth
+import UIKit
+import IdensicMobileSDK
 
 @MainActor
 public class OnboardingViewModel: ObservableObject {
@@ -154,7 +156,89 @@ public class OnboardingViewModel: ObservableObject {
             self.state = .loading
         }
 
+        // Check if user is already authenticated (social auth flow)
+        let isAuthenticated = authService.isAuthenticated
+        
+        // For social auth (user already authenticated), skip password validation
+        // Just save profile data directly
+        if isAuthenticated {
+            print("✅ User already authenticated (social auth), skipping password validation")
+            do {
+                // Convert country names/codes to dictionary IDs
+                guard let residencyId = await findDictionaryValueId(by: userData.residency, in: "residency") else {
+                    print("❌ Failed to find residency ID for: '\(userData.residency)'")
+                    await MainActor.run {
+                        self.state = .error("Invalid residency. Please select a valid country.")
+                        self.showError("Invalid residency. Please select a valid country.")
+                    }
+                    return
+                }
+                
+                guard let citizenshipId = await findDictionaryValueId(by: userData.citizenship, in: "citizenship") else {
+                    print("❌ Failed to find citizenship ID for: '\(userData.citizenship)'")
+                    await MainActor.run {
+                        self.state = .error("Invalid citizenship. Please select a valid country.")
+                        self.showError("Invalid citizenship. Please select a valid country.")
+                    }
+                    return
+                }
+                
+                print("📋 Converting countries to dictionary IDs:")
+                print("   - Residency: '\(userData.residency)' -> '\(residencyId)'")
+                print("   - Citizenship: '\(userData.citizenship)' -> '\(citizenshipId)'")
+                
+                let updateRequest = UpdateProfileRequest(
+                    firstName: userData.firstName,
+                    lastName: userData.lastName,
+                    phonePrefix: extractPhonePrefix(from: userData.phoneNumber),
+                    phoneNumber: extractPhoneNumber(from: userData.phoneNumber),
+                    residencyId: residencyId,
+                    citizenshipId: citizenshipId,
+                    birthdate: userData.dateOfBirth
+                )
+                try await edgeFunctionsService.updateProfile(updateRequest)
+                print("✅ Profile data saved successfully")
+                
+                await MainActor.run {
+                    self.state = .success
+                    self.moveToNextStep()
+                }
+                return
+            } catch {
+                print("⚠️ Failed to save profile data: \(error.localizedDescription)")
+                await MainActor.run {
+                    self.state = .error("Failed to save profile data. Please try again.")
+                    self.showError("Failed to save profile data. Please try again.")
+                }
+                return
+            }
+        }
+
+        // For email sign-up, validate with password
         do {
+            // Convert country names/codes to dictionary IDs for validation
+            guard let residencyId = await findDictionaryValueId(by: userData.residency, in: "residency") else {
+                print("❌ Failed to find residency ID for: '\(userData.residency)'")
+                await MainActor.run {
+                    self.state = .error("Invalid residency. Please select a valid country.")
+                    self.showError("Invalid residency. Please select a valid country.")
+                }
+                return
+            }
+            
+            guard let citizenshipId = await findDictionaryValueId(by: userData.citizenship, in: "citizenship") else {
+                print("❌ Failed to find citizenship ID for: '\(userData.citizenship)'")
+                await MainActor.run {
+                    self.state = .error("Invalid citizenship. Please select a valid country.")
+                    self.showError("Invalid citizenship. Please select a valid country.")
+                }
+                return
+            }
+            
+            print("📋 Converting countries to dictionary IDs for validation:")
+            print("   - Residency: '\(userData.residency)' -> '\(residencyId)'")
+            print("   - Citizenship: '\(userData.citizenship)' -> '\(citizenshipId)'")
+            
             let request = SignUpValidationRequest(
                 email: userData.email,
                 password: userData.password,
@@ -162,8 +246,8 @@ public class OnboardingViewModel: ObservableObject {
                 lastName: userData.lastName,
                 phonePrefix: extractPhonePrefix(from: userData.phoneNumber),
                 phoneNumber: extractPhoneNumber(from: userData.phoneNumber),
-                residency: userData.residency,
-                country: userData.citizenship, // Using citizenship as country
+                residency: residencyId,
+                country: citizenshipId, // Using citizenship as country
                 birthdate: userData.dateOfBirth
             )
 
@@ -173,6 +257,47 @@ public class OnboardingViewModel: ObservableObject {
                 print("✅ Sign-up validation successful")
                 if let userPreview = response.userPreview {
                     print("   - User preview: \(userPreview.name) - \(userPreview.email)")
+                }
+
+                // Save profile data to backend (for social auth flows)
+                do {
+                    // Convert country names/codes to dictionary IDs
+                    guard let residencyId = await findDictionaryValueId(by: userData.residency, in: "residency") else {
+                        print("❌ Failed to find residency ID for: '\(userData.residency)'")
+                        await MainActor.run {
+                            self.state = .error("Invalid residency. Please select a valid country.")
+                            self.showError("Invalid residency. Please select a valid country.")
+                        }
+                        return
+                    }
+                    
+                    guard let citizenshipId = await findDictionaryValueId(by: userData.citizenship, in: "citizenship") else {
+                        print("❌ Failed to find citizenship ID for: '\(userData.citizenship)'")
+                        await MainActor.run {
+                            self.state = .error("Invalid citizenship. Please select a valid country.")
+                            self.showError("Invalid citizenship. Please select a valid country.")
+                        }
+                        return
+                    }
+                    
+                    print("📋 Converting countries to dictionary IDs:")
+                    print("   - Residency: '\(userData.residency)' -> '\(residencyId)'")
+                    print("   - Citizenship: '\(userData.citizenship)' -> '\(citizenshipId)'")
+                    
+                    let updateRequest = UpdateProfileRequest(
+                        firstName: userData.firstName,
+                        lastName: userData.lastName,
+                        phonePrefix: extractPhonePrefix(from: userData.phoneNumber),
+                        phoneNumber: extractPhoneNumber(from: userData.phoneNumber),
+                        residencyId: residencyId,
+                        citizenshipId: citizenshipId,
+                        birthdate: userData.dateOfBirth
+                    )
+                    try await edgeFunctionsService.updateProfile(updateRequest)
+                    print("✅ Profile data saved successfully")
+                } catch {
+                    print("⚠️ Failed to save profile data: \(error.localizedDescription)")
+                    // Continue anyway - validation passed
                 }
 
                 await MainActor.run {
@@ -216,6 +341,34 @@ public class OnboardingViewModel: ObservableObject {
         let formatter = DateFormatter()
         formatter.dateFormat = "dd/MM/yyyy"
         return formatter.date(from: dateString)
+    }
+    
+    /// Check if user is at least 18 years old
+    private func isAgeValid() -> Bool {
+        guard !userData.dateOfBirth.isEmpty else {
+            return false
+        }
+        
+        // Try parsing date in format "dd/MM/yyyy"
+        guard let birthDate = parseDate(from: userData.dateOfBirth) else {
+            // Try alternative format "yyyy-MM-dd" (backend format)
+            let altFormatter = DateFormatter()
+            altFormatter.dateFormat = "yyyy-MM-dd"
+            guard let altBirthDate = altFormatter.date(from: userData.dateOfBirth) else {
+                return false
+            }
+            return calculateAge(from: altBirthDate) >= 18
+        }
+        
+        return calculateAge(from: birthDate) >= 18
+    }
+    
+    /// Calculate age from birth date
+    private func calculateAge(from birthDate: Date) -> Int {
+        let calendar = Calendar.current
+        let now = Date()
+        let ageComponents = calendar.dateComponents([.year], from: birthDate, to: now)
+        return ageComponents.year ?? 0
     }
 
     /// Parse investment amount from string
@@ -294,7 +447,39 @@ public class OnboardingViewModel: ObservableObject {
                     }
                 }
             }
+            
+            // For citizenship and residency, map country names to dictionary values
+            if dictionaryType.lowercased() == "citizenship" || dictionaryType.lowercased() == "residency" {
+                // Try to find by mapped dictionary value first
+                if let mappedValue = Self.mapCountryNameToDictionaryValue(value) {
+                    let matchingValue = values.first { dictValue in
+                        dictValue.value == mappedValue ||
+                        dictValue.value.lowercased() == mappedValue.lowercased()
+                    }
+                    if let found = matchingValue {
+                        print("✅ Found dictionary value '\(value)' (mapped to '\(mappedValue)') in '\(dictionaryType)': \(found.id)")
+                        return found.id
+                    }
+                }
+            }
 
+            // For citizenship/residency, try to match country name parts
+            if dictionaryType.lowercased() == "citizenship" || dictionaryType.lowercased() == "residency" {
+                // Extract first word from country name (e.g., "Antigua" from "Antigua & Barbuda")
+                let firstWord = value.components(separatedBy: CharacterSet(charactersIn: " &")).first?.lowercased() ?? value.lowercased()
+                
+                // Try to find by first word matching (e.g., "Antigua" matches "Antiguan")
+                let matchingByFirstWord = values.first { dictValue in
+                    let dictFirstWord = dictValue.value.components(separatedBy: " ").first?.lowercased() ?? dictValue.value.lowercased()
+                    return dictFirstWord.hasPrefix(firstWord) || firstWord.hasPrefix(dictFirstWord)
+                }
+                
+                if let found = matchingByFirstWord {
+                    print("✅ Found dictionary value '\(value)' (matched by first word) in '\(dictionaryType)': \(found.id)")
+                    return found.id
+                }
+            }
+            
             // Find matching value (case-insensitive) - try exact match, then partial match
             let matchingValue = values.first { dictValue in
                 dictValue.value.lowercased() == value.lowercased() ||
@@ -409,19 +594,34 @@ public class OnboardingViewModel: ObservableObject {
         case .confirmCode:
             return userData.verificationCode.count == 6
         case .createAccount:
-            return !userData.firstName.isEmpty &&
-                   !userData.lastName.isEmpty &&
-                   !userData.email.isEmpty &&
-                   !userData.phoneNumber.isEmpty &&
-                   !userData.dateOfBirth.isEmpty &&
-                   !userData.citizenship.isEmpty &&
-                   !userData.residency.isEmpty
+            // Basic field validation
+            guard !userData.firstName.isEmpty &&
+                  !userData.lastName.isEmpty &&
+                  !userData.email.isEmpty &&
+                  !userData.phoneNumber.isEmpty &&
+                  !userData.dateOfBirth.isEmpty &&
+                  !userData.citizenship.isEmpty &&
+                  !userData.residency.isEmpty else {
+                return false
+            }
+            
+            // Phone number validation (must contain digits only, minimum length)
+            let phoneDigits = userData.phoneNumber.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
+            guard phoneDigits.count >= 7 else {
+                return false
+            }
+            
+            // Age validation (must be 18 or older)
+            guard isAgeValid() else {
+                return false
+            }
+            
+            return true
         case .employmentStatus:
             return !userData.employmentStatus.isEmpty
         case .employmentDetails:
             return !userData.employerName.isEmpty &&
-                   !userData.countryOfEmployment.isEmpty &&
-                   !userData.employerAddress.isEmpty
+                   !userData.countryOfEmployment.isEmpty
         case .employerAddress:
             return !userData.employerAddress.isEmpty
         case .workDetails:
@@ -463,7 +663,20 @@ public class OnboardingViewModel: ObservableObject {
         print("   - Total steps: \(configuration.steps.count)")
 
         guard validateCurrentStep() else {
-            showError("Please fill in all required fields")
+            // Provide specific error messages based on step
+            if currentStep == .createAccount {
+                // Check specific validation issues
+                let phoneDigits = userData.phoneNumber.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
+                if phoneDigits.count < 7 {
+                    showError("Please enter a valid phone number")
+                } else if !isAgeValid() {
+                    showError("You must be at least 18 years old to continue")
+                } else {
+                    showError("Please fill in all required fields")
+                }
+            } else {
+                showError("Please fill in all required fields")
+            }
             return
         }
 
@@ -493,6 +706,9 @@ public class OnboardingViewModel: ObservableObject {
 
     private func handleBack() {
         guard canGoBack else { return }
+
+        // Dismiss keyboard when going back
+        dismissKeyboard()
 
         withAnimation(.easeInOut(duration: 0.3)) {
             currentStepIndex = max(0, currentStepIndex - 1)
@@ -582,11 +798,54 @@ public class OnboardingViewModel: ObservableObject {
                     emailToPreFill = response.user.email
                 }
 
+                // Check profile completion for social auth sign-up flows
+                var profileComplete = false
+                if self.configuration.flowType == .signUp {
+                    do {
+                        let profileCheck = try await self.edgeFunctionsService.checkProfileInitData()
+                        profileComplete = profileCheck.isProfileComplete
+                        print("📋 OnboardingViewModel - Profile check result: isComplete=\(profileComplete)")
+                        
+                        // If profile exists but incomplete, pre-fill with existing data
+                        if let profile = profileCheck.profile, !profileComplete {
+                            print("📋 OnboardingViewModel - Pre-filling with existing profile data")
+                            if let firstName = profile.firstName, !firstName.isEmpty {
+                                self.userData.firstName = firstName
+                            }
+                            if let lastName = profile.lastName, !lastName.isEmpty {
+                                self.userData.lastName = lastName
+                            }
+                            if let email = profile.email, !email.isEmpty {
+                                self.userData.email = email
+                            }
+                            if let phonePrefix = profile.phonePrefix, !phonePrefix.isEmpty {
+                                // Combine prefix and number if both exist
+                                let phoneNumber = profile.phoneNumber ?? ""
+                                self.userData.phoneNumber = phonePrefix + phoneNumber
+                            }
+                            if let birthdate = profile.birthdate, !birthdate.isEmpty {
+                                self.userData.dateOfBirth = birthdate
+                            }
+                            if let residencyId = profile.residencyId, !residencyId.isEmpty {
+                                self.userData.residency = residencyId
+                            }
+                            if let citizenshipId = profile.citizenshipId, !citizenshipId.isEmpty {
+                                self.userData.citizenship = citizenshipId
+                            }
+                        }
+                    } catch {
+                        print("⚠️ OnboardingViewModel - Failed to check profile: \(error.localizedDescription)")
+                        // Continue with createAccount step if check fails
+                        profileComplete = false
+                    }
+                }
+
                 // Ensure UI updates happen on main thread
                 await MainActor.run {
                     print("🔄 OnboardingViewModel - Updating UI on main thread")
                     print("   - Flow type: \(self.configuration.flowType)")
                     print("   - Onboarding completed: \(OnboardingManager.shared.onboardingCompleted)")
+                    print("   - Profile complete: \(profileComplete)")
                     self.state = .success
 
                     // Check if user has already completed onboarding
@@ -598,9 +857,13 @@ public class OnboardingViewModel: ObservableObject {
                         // Login flow - complete onboarding immediately
                         print("🔄 OnboardingViewModel - Completing onboarding (login flow)")
                         self.completeOnboarding()
+                    } else if profileComplete {
+                        // Profile is complete - finish onboarding
+                        print("✅ OnboardingViewModel - Profile is complete, finishing onboarding")
+                        self.completeOnboarding()
                     } else {
-                        // Sign-up flow - update configuration to remove confirmCode for social auth
-                        print("🔄 OnboardingViewModel - Updating configuration to remove confirmCode for social auth")
+                        // Sign-up flow - profile incomplete, show createAccount step
+                        print("🔄 OnboardingViewModel - Profile incomplete, showing createAccount step")
 
                         // Store Apple name data for pre-filling createAccount step
                         if provider == .apple, let appleName = capturedAppleName {
@@ -608,20 +871,20 @@ public class OnboardingViewModel: ObservableObject {
                             print("🍎 OnboardingViewModel - Stored Apple name data for pre-filling")
                         }
 
-                        // Pre-fill user data with Apple name if available
+                        // Pre-fill user data with Apple name if available (only if not already filled from profile)
                         if let appleName = capturedAppleName {
-                            if let givenName = appleName.givenName, !givenName.isEmpty {
+                            if let givenName = appleName.givenName, !givenName.isEmpty, self.userData.firstName.isEmpty {
                                 self.userData.firstName = givenName
                                 print("🍎 OnboardingViewModel - Pre-filled firstName: \(givenName)")
                             }
-                            if let familyName = appleName.familyName, !familyName.isEmpty {
+                            if let familyName = appleName.familyName, !familyName.isEmpty, self.userData.lastName.isEmpty {
                                 self.userData.lastName = familyName
                                 print("🍎 OnboardingViewModel - Pre-filled lastName: \(familyName)")
                             }
                         }
 
-                        // Pre-fill email
-                        if let email = emailToPreFill, !email.isEmpty {
+                        // Pre-fill email (only if not already filled from profile)
+                        if let email = emailToPreFill, !email.isEmpty, self.userData.email.isEmpty {
                             self.userData.email = email
                             print("📧 OnboardingViewModel - Pre-filled email: \(email)")
                         }
@@ -701,20 +964,105 @@ public class OnboardingViewModel: ObservableObject {
 
     private func handleStartVerification() {
         state = .loading
-
-        // Simulate verification process
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-            switch self.currentStep {
-            case .verifyAccount:
-                self.userData.isAddressVerified = true
-            case .verifyIdentity:
-                self.userData.isIdentityVerified = true
-            default:
-                break
+        
+        Task {
+            do {
+                // Get the appropriate token based on verification step
+                let tokenResponse: SumsubTokenResponse
+                
+                switch currentStep {
+                case .verifyIdentity:
+                    // Get ID verification token (seventh step)
+                    print("🔐 Getting ID verification token from Sumsub...")
+                    tokenResponse = try await edgeFunctionsService.getIdVerificationToken()
+                case .verifyAccount:
+                    // Get address verification token (eighth step)
+                    print("🔐 Getting address verification token from Sumsub...")
+                    tokenResponse = try await edgeFunctionsService.getAddressVerificationToken()
+                default:
+                    print("⚠️ Unknown verification step: \(currentStep)")
+                    await MainActor.run {
+                        self.state = .error("Unknown verification step")
+                        self.showError("Unknown verification step")
+                    }
+                    return
+                }
+                
+                print("✅ Got Sumsub token: \(tokenResponse.token.prefix(20))...")
+                
+                // Present Sumsub SDK on main thread
+                await MainActor.run {
+                    self.presentSumsubSDK(with: tokenResponse.token)
+                }
+                
+            } catch {
+                print("❌ Failed to get Sumsub token: \(error.localizedDescription)")
+                await MainActor.run {
+                    self.state = .error("Failed to start verification. Please try again.")
+                    self.showError("Failed to start verification. Please try again.")
+                }
             }
-            self.state = .success
-            self.moveToNextStep()
         }
+    }
+    
+    /// Present Sumsub SDK for verification
+    private func presentSumsubSDK(with accessToken: String) {
+        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let rootViewController = windowScene.windows.first?.rootViewController else {
+            print("❌ Could not find root view controller")
+            state = .error("Could not start verification")
+            showError("Could not start verification")
+            return
+        }
+        
+        // Find the topmost view controller
+        var topViewController = rootViewController
+        while let presented = topViewController.presentedViewController {
+            topViewController = presented
+        }
+
+        let sdk = SNSMobileSDK(accessToken: accessToken)
+        
+        sdk.onEvent { [weak self] (sdk: SNSMobileSDK, event: SNSEvent) in
+            guard let self = self else { return }
+            
+            print("🔐 Sumsub verification event: \(event)")
+            
+            Task { @MainActor in
+                switch event.eventType {
+                case .applicantLoaded:
+                    print("✅ Applicant loaded in Sumsub SDK")
+                    // Applicant data loaded, SDK is ready
+                    break
+                case .stepInitiated:
+                    print("🔄 Verification step initiated")
+                    // Step has started
+                    break
+                case .stepCompleted:
+                    print("✅ Verification step completed")
+                    // Step completed successfully - mark as verified and move to next step
+                    switch self.currentStep {
+                    case .verifyAccount:
+                        self.userData.isAddressVerified = true
+                    case .verifyIdentity:
+                        self.userData.isIdentityVerified = true
+                    default:
+                        break
+                    }
+                    self.state = .success
+                    self.moveToNextStep()
+                case .analytics:
+                    print("📊 Analytics event received")
+                    // Analytics data, no action needed
+                    break
+                @unknown default:
+                    fatalError("Unknown Sumsub event type")
+                }
+            }
+        }
+            
+        // Present the SDK
+        sdk.present(from: topViewController)
     }
 
     private func handleEnterManually() {
@@ -733,6 +1081,9 @@ public class OnboardingViewModel: ObservableObject {
             print("   - Cannot move to next step: already at last step")
             return
         }
+
+        // Dismiss keyboard when transitioning between steps
+        dismissKeyboard()
 
         // Save profile data for the step we're leaving (before moving to next step)
         // Capture the current step before it changes
@@ -949,15 +1300,20 @@ public class OnboardingViewModel: ObservableObject {
     private func completeOnboarding() {
         state = .loading
 
-        // All data is saved via KYC endpoints at each step, so we just need to verify
+        // Only verify KYC if we're in a verification flow (where all KYC steps are required)
+        // For sign-up/login flows, KYC steps are optional and may not be completed
         Task {
-            do {
-                // Call final verification endpoint to ensure all steps are complete
-                _ = try await edgeFunctionsService.verifyKYC()
-                print("✅ KYC verification completed")
-            } catch {
-                print("⚠️ KYC verification check failed: \(error.localizedDescription)")
-                // Continue with onboarding completion even if verification check fails
+            if configuration.flowType == .verification {
+                do {
+                    // Call final verification endpoint to ensure all steps are complete
+                    _ = try await edgeFunctionsService.verifyKYC()
+                    print("✅ KYC verification completed")
+                } catch {
+                    print("⚠️ KYC verification check failed: \(error.localizedDescription)")
+                    // Continue with onboarding completion even if verification check fails
+                }
+            } else {
+                print("ℹ️ Skipping KYC verification for \(configuration.flowType) flow")
             }
 
             // Simulate completion process
@@ -1140,7 +1496,10 @@ public class OnboardingViewModel: ObservableObject {
         print("🔄 OnboardingViewModel - handleSignUp called")
         print("   - Current step: \(currentStep)")
         print("   - Current step index: \(currentStepIndex)")
-        state = .loading
+        
+        Task { @MainActor in
+            self.state = .loading
+        }
 
         Task {
             // First, try to sign in to check if account already exists
@@ -1154,12 +1513,14 @@ public class OnboardingViewModel: ObservableObject {
                 print("   - User ID: \(signInResponse.user.id)")
                 print("   - Email confirmed at: \(signInResponse.user.emailConfirmedAt?.description ?? "nil")")
                 print("   - User is already authenticated, no email confirmation needed")
-                state = .success
 
                 // User is already authenticated, change flow to login and complete onboarding
-                print("✅ User is authenticated, changing flow to login and completing onboarding")
-                OnboardingManager.shared.startOnboarding(flow: .logIn)
-                OnboardingManager.shared.completeOnboarding()
+                await MainActor.run {
+                    self.state = .success
+                    print("✅ User is authenticated, changing flow to login and completing onboarding")
+                    OnboardingManager.shared.startOnboarding(flow: .logIn)
+                    OnboardingManager.shared.completeOnboarding()
+                }
 
             } catch {
                 // Sign in failed, try to sign up
@@ -1193,8 +1554,10 @@ public class OnboardingViewModel: ObservableObject {
 
                 } catch {
                     let errorMessage = authService.extractErrorMessage(from: error)
-                    state = .error(errorMessage)
-                    showError(errorMessage)
+                    await MainActor.run {
+                        self.state = .error(errorMessage)
+                        self.showError(errorMessage)
+                    }
                 }
             }
         }
@@ -1245,6 +1608,13 @@ public class OnboardingViewModel: ObservableObject {
         currentStepIndex = 0
         errorMessage = nil
         state = .idle
+    }
+    
+    // MARK: - Keyboard Dismissal
+    
+    /// Dismiss the keyboard by resigning first responder
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 

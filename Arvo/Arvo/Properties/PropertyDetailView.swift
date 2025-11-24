@@ -119,9 +119,10 @@ struct PropertyDetailView: View {
             } else if viewModel.property != nil {
                 ScrollableBottomSheet(
                     isExpanded: $isBottomSheetExpanded,
-                    collapsedHeight: 520,
+                    collapsedHeight: 540,
                     expandedHeight: 1.0,
-                    backgroundColor: .uiBackground
+                    backgroundColor: .uiBackground,
+                    includeTabBarHeight: true
                 ) {
                     ZStack(alignment: .bottom) {
                         // Details card with rounded top

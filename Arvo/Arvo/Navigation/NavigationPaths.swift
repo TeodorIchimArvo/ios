@@ -37,7 +37,8 @@ enum WalletNavigation: Hashable {
 }
 
 enum PortfolioNavigation: Hashable {
-    // here have to be described children of portfolio tab view
+    case calculator
+    case chart
 }
 
 enum RewardsNavigation: Hashable {

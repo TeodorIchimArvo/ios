@@ -15,6 +15,7 @@ struct PropertiesView: View {
     @StateObject private var mapViewModel = MapTilerViewModel()
     @StateObject private var verificationBannerManager = VerificationBannerManager.shared
     @State private var isBottomSheetExpanded: Bool = false
+    @State private var showBottomSheet: Bool = false
 
     init(path: Binding<[PropertiesNavigation]>, generalSelectedTab: Binding<AppTab>) {
         self._path = path
@@ -28,23 +29,27 @@ struct PropertiesView: View {
                 // Background Map View
                 mapBackgroundView
 
-                // Bottom Sheet
-                ScrollableBottomSheet(
-                    isExpanded: $isBottomSheetExpanded,
-                    collapsedHeight: 180,
-                    expandedHeight: 0.8
-                ) {
-                    VStack(spacing: 0) {
-                        // Filter Tabs
-                        filterTabsView
+                // Bottom Sheet - shown with animation after content loads
+                if showBottomSheet {
+                    ScrollableBottomSheet(
+                        isExpanded: $isBottomSheetExpanded,
+                        collapsedHeight: 236,
+                        expandedHeight: 0.8,
+                        includeTabBarHeight: true
+                    ) {
+                        VStack(spacing: 0) {
+                            // Filter Tabs
+                            filterTabsView
 
-                        // Investment Strategy Filter Chips
-                        filterChipsView
+                            // Investment Strategy Filter Chips
+                            filterChipsView
 
-                        // Properties List
-                        propertiesListContent
+                            // Properties List
+                            propertiesListContent
+                        }
+                        .padding(.horizontal, 16)
                     }
-                    .padding(.horizontal, 16)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
                 // Verification Banner (appears above bottom sheet)
@@ -79,6 +84,14 @@ struct PropertiesView: View {
                 // Check verification status when view appears
                 Task {
                     await verificationBannerManager.checkVerificationStatus()
+                }
+            }
+            .onChange(of: viewModel.isLoading) { _, isLoading in
+                if !isLoading && !viewModel.properties.isEmpty && !showBottomSheet {
+                    // Animate bottom sheet in after content loads
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
+                        showBottomSheet = true
+                    }
                 }
             }
         }
@@ -134,7 +147,7 @@ struct PropertiesView: View {
                             Rectangle()
                                 .fill(Color.filterLightGray)
                                 .frame(width: 1)
-                                .frame(height: geometry.size.height * 0.67)
+                                .frame(height: geometry.size.height)
                         }
                     }
                 }
@@ -167,7 +180,7 @@ struct PropertiesView: View {
 
     // MARK: - Properties List Content
     private var propertiesListContent: some View {
-        LazyVStack(spacing: 16) {
+        VStack(spacing: 16) {
             ForEach(viewModel.filteredProperties, id: \.id) { property in
                 PropertyCard(
                     model: property,

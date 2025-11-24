@@ -9,9 +9,20 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.911828004175-o1plvbs53jmj7f76evdp482vcunk35v7</string>
+				<string>com.googleusercontent.apps.450876742072-61bs1m8ndbtoj05higum17lodac9776t</string>
+				<string>arvo</string>
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>We need access to your camera to take photos for identity verification.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>We need access to your photo library to select photos for identity verification.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>We need access to your location to verify your current location during identity verification.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>We need access to your location to verify your current location during identity verification.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

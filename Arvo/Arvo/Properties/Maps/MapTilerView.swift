@@ -98,18 +98,20 @@ struct MapTilerView: View {
 
                 // Bottom Controls
                 VStack(spacing: 12) {
-                    // Property Count
-                    HStack {
-                        Image(systemName: "house.fill")
-                            .foregroundColor(.primary)
-                        Text("\(viewModel.properties.count) Properties")
-                            .font(.caption)
-                            .foregroundColor(.primary)
+                    // Property Count - only show when properties are loaded
+                    if viewModel.properties.count > 0 {
+                        HStack {
+                            Image(systemName: "house.fill")
+                                .foregroundColor(.primary)
+                            Text("\(viewModel.properties.count) Properties")
+                                .font(.caption)
+                                .foregroundColor(.primary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(0.9))
+                        .clipShape(Capsule())
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.white.opacity(0.9))
-                    .clipShape(Capsule())
 
                     // Error Message
                     if let errorMessage = viewModel.errorMessage {

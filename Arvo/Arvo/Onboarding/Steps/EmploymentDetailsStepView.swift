@@ -61,21 +61,6 @@ struct EmploymentDetailsStepView: View {
                 }
             }
             
-            // Employer address
-            VStack(alignment: .leading, spacing: 8) {
-                Text("What is your employer's address?")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.black)
-                
-                TextInput(
-                    text: Binding(
-                        get: { viewModel.userData.employerAddress },
-                        set: { viewModel.updateUserData(\.employerAddress, value: $0) }
-                    ),
-                    placeholder: "Search your employer's address"
-                )
-            }
-            
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)

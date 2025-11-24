@@ -10,16 +10,12 @@ import DesignSystem
 
 struct InvestmentAmountStepView: View {
     @ObservedObject var viewModel: OnboardingViewModel
-    @State private var investmentAmount: Double = 10000
+    @State private var investmentAmount: Double = 500
     
     var body: some View {
         VStack(spacing: 20) {
-            // Monthly investment question
+            // Monthly investment amount display
             VStack(alignment: .leading, spacing: 12) {
-                Text("How much do you plan to invest per month?")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.black)
-                
                 Text("Up to AED \(Int(investmentAmount).formatted())")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundColor(.black)
@@ -27,16 +23,16 @@ struct InvestmentAmountStepView: View {
                 // Slider
                 Slider(
                     value: $investmentAmount,
-                    in: 1000...50000,
-                    step: 1000
+                    in: 500...350000,
+                    step: 500
                 ) {
                     Text("Investment Amount")
                 } minimumValueLabel: {
-                    Text("AED 1K")
+                    Text("AED 500")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(.gray)
                 } maximumValueLabel: {
-                    Text("AED 50K")
+                    Text("AED 350K")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(.gray)
                 }
