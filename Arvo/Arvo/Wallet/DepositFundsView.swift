@@ -14,10 +14,24 @@ struct DepositFundsView: View {
     
     // Form State
     @State private var amount: String = ""
-    @State private var selectedPaymentMethod: PaymentMethod? = nil
+    @State private var selectedCard: Card? = nil
+    @State private var selectedBankAccount: BankAccount? = nil
     
     // Validation State
     @State private var amountError: String? = nil
+    
+    // Sheet State
+    @State private var showPaymentMethodPicker: Bool = false
+    
+    // Computed property for selected payment method display
+    private var selectedPaymentMethodDisplay: String? {
+        if let card = selectedCard {
+            return "VISA \(card.displayName)"
+        } else if let bankAccount = selectedBankAccount {
+            return bankAccount.displayName
+        }
+        return nil
+    }
     
     var body: some View {
         VStack {
@@ -50,6 +64,20 @@ struct DepositFundsView: View {
                     .foregroundColor(.buttonDarkGray)
             }
         }
+        .sheet(isPresented: $showPaymentMethodPicker) {
+            NavigationStack {
+                ChoosePaymentView(
+                    onCardSelected: { card in
+                        selectedCard = card
+                        selectedBankAccount = nil
+                    },
+                    onBankAccountSelected: { bankAccount in
+                        selectedBankAccount = bankAccount
+                        selectedCard = nil
+                    }
+                )
+            }
+        }
     }
     
     // MARK: - UI Sections
@@ -61,6 +89,11 @@ struct DepositFundsView: View {
             
             // Payment Method Selection
             paymentMethodField
+            
+            // Payment Summary
+            if selectedPaymentMethodDisplay != nil {
+                paymentSummarySection
+            }
             
             // Payment Policy Agreement
             paymentPolicyText
@@ -148,21 +181,13 @@ struct DepositFundsView: View {
     
     private var paymentMethodField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Deposit From")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.gray)
-            
             Button(action: {
-                path.append(.choosePaymentMethod)
+                showPaymentMethodPicker = true
             }) {
                 HStack {
-                    if let selectedPaymentMethod = selectedPaymentMethod {
-                        Image(systemName: selectedPaymentMethod.icon)
-                            .font(.system(size: 20, weight: .medium))
-                            .foregroundColor(.buttonDarkGray)
-                        
-                        Text(selectedPaymentMethod.displayName)
-                            .font(.system(size: 16, weight: .regular))
+                    if let display = selectedPaymentMethodDisplay {
+                        Text(display)
+                            .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(.black)
                     } else {
                         Text("Select Payment Method")
@@ -177,13 +202,89 @@ struct DepositFundsView: View {
                         .foregroundColor(.buttonDarkGray)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(Color(hex: "#FBFBF9"))
+                .padding(.vertical, 16)
+                .background(Color.white)
                 .cornerRadius(8)
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
                         .stroke(Color.filterBorderGray, lineWidth: 1)
                 )
+            }
+        }
+    }
+    
+    private var paymentSummarySection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Payment Summary")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.buttonDarkGray)
+            
+            VStack(spacing: 12) {
+                // Deposit Amount
+                HStack {
+                    Text("Deposit Amount")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.gray)
+                    Spacer()
+                    if let amountValue = Double(amount), amountValue > 0 {
+                        HStack(spacing: 4) {
+                            Image.dirhamSign
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 12, height: 12)
+                                .foregroundColor(.buttonDarkGray)
+                            Text(String(format: "%.0f", amountValue))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(.buttonDarkGray)
+                        }
+                    }
+                }
+                
+                // Payment Method
+                HStack {
+                    Text("Payment Method")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.gray)
+                    Spacer()
+                    Text(selectedPaymentMethodDisplay ?? "")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.buttonDarkGray)
+                }
+                
+                // Posting
+                HStack {
+                    Text("Posting")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.gray)
+                    Spacer()
+                    Text("Instantly")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.buttonDarkGray)
+                }
+                
+                // Processing Fees
+                HStack {
+                    Text("Processing Fees")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.gray)
+                    Button(action: {
+                        // Handle info tap
+                    }) {
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 12))
+                            .foregroundColor(.gray)
+                    }
+                    Spacer()
+                    HStack(spacing: 4) {
+                        Text("2.5%")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.gray)
+                            .strikethrough()
+                        Text("Free")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.buttonDarkGray)
+                    }
+                }
             }
         }
     }
@@ -267,7 +368,7 @@ struct DepositFundsView: View {
         guard let amountValue = Double(amount), amountValue > 0 else {
             return false
         }
-        return selectedPaymentMethod != nil
+        return selectedCard != nil || selectedBankAccount != nil
     }
     
     private func handleDeposit() {
@@ -278,13 +379,17 @@ struct DepositFundsView: View {
             return
         }
         
-        guard selectedPaymentMethod != nil else {
+        guard selectedCard != nil || selectedBankAccount != nil else {
             amountError = "Please select a payment method"
             return
         }
         
         // TODO: Handle deposit (call backend API, etc.)
-        print("Depositing \(amountValue) from \(selectedPaymentMethod?.displayName ?? "")")
+        if let card = selectedCard {
+            print("Depositing \(amountValue) from card: \(card.displayName)")
+        } else if let bankAccount = selectedBankAccount {
+            print("Depositing \(amountValue) from bank account: \(bankAccount.displayName)")
+        }
         dismiss()
     }
 }

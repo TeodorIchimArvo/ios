@@ -87,3 +87,51 @@ enum PaymentMethodCategory: CaseIterable {
     case savedCards
     case savedBanks
 }
+
+// MARK: - Card Model
+struct Card: Identifiable, Hashable {
+    let id = UUID()
+    let cardholderName: String
+    let cardNumber: String // Last 4 digits
+    let expiryDate: String
+    let country: String
+    let fullCardNumber: String // Store full number (in real app, should be encrypted/tokenized)
+    let cvv: String // Store CVV (in real app, should not be stored)
+    
+    var displayName: String {
+        "•••• \(cardNumber)"
+    }
+    
+    static func == (lhs: Card, rhs: Card) -> Bool {
+        lhs.id == rhs.id
+    }
+    
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
+}
+
+// MARK: - Bank Account Model
+struct BankAccount: Identifiable, Hashable {
+    let id = UUID()
+    let accountName: String
+    let country: String
+    let currency: String
+    let bankName: String
+    let branchNumber: String
+    let accountNumber: String
+    let iban: String
+    let swiftCode: String
+    
+    var displayName: String {
+        "\(bankName) - \(accountNumber.suffix(4))"
+    }
+    
+    static func == (lhs: BankAccount, rhs: BankAccount) -> Bool {
+        lhs.id == rhs.id
+    }
+    
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
+}

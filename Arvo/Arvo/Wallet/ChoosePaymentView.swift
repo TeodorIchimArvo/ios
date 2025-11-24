@@ -12,6 +12,11 @@ struct ChoosePaymentView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedPaymentCategory: PaymentMethodCategory? = nil
     @State private var navigationPath = NavigationPath()
+    @ObservedObject private var repository = WalletRepository.shared
+    
+    // Optional selection actions - when provided, they override default selection behavior
+    var onCardSelected: ((Card) -> Void)?
+    var onBankAccountSelected: ((BankAccount) -> Void)?
     
     var body: some View {
         ScrollView {
@@ -35,7 +40,7 @@ struct ChoosePaymentView: View {
                     isStrikethrough: true,
                     paymentMethod: .savedCards
                 ) {
-                    addCardButton
+                    savedCardsSection
                 }
                 
                 // Saved Banks Section
@@ -46,7 +51,7 @@ struct ChoosePaymentView: View {
                     isStrikethrough: false,
                     paymentMethod: .savedBanks
                 ) {
-                    addBankButton
+                    savedBanksSection
                 }
                 
                 Spacer(minLength: 100) // Space for tab bar
@@ -206,8 +211,147 @@ struct ChoosePaymentView: View {
             )
         }
     }
+    
+    // MARK: - Saved Cards Section
+    private var savedCardsSection: some View {
+        VStack(spacing: 12) {
+            // Display saved cards
+            ForEach(repository.cards) { card in
+                cardRow(card: card)
+            }
+            
+            // Add Card Button
+            addCardButton
+        }
+    }
+    
+    // MARK: - Saved Banks Section
+    private var savedBanksSection: some View {
+        VStack(spacing: 12) {
+            // Display saved bank accounts
+            ForEach(repository.bankAccounts) { bankAccount in
+                bankAccountRow(bankAccount: bankAccount)
+            }
+            
+            // Add Bank Button
+            addBankButton
+        }
+    }
+    
+    // MARK: - Card Row
+    private func cardRow(card: Card) -> some View {
+        Button(action: {
+            if let onCardSelected = onCardSelected {
+                // Use external selection handler
+                onCardSelected(card)
+                dismiss()
+            } else {
+                // Use internal selection
+                selectedPaymentCategory = .savedCards
+            }
+        }) {
+            HStack(spacing: 16) {
+                // Card Icon
+//                Image(systemName: "creditcard.fill")
+//                    .font(.system(size: 20, weight: .medium))
+//                    .foregroundColor(Color(hex: "#87A533"))
+//                
+                VStack(alignment: .leading, spacing: 4) {
+//                    Text(card.cardholderName)
+//                        .font(.system(size: 16, weight: .bold))
+//                        .foregroundColor(.buttonDarkGray)
+                    
+                    Text(card.displayName)
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.gray)
+                }
+                
+                Spacer()
+                
+//                // Delete Button
+//                Button(action: {
+//                    repository.removeCard(card)
+//                }) {
+//                    Image(systemName: "trash")
+//                        .font(.system(size: 16, weight: .medium))
+//                        .foregroundColor(.red)
+//                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .background(Color.white)
+            .cornerRadius(12)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+    
+    // MARK: - Bank Account Row
+    private func bankAccountRow(bankAccount: BankAccount) -> some View {
+        Button(action: {
+            if let onBankAccountSelected = onBankAccountSelected {
+                // Use external selection handler
+                onBankAccountSelected(bankAccount)
+                dismiss()
+            } else {
+                // Use internal selection
+                selectedPaymentCategory = .savedBanks
+            }
+        }) {
+            HStack(spacing: 16) {
+                // Bank Icon
+                Image(systemName: "building.columns.fill")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundColor(Color(hex: "#87A533"))
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(bankAccount.accountName)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(.buttonDarkGray)
+                    
+                    Text(bankAccount.displayName)
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.gray)
+                }
+                
+                Spacer()
+                
+                // Delete Button
+                Button(action: {
+                    repository.removeBankAccount(bankAccount)
+                }) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.red)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .background(Color.white)
+            .cornerRadius(12)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
 }
 
-#Preview {
+#Preview("Default") {
     ChoosePaymentView()
+}
+
+#Preview("With Selection Actions") {
+    ChoosePaymentView(
+        onCardSelected: { card in
+            print("Selected card: \(card.displayName)")
+        },
+        onBankAccountSelected: { bankAccount in
+            print("Selected bank account: \(bankAccount.displayName)")
+        }
+    )
 }

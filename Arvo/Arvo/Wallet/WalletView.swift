@@ -85,25 +85,33 @@ struct WalletView: View {
     private var walletBalanceCard: some View {
         VStack(spacing: 0) {
             // Balance Section
-            HStack {
+            HStack(spacing: 0) {
                 // Wallet Balance
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Wallet Balance")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundColor(.buttonDarkGray)
+                VStack(alignment: .center, spacing: 8) {
+                    HStack {
+                        Spacer()
+                        Text("Wallet Balance")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundColor(.buttonDarkGray)
+                        Spacer()
+                    }
+
                     
                     HStack(alignment: .bottom, spacing: 4) {
                         CurrencyText.semiBold(value: 1000, size: 24)
                     }
                 }
-                
-                Spacer()
-                
+                Divider()
                 // Bricks Points
-                VStack(alignment: .trailing, spacing: 8) {
-                    Text("Bricks Points")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundColor(.buttonDarkGray)
+                VStack(alignment: .center, spacing: 8) {
+                    HStack {
+                        Spacer()
+                        Text("Bricks Points")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundColor(.buttonDarkGray)
+                        Spacer()
+                    }
+
                     
                     HStack(alignment: .center, spacing: 8) {
                         // Bricks icon (three stacked squares)
@@ -116,12 +124,12 @@ struct WalletView: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 20)
-            .padding(.bottom, 24)
+            .frame(height: 103)
+            //.padding(.horizontal, 20)
             
+            Divider()
             // Action Buttons
-            HStack(spacing: 16) {
+            HStack(spacing: 0) {
                 actionButton(
                     title: "Deposit",
                     iconName: "plus",
@@ -129,7 +137,7 @@ struct WalletView: View {
                 ) {
                     path.append(.depositFunds)
                 }
-                
+                Spacer()
                 actionButton(
                     title: "Withdraw",
                     iconName: "arrow.right.square",
@@ -137,7 +145,7 @@ struct WalletView: View {
                 ) {
                     // Handle withdraw
                 }
-                
+                Spacer()
                 actionButton(
                     title: "Earn Points",
                     iconName: "chart.line.uptrend.xyaxis",
@@ -145,7 +153,7 @@ struct WalletView: View {
                 ) {
                     // Handle earn points
                 }
-                
+                Spacer()
                 actionButton(
                     title: "Spend Points",
                     iconName: "gift",
@@ -154,12 +162,17 @@ struct WalletView: View {
                     // Handle spend points
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 12)
             .padding(.bottom, 20)
+            .padding(.top, 18)
         }
         .background(Color.white)
         .cornerRadius(16)
-        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        //.shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.filterBorderGray, lineWidth: 1)
+        }
     }
     
     // MARK: - Action Button

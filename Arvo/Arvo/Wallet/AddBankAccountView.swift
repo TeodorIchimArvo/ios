@@ -33,6 +33,7 @@ struct AddBankAccountView: View {
     @State private var swiftCodeError: String? = nil
     
     @StateObject private var countryService = CountryService.shared
+    private let repository = WalletRepository.shared
     
     // Currency options
     private let currencies = ["AED", "USD", "EUR", "GBP", "SAR", "QAR", "OMR", "KWD", "BHD"]
@@ -418,7 +419,21 @@ struct AddBankAccountView: View {
         }
         
         if !hasError {
-            // TODO: Handle bank account addition (save to backend, etc.)
+            // Create bank account object
+            let newBankAccount = BankAccount(
+                accountName: accountName,
+                country: selectedCountry,
+                currency: selectedCurrency,
+                bankName: bankName,
+                branchNumber: branchNumber,
+                accountNumber: accountNumber,
+                iban: iban,
+                swiftCode: swiftCode
+            )
+            
+            // Save to repository
+            repository.addBankAccount(newBankAccount)
+            
             dismiss()
         }
     }

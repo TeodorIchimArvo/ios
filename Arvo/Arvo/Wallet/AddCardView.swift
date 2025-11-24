@@ -27,6 +27,7 @@ struct AddCardView: View {
     @State private var cvvError: String? = nil
     
     @StateObject private var countryService = CountryService.shared
+    private let repository = WalletRepository.shared
     
     var body: some View {
         VStack {
@@ -92,17 +93,17 @@ struct AddCardView: View {
                     title: "Add Card",
                     style: .primary,
                     state: isFormValid ? .normal : .disabled,
-                    widthMode: .fullWidth
-                ) {
+                    widthMode: .fullWidth,
+                    action: {
                     handleAddCard()
-                }
+                })
                 PrimaryButton(
                     title: "Cancel",
                     style: .secondary,
-                    widthMode: .fullWidth
-                ) {
+                    widthMode: .fullWidth,
+                    action: {
                     dismiss()
-                }
+                })
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
@@ -353,7 +354,22 @@ struct AddCardView: View {
             hasError = true
         }
         if !hasError {
-            // TODO: Handle card addition (save to backend, etc.)
+            // Extract last 4 digits
+            let last4Digits = String(cardNumber.filter { $0.isNumber }.suffix(4))
+            
+            // Create card object
+            let newCard = Card(
+                cardholderName: cardholderName,
+                cardNumber: last4Digits,
+                expiryDate: expiryDate,
+                country: selectedCountry,
+                fullCardNumber: cardNumber,
+                cvv: cvv
+            )
+            
+            // Save to repository
+            repository.addCard(newCard)
+            
             dismiss()
         }
     }
