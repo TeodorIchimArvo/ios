@@ -103,7 +103,26 @@ public class OnboardingManager: ObservableObject {
     
     /// Reset onboarding when user signs out (optional behavior)
     public func resetOnboardingOnSignOut() {
+        print("🚪 OnboardingManager - Resetting onboarding on sign out")
         resetOnboarding()
+        // Also dismiss any active onboarding flow and reset to default flow
+        isOnboardingPresented = false
+        // Reset to signUp flow for new users after sign out
+        currentFlow = .signUp
+        print("   - isOnboardingPresented set to: \(isOnboardingPresented)")
+        print("   - currentFlow reset to: \(currentFlow)")
+        
+        // Clear all onboarding progress data from UserDefaults
+        // This ensures no verification flow state persists
+        let allKeys = UserDefaults.standard.dictionaryRepresentation().keys
+        for key in allKeys {
+            if key.starts(with: "onboarding_progress_step_index") || 
+               key.starts(with: "onboarding_user_data") ||
+               key == "onboarding_completed" {
+                UserDefaults.standard.removeObject(forKey: key)
+                print("🗑️ Cleared onboarding data: \(key)")
+            }
+        }
     }
     
     public func dismissOnboarding() {

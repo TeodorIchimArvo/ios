@@ -172,13 +172,13 @@ struct PortfolioView: View {
             
             // Headline
             Text("Start growing your wealth today")
-                .font(.system(size: 24, weight: .bold))
+                .font(.blinkerBold(size: 24))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
             
             // Sub-headline
             Text("Explore properties and start building your portfolio")
-                .font(.system(size: 16, weight: .regular))
+                .font(.blinker(size: 16))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
             
@@ -237,7 +237,7 @@ struct PortfolioView: View {
             // Portfolio Value
             VStack(alignment: .center, spacing: 8) {
                 Text("Portfolio Value")
-                    .font(.system(size: 18, weight: .regular))
+                    .font(.blinker(size: 18))
                     .foregroundColor(.black)
 
                 CurrencyText.bold(value: viewModel.portfolioValue, size: 40, color: .black)
@@ -248,14 +248,14 @@ struct PortfolioView: View {
                 Spacer()
 
                 Text("Principal Invested")
-                    .font(.system(size: 17, weight: .regular))
+                    .font(.blinker(size: 17))
                     .foregroundColor(.black)
 
                 HStack(alignment: .bottom, spacing: 4) {
                     CurrencyText.semiBold(value: viewModel.principalInvested, size: 17, color: .black)
 
                     Text("+\(Int(viewModel.principalGrowthPercentage))%")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.blinkerSemiBold(size: 14))
                         .foregroundColor(.tabGreen)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -345,13 +345,13 @@ struct PortfolioView: View {
                             .foregroundColor(isPrimary ? .white : .buttonDarkGray)
                     } else {
                         Image(systemName: iconName)
-                            .font(.system(size: 20, weight: .medium))
+                            .font(.blinkerSemiBold(size: 20))
                             .foregroundColor(isPrimary ? .white : .buttonDarkGray)
                     }
                 }
                 
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.blinkerSemiBold(size: 12))
                     .foregroundColor(.buttonDarkGray)
                     .multilineTextAlignment(.center)
             }
@@ -363,7 +363,7 @@ struct PortfolioView: View {
     private var expectedReturnSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Expected Annual Return")
-                .font(.system(size: 18, weight: .bold))
+                .font(.blinkerBold(size: 18))
                 .foregroundColor(.black)
 
             VStack(spacing: 12) {
@@ -397,13 +397,13 @@ struct PortfolioView: View {
     private func metricRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .font(.system(size: 14, weight: .regular))
+                .font(.blinker(size: 14))
                 .foregroundColor(.buttonDarkGray)
             
             Spacer()
             
             Text(value)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.blinkerSemiBold(size: 16))
                 .foregroundColor(.buttonDarkGray)
         }
     }
@@ -420,7 +420,7 @@ struct PortfolioView: View {
     private var bricksPointsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Bricks Points")
-                .font(.system(size: 18, weight: .bold))
+                .font(.blinkerBold(size: 18))
                 .foregroundColor(.buttonDarkGray)
             
             HStack {
@@ -430,7 +430,7 @@ struct PortfolioView: View {
                         .frame(width: 20, height: 20)
                     
                     Text("\(viewModel.bricksPoints)")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.blinkerBold(size: 24))
                         .foregroundColor(.buttonDarkGray)
                 }
                 
@@ -472,7 +472,7 @@ struct PortfolioView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Your Investments")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.blinkerBold(size: 18))
                     .foregroundColor(.buttonDarkGray)
                 
                 Spacer()
@@ -483,11 +483,11 @@ struct PortfolioView: View {
                 }) {
                     HStack(spacing: 4) {
                         Text("View Charts")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.blinkerSemiBold(size: 16))
                             .foregroundColor(Color(hex: "#4C4744"))
                         
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.blinkerSemiBold(size: 12))
                             .foregroundColor(.buttonDarkGray)
                     }
                 }
@@ -496,32 +496,32 @@ struct PortfolioView: View {
             HStack(spacing: 24) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Properties")
-                        .font(.system(size: 14, weight: .regular))
+                        .font(.blinker(size: 14))
                         .foregroundColor(.buttonDarkGray)
                     
                     Text("\(viewModel.propertiesCount)")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.blinkerBold(size: 18))
                         .foregroundColor(.buttonDarkGray)
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Occupancy Rate")
-                        .font(.system(size: 14, weight: .regular))
+                        .font(.blinker(size: 14))
                         .foregroundColor(.buttonDarkGray)
                     
                     Text("\(Int(viewModel.occupancyRate))%")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.blinkerBold(size: 18))
                         .foregroundColor(.buttonDarkGray)
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 4) {
                         Text("Annual Invest. Limit")
-                            .font(.system(size: 14, weight: .regular))
+                            .font(.blinker(size: 14))
                             .foregroundColor(.buttonDarkGray)
                         
                         Image(systemName: "questionmark.circle")
-                            .font(.system(size: 12))
+                            .font(.blinker(size: 12))
                             .foregroundColor(.gray)
                     }
                     
@@ -556,11 +556,11 @@ struct PortfolioView: View {
                 // Status Tag
                 HStack {
                     Image(systemName: investment.status.iconName)
-                        .font(.system(size: 10))
+                        .font(.blinker(size: 10))
                         .foregroundColor(investment.status.color)
                     
                     Text(investment.status.rawValue)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.blinkerSemiBold(size: 12))
                         .foregroundColor(investment.status.color)
                 }
                 .padding(.horizontal, 8)
@@ -570,14 +570,14 @@ struct PortfolioView: View {
                 
                 // Description
                 Text(investment.description)
-                    .font(.system(size: 14, weight: .regular))
+                    .font(.blinker(size: 14))
                     .foregroundColor(.black)
                     .lineLimit(2)
                 
                 // Investment Amount
                 HStack {
                     Text("Investment Amount:")
-                        .font(.system(size: 12, weight: .regular))
+                        .font(.blinker(size: 12))
                         .foregroundColor(.gray)
                     
                     CurrencyText.semiBold(value: investment.investmentAmount, size: 14, color: .buttonDarkGray)

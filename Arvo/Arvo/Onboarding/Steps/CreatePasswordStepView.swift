@@ -39,11 +39,11 @@ struct CreatePasswordStepView: View {
                             isPasswordVisible.toggle()
                         }) {
                             Image(systemName: isPasswordVisible ? "eye" : "eye.slash")
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.blinkerSemiBold(size: 16))
                                 .foregroundStyle(Color(.darkGray))
                         }
                     }
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.blinker(size: 16))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -80,11 +80,11 @@ struct CreatePasswordStepView: View {
                             isConfirmPasswordVisible.toggle()
                         }) {
                             Image(systemName: isConfirmPasswordVisible ? "eye" : "eye.slash")
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.blinkerSemiBold(size: 16))
                                 .foregroundStyle(Color(.darkGray))
                         }
                     }
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.blinker(size: 16))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -97,7 +97,7 @@ struct CreatePasswordStepView: View {
                 }
             }
             Text("At least 8 characters, containing a letter and a number.")
-                .font(.system(size: 12, weight: .regular))
+                .font(.blinker(size: 12))
                 .foregroundStyle(.gray)
                 .lineLimit(0)
             passwordStrengthIndicator
@@ -116,7 +116,7 @@ struct CreatePasswordStepView: View {
             }
             
             Text(passwordStrengthText)
-                .font(.system(size: 12, weight: .medium))
+                .font(.blinkerSemiBold(size: 12))
                 .foregroundStyle(passwordStrengthTextColor)
         }
     }

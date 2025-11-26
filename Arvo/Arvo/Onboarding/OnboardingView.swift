@@ -158,25 +158,49 @@ public struct OnboardingView: View {
         
         var body: some View {
             VStack(spacing: 0) {
-                // Close button (for verification flow)
-                if viewModel.configuration.flowType == .verification {
-                    HStack {
-                        Spacer()
+                // Top bar with icon/step counter and close button
+                let shouldUseCenterAlignment = step == .welcome || step == .signIn || step == .signUp || step == .confirmCode
+                
+                HStack(alignment: .top) {
+                    // Icon and step counter (left-aligned for non-center steps)
+                    if !shouldUseCenterAlignment {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Image.arvoLogo
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 40, height: 40)
+                            
+                            // Step counter (for all flows with multiple steps)
+                            if viewModel.configuration.steps.count > 1 {
+                                Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
+                                    .font(.blinkerSemiBold(size: 12))
+                                    .foregroundColor(.gray)
+                                    .tracking(0.5)
+                            }
+                        }
+                        .padding(.top, 16)
+                        .padding(.leading, 20)
+                    }
+                    
+                    Spacer()
+                    
+                    // Close button (for verification flow)
+                    if viewModel.configuration.flowType == .verification {
                         Button(action: {
                             viewModel.handleAction(.close)
                         }) {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 24))
+                                .font(.blinker(size: 24))
                                 .foregroundColor(.gray)
                         }
+                        .padding(.top, 16)
+                        .padding(.trailing, 20)
                     }
-                    .padding(.top, 16)
-                    .padding(.trailing, 20)
                 }
                 
                 // Header (tappable to dismiss keyboard)
                 header()
-                    .padding(.top, viewModel.configuration.flowType == .verification ? 8 : 20)
+                    .padding(.top, viewModel.configuration.flowType == .verification ? 8 : (shouldUseCenterAlignment ? 20 : 8))
                     .padding(.horizontal, 20)
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -374,28 +398,31 @@ public struct OnboardingView: View {
     @ViewBuilder
     private func stepHeader(for step: OnboardingStep) -> some View {
         VStack(spacing: 16) {
-            // Logo centered
-            Image.arvoLogo
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 40, height: 40)
+            // Logo centered (only for center-aligned steps)
+            let shouldUseCenterAlignment = step == .welcome || step == .signIn || step == .signUp || step == .confirmCode
             
-            // Step counter (for verification flow)
-            if viewModel.configuration.flowType == .verification && viewModel.configuration.steps.count > 1 {
-                Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.gray)
-                    .tracking(0.5)
+            if shouldUseCenterAlignment {
+                Image.arvoLogo
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 40, height: 40)
+                
+                // Step counter (for verification flow with center alignment)
+                if viewModel.configuration.flowType == .verification && viewModel.configuration.steps.count > 1 {
+                    Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
+                        .font(.blinkerSemiBold(size: 12))
+                        .foregroundColor(.gray)
+                        .tracking(0.5)
+                }
             }
             
             // Determine alignment: center for welcome, signIn, signUp, and confirmCode; leading for all others
-            let shouldUseCenterAlignment = step == .welcome || step == .signIn || step == .signUp || step == .confirmCode
             let textAlignment: TextAlignment = shouldUseCenterAlignment ? .center : .leading
             
             // Title (only if not empty)
             if !step.title.isEmpty {
                 Text(step.title)
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.blinkerBold(size: 24))
                     .foregroundColor(.black)
                     .multilineTextAlignment(textAlignment)
                     .frame(maxWidth: .infinity, alignment: shouldUseCenterAlignment ? .center : .leading)
@@ -404,7 +431,7 @@ public struct OnboardingView: View {
             // Subtitle (only if not empty)
             if !step.subtitle.isEmpty {
                 Text(step.subtitle)
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.blinker(size: 16))
                     .foregroundColor(.gray)
                     .multilineTextAlignment(textAlignment)
                     .lineLimit(nil)
@@ -487,6 +514,7 @@ public struct OnboardingView: View {
     private func primaryActionButton(for step: OnboardingStep) -> some View {
         let (title, action) = primaryActionInfo(for: step)
         let isLoading = viewModel.state == .loading && step == .createAccount
+        let isValid = viewModel.validateCurrentStep()
         
         if isLoading {
             // Show loading button with spinner for createAccount step
@@ -497,7 +525,7 @@ public struct OnboardingView: View {
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
                         .scaleEffect(0.8)
                     Text(title)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.blinkerSemiBold(size: 16))
                         .foregroundColor(.white)
                     Spacer()
                 }
@@ -512,9 +540,10 @@ public struct OnboardingView: View {
             PrimaryButton(
                 title: title,
                 style: .primary,
-                state: viewModel.state == .loading ? .disabled : .normal,
+                state: (viewModel.state == .loading || !isValid) ? .disabled : .normal,
                 widthMode: .fullWidth,
                 action: {
+                    guard isValid else { return }
                     withAnimation {
                         isAnimating = true
                     }
@@ -526,6 +555,7 @@ public struct OnboardingView: View {
                     }
                 }
             )
+            .opacity(isValid ? 1.0 : 0.8)
         }
     }
     
@@ -541,13 +571,13 @@ public struct OnboardingView: View {
                 // No account yet? Sign Up link
                 HStack {
                     Text("No account yet?")
-                        .font(.system(size: 14, weight: .regular))
+                        .font(.blinker(size: 14))
                         .foregroundColor(.gray)
                     
                     Button("Sign Up") {
                         viewModel.switchToSignUpFlow()
                     }
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 }
                 .padding(.horizontal, 20)
@@ -560,13 +590,13 @@ public struct OnboardingView: View {
                 // Already have account? Sign In link
                 HStack {
                     Text("Already have an account?")
-                        .font(.system(size: 14, weight: .regular))
+                        .font(.blinker(size: 14))
                         .foregroundColor(.gray)
                     
                     Button("Sign In") {
                         viewModel.switchToSignInFlow()
                     }
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 }
                 .padding(.horizontal, 20)
@@ -576,7 +606,7 @@ public struct OnboardingView: View {
                 Button("< Back to Login") {
                     viewModel.handleAction(.back)
                 }
-                .font(.system(size: 14, weight: .medium))
+                .font(.blinkerSemiBold(size: 14))
                 .foregroundColor(.gray)
                 
                 Spacer()
@@ -584,7 +614,7 @@ public struct OnboardingView: View {
                 Button("Resend Code") {
                     viewModel.handleAction(.resendCode)
                 }
-                .font(.system(size: 14, weight: .medium))
+                .font(.blinkerSemiBold(size: 14))
                 .foregroundColor(.gray)
             }
             .padding(.horizontal, 20)
@@ -624,15 +654,24 @@ public struct OnboardingView: View {
                     viewModel.handleAction(.doThisLater)
                 }
             )
+        case .investmentAmount:
+            PrimaryButton(
+                title: "Do this later",
+                style: .secondary,
+                widthMode: .fullWidth,
+                action: {
+                    viewModel.handleAction(.doThisLater)
+                }
+            )
         case .forgotPassword:
             Button(action: {
                 viewModel.handleAction(.backToLogin)
             }) {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.blinkerSemiBold(size: 14))
                     Text("Back to Login")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.blinkerSemiBold(size: 16))
                 }
                 .foregroundStyle(.gray)
             }
@@ -643,7 +682,7 @@ public struct OnboardingView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
                     Text("Back to Login")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.blinkerSemiBold(size: 16))
                 }
                 .foregroundStyle(.gray)
             }
@@ -652,7 +691,7 @@ public struct OnboardingView: View {
                 viewModel.handleAction(.cancelPassword)
             }) {
                 Text("Cancel")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.blinkerSemiBold(size: 16))
                     .foregroundStyle(.gray)
             }
         default:
@@ -670,7 +709,7 @@ public struct OnboardingView: View {
                     .frame(height: 1)
                 
                 Text("or")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.gray)
                     .padding(.horizontal, 16)
                 
@@ -712,10 +751,10 @@ public struct OnboardingView: View {
         }) {
             HStack(spacing: 4) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
 
                 Text("Back")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
             }
             .padding(.top, 8)
             .foregroundStyle(Color.darkGray)

@@ -20,7 +20,7 @@ struct ResidentialSituationStepView: View {
             }) {
                 HStack {
                     Text(viewModel.userData.residentialSituation.isEmpty ? "Choose an option" : viewModel.userData.residentialSituation)
-                        .font(.system(size: 16, weight: .regular))
+                        .font(.blinker(size: 16))
                         .foregroundColor(viewModel.userData.residentialSituation.isEmpty ? .gray : .black)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
@@ -28,7 +28,7 @@ struct ResidentialSituationStepView: View {
                     Spacer()
                     
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.blinkerSemiBold(size: 14))
                         .foregroundColor(.gray)
                 }
                 .padding(.horizontal, 16)
@@ -44,7 +44,7 @@ struct ResidentialSituationStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .padding(.top, 8)
             }

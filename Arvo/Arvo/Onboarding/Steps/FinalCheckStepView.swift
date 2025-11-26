@@ -43,7 +43,7 @@ struct FinalCheckStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .padding(.top, 8)
             }
@@ -56,11 +56,11 @@ struct FinalCheckStepView: View {
         }) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: isChecked.wrappedValue ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 20, weight: .regular))
+                    .font(.blinker(size: 20))
                     .foregroundColor(isChecked.wrappedValue ? .green : .gray)
                 
                 Text(text)
-                    .font(.system(size: 14, weight: .regular))
+                    .font(.blinker(size: 14))
                     .foregroundColor(.black)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,28 +80,28 @@ struct PDFViewerPlaceholder: View {
                 // Simulated PDF toolbar
                 HStack {
                     Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 16))
+                        .font(.blinker(size: 16))
                         .foregroundColor(.white)
                     
                     Spacer()
                     
                     Text("1 / 2")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.blinkerSemiBold(size: 14))
                         .foregroundColor(.white)
                     
                     Spacer()
                     
                     HStack(spacing: 16) {
                         Image(systemName: "minus")
-                            .font(.system(size: 16))
+                            .font(.blinker(size: 16))
                             .foregroundColor(.white)
                         
                         Text("100%")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.blinkerSemiBold(size: 14))
                             .foregroundColor(.white)
                         
                         Image(systemName: "plus")
-                            .font(.system(size: 16))
+                            .font(.blinker(size: 16))
                             .foregroundColor(.white)
                     }
                 }

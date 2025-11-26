@@ -29,11 +29,17 @@ struct SignUpStepView: View {
                 ),
                 password: Binding(
                     get: { viewModel.userData.password },
-                    set: { viewModel.updateUserData(\.password, value: $0) }
+                    set: { 
+                        viewModel.updateUserData(\.password, value: $0)
+                        // Show password strength indicator when password is not empty
+                        if !$0.isEmpty {
+                            isPasswordFieldFocused = true
+                        }
+                    }
                 ),
                 emailPlaceholder: "Enter your email",
                 passwordPlaceholder: "Password",
-                errorMessage: nil, // Don't show errors when form is empty
+                errorMessage: viewModel.errorMessage,
                 forgotPasswordText: "", // Empty string to hide forgot password
                 onForgotPassword: nil, // No forgot password action for sign-up
                 onEmailChange: { _ in
@@ -44,12 +50,18 @@ struct SignUpStepView: View {
                 }
             )
             
-            // Password strength indicator (only show when password field is focused)
-            if isPasswordFieldFocused {
+            // Password strength indicator (show when password field is focused or password is not empty)
+            if isPasswordFieldFocused || !viewModel.userData.password.isEmpty {
                 passwordStrengthIndicator
                     .padding(.top, 2)
                     .transition(.opacity.combined(with: .move(edge: .top)))
                     .animation(.easeInOut(duration: 0.3), value: isPasswordFieldFocused)
+            }
+        }
+        .onAppear {
+            // Show password strength indicator if password is already filled (e.g., when switching from sign-in)
+            if !viewModel.userData.password.isEmpty {
+                isPasswordFieldFocused = true
             }
         }
     }
@@ -57,7 +69,7 @@ struct SignUpStepView: View {
     private var passwordStrengthIndicator: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(passwordHelpText)
-              .font(.system(size: 12, weight: .regular))
+              .font(.blinker(size: 12))
               .foregroundColor(.gray)
               .padding(.bottom, 2)
 
@@ -72,7 +84,7 @@ struct SignUpStepView: View {
                 }
 
                 Text(passwordStrengthText)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.blinkerSemiBold(size: 12))
                     .foregroundColor(passwordStrengthTextColor)
             }
             .padding(.top, 2)

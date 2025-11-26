@@ -8,35 +8,36 @@
 import SwiftUI
 import DesignSystem
 
+typealias InvestmentSlider = DesignSystem.Slider
+
 struct InvestmentAmountStepView: View {
     @ObservedObject var viewModel: OnboardingViewModel
     @State private var investmentAmount: Double = 500
     
     var body: some View {
         VStack(spacing: 20) {
-            // Monthly investment amount display
-            VStack(alignment: .leading, spacing: 12) {
+            // Monthly investment amount display with question
+            VStack(alignment: .leading, spacing: 16) {
+                // Question text
+                Text("How much do you plan to invest per month?")
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(.darkGray)
+                
+                // Investment amount display
                 Text("Up to AED \(Int(investmentAmount).formatted())")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.blinkerBold(size: 20))
                     .foregroundColor(.black)
                 
-                // Slider
-                Slider(
+                // Slider using DesignSystem component
+                InvestmentSlider(
                     value: $investmentAmount,
-                    in: 500...350000,
-                    step: 500
-                ) {
-                    Text("Investment Amount")
-                } minimumValueLabel: {
-                    Text("AED 500")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.gray)
-                } maximumValueLabel: {
-                    Text("AED 350K")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.gray)
-                }
-                .accentColor(Color.primaryOrange)
+                    question: nil,
+                    valueFormatter: nil,
+                    minValue: 500,
+                    maxValue: 350000,
+                    step: 500,
+                    style: .primary
+                )
             }
             
             // Investment projection
@@ -45,7 +46,7 @@ struct InvestmentAmountStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(Color.primaryOrange)
                     .padding(.top, 8)
             }
@@ -67,27 +68,28 @@ struct InvestmentAmountStepView: View {
     }
     
     private var investmentProjectionCard: some View {
-        VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("After 10 years, you could have a portfolio worth")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.black)
-                .multilineTextAlignment(.center)
+                .font(.blinker(size: 14))
+                .foregroundColor(.darkGray)
+                .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
             
             Text("AED \(projectedPortfolioValue.formatted())")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(.green)
+                .font(.blinkerBold(size: 24))
+                .foregroundColor(Color.secondaryGreen2)
             
             Text("with a monthly income of AED \(projectedMonthlyIncome.formatted())")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.black)
-                .multilineTextAlignment(.center)
+                .font(.blinker(size: 14))
+                .foregroundColor(.darkGray)
+                .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
-        .background(Color.gray.opacity(0.05))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.cardBackgroundLight)
         .cornerRadius(12)
     }
     

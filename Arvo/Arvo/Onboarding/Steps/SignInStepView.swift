@@ -25,7 +25,7 @@ struct SignInStepView: View {
                 ),
                 emailPlaceholder: "Enter your email",
                 passwordPlaceholder: "Password",
-                errorMessage: nil, // Don't show errors when form is empty
+                errorMessage: viewModel.errorMessage,
                 forgotPasswordText: "Forgot Password?",
                 onForgotPassword: {
                     viewModel.handleAction(.forgotPassword)

@@ -93,9 +93,24 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     }
 
     deinit {
+        // Clean up callbacks to prevent retain cycles
+        onAnnotationTapped = nil
+        
+        // Clean up cluster manager callbacks on MainActor
+        // Since ClusterManager is @MainActor, we need to access it on MainActor
+        if let clusterManager = clusterManager {
+            MainActor.assumeIsolated {
+                clusterManager.onPropertyTapped = nil
+                clusterManager.onClusterTapped = nil
+            }
+        }
+        
         // Clean up building resources when view model is deallocated
-        Task {
-            await MapTilerManager.shared.cleanupResources(mapView)
+        // Capture mapView strongly to avoid accessing self during deallocation
+        // Use Task.detached to ensure it doesn't capture self
+        let mapViewToCleanup = mapView
+        Task.detached { @MainActor in
+            await MapTilerManager.shared.cleanupResources(mapViewToCleanup)
         }
     }
 

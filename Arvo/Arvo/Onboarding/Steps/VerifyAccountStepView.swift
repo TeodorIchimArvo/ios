@@ -16,7 +16,7 @@ struct VerifyAccountStepView: View {
         VStack(spacing: 20) {
             // Instruction text
             Text(instructionText)
-                .font(.system(size: 14, weight: .medium))
+                .font(.blinkerSemiBold(size: 14))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,7 +35,7 @@ struct VerifyAccountStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .padding(.top, 8)
             }
@@ -98,7 +98,7 @@ struct VerifyAccountStepView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.blinkerSemiBold(size: 16))
                     .foregroundColor(.black)
                 
                 Spacer()
@@ -106,17 +106,17 @@ struct VerifyAccountStepView: View {
                 if showExample {
                     HStack(spacing: 4) {
                         Text("Example")
-                            .font(.system(size: 14, weight: .regular))
+                            .font(.blinker(size: 14))
                             .foregroundColor(.gray)
                         Image(systemName: "arrow.up.right")
-                            .font(.system(size: 12, weight: .regular))
+                            .font(.blinker(size: 12))
                             .foregroundColor(.gray)
                     }
                 }
             }
             
             Text(description)
-                .font(.system(size: 14, weight: .regular))
+                .font(.blinker(size: 14))
                 .foregroundColor(.gray)
                 .multilineTextAlignment(.leading)
         }

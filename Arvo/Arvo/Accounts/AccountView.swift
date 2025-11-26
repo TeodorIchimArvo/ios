@@ -18,127 +18,51 @@ struct AccountView: View {
     @State private var isLoggingOut = false
     @State private var showingDeleteAccountAlert = false
     @State private var isDeletingAccount = false
+    @State private var notificationsEnabled = true
+    @State private var selectedCurrency = "AED"
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 20) {
-                Text("Accounts")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
+            VStack(spacing: 0) {
+                // Fixed Header Section
+                headerView
                 
-                Text("Accounts functionality coming soon")
-                    .foregroundStyle(.secondary)
-                
-                // Logout Section
-                VStack(spacing: 16) {
-                    Divider()
-                    
-                    Text("Account Actions")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    
-                    PrimaryButton(
-                        title: isLoggingOut ? "Signing Out..." : "Sign Out",
-                        style: .destructive,
-                        state: isLoggingOut ? .disabled : .normal,
-                        action: {
-                            showingLogoutAlert = true
-                        }
-                    )
-                    
-                    PrimaryButton(
-                        title: isDeletingAccount ? "Deleting Account..." : "Delete Account",
-                        style: .destructive,
-                        state: isDeletingAccount ? .disabled : .normal,
-                        action: {
-                            showingDeleteAccountAlert = true
-                        }
-                    )
-                    
-                    // Debug button for testing
-                    if debugManager.shouldShowDebugFeatures {
-                        PrimaryButton(
-                            title: "Clear All Data (Debug)",
-                            style: .secondary,
-                            action: {
-                                OnboardingManager.shared.clearAllData()
-                            }
-                        )
-                    }
-                }
-                .padding()
-                .background(Color.filterLightGray.opacity(0.3))
-                .cornerRadius(12)
-                
-                // Debug Controls Section
-                if debugManager.shouldShowDebugFeatures {
-                    VStack(spacing: 16) {
-                        Divider()
+                // Scrollable Content
+                ScrollView {
+                    VStack(spacing: 0) {
+                        // User Information Card
+                        userInfoCard
+                            .padding(.horizontal, 16)
+                            .padding(.top, 24)
                         
-                        Text("Debug Features")
-                            .font(.headline)
-                            .foregroundColor(.orange)
+                        // Settings Section
+                        settingsSection
+                            .padding(.horizontal, 16)
+                            .padding(.top, 32)
                         
-                        // Test Country Picker
-                        NavigationLink(destination: TestCountryPickerView()) {
-                            HStack {
-                                Image(systemName: "globe")
-                                Text("Test Country Picker")
-                            }
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Color.primaryOrange)
-                            .padding()
-                            .background(Color.filterLightGray)
-                            .cornerRadius(8)
+                        // Contact Us Section
+                        contactUsSection
+                            .padding(.horizontal, 16)
+                            .padding(.top, 32)
+                        
+                        // Logout Button
+                        logoutButton
+                            .padding(.horizontal, 16)
+                            .padding(.top, 32)
+                        
+                        // Development Section
+                        if debugManager.shouldShowDebugFeatures {
+                            developmentSection
+                                .padding(.horizontal, 16)
+                                .padding(.top, 32)
                         }
                         
-                        
-                        // Confetti Demo Button
-                        PrimaryButton(
-                            title: "🎉 Trigger Confetti",
-                            style: .secondary,
-                            action: {
-                                triggerConfetti()
-                            }
-                        )
-                        
-                        // Onboarding Test Buttons
-                        VStack(spacing: 8) {
-                            PrimaryButton(title: "Run SignUp", action: {
-                                OnboardingManager.shared.startOnboarding(flow: .signUp)
-                            })
-                            PrimaryButton(title: "Run LogIn", action: {
-                                OnboardingManager.shared.startOnboarding(flow: .logIn)
-                            })
-                        }
-                    }
-                    .padding()
-                    .background(Color.filterLightGray.opacity(0.3))
-                    .cornerRadius(12)
-                } else {
-                    // Regular onboarding buttons (always visible)
-                    VStack(spacing: 8) {
-                        PrimaryButton(
-                            title: "🎉 Trigger Confetti",
-                            style: .secondary,
-                            action: {
-                                triggerConfetti()
-                            }
-                        )
-                        
-                        PrimaryButton(title: "Run SignUp", action: {
-                            OnboardingManager.shared.startOnboarding(flow: .signUp)
-                        })
-                        PrimaryButton(title: "Run LogIn", action: {
-                            OnboardingManager.shared.startOnboarding(flow: .logIn)
-                        })
-                        PrimaryButton(title: "Run ForgotPassword", action: {
-                          OnboardingManager.shared.startOnboarding(flow: .forgotPassword)
-                        })
+                        Spacer(minLength: 100) // Space for tab bar
                     }
                 }
             }
-            .navigationTitle(•"accounts_tab")
+            .background(Color(hex: "#F4F4F1")) // Light beige background
+            .navigationBarHidden(true)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if debugManager.isDebugModeEnabled {
@@ -146,7 +70,7 @@ struct AccountView: View {
                             debugManager.toggleDebugControls()
                         }) {
                             Image(systemName: debugManager.showDebugControls ? "eye.slash" : "eye")
-                                .foregroundColor(.orange)
+                                .foregroundColor(.primaryOrange)
                         }
                     }
                 }
@@ -181,10 +105,354 @@ struct AccountView: View {
             } message: {
                 Text("Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently removed.")
             }
+            .navigationDestination(for: AccountNavigation.self) { destination in
+                switch destination {
+                case .testCountryPicker:
+                    TestCountryPickerView()
+                default:
+                    EmptyView()
+                }
+            }
         }
     }
     
-    // MARK: - Private Methods
+    // MARK: - Header View
+    private var headerView: some View {
+        HStack {
+            Text("Account")
+                .font(.blinkerBold(size: 24))
+                .foregroundColor(Color(hex: "#252322"))
+            
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+    
+    // MARK: - User Information Card
+    private var userInfoCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    // Username
+                    Text(authService.displayName ?? "Username")
+                        .font(.blinkerBold(size: 18))
+                        .foregroundColor(.black)
+                    
+                    // Email
+                    Text(authService.currentUser?.email ?? "login@gmail.com")
+                        .font(.blinker(size: 14))
+                        .foregroundColor(.gray)
+                }
+                
+                Spacer()
+            }
+            
+            // Join Date
+            HStack(spacing: 0) {
+                if let createdAt = authService.currentUser?.createdAt {
+                  Text("Joined \(formatDate(createdAt))")
+                    .font(.blinker(size: 12))
+                    .foregroundColor(.gray)
+                }
+
+                Spacer()
+
+                // Delete Account Button
+                Button(action: {
+                    showingDeleteAccountAlert = true
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "trash")
+                            .font(.blinker(size: 14))
+                        Text("Delete Account")
+                            .font(.blinkerSemiBold(size: 14))
+                    }
+                    .foregroundColor(Color(red: 0.6, green: 0.4, blue: 0.3)) // Reddish-brown color
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.white)
+        .cornerRadius(16)
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.filterBorderGray, lineWidth: 1)
+        }
+    }
+    
+    // MARK: - Settings Section
+    private var settingsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Settings")
+                .font(.blinkerBold(size: 18))
+                .foregroundColor(.buttonDarkGray)
+            
+            VStack(spacing: 12) {
+                // Currency Option
+                settingsRow(
+                    icon: Image(systemName: "wallet.fill"),
+                    title: "Currency",
+                    trailing: {
+                        HStack(spacing: 4) {
+                            Text(selectedCurrency)
+                                .font(.blinker(size: 14))
+                                .foregroundColor(.black)
+                            Image(systemName: "chevron.right")
+                                .font(.blinker(size: 12))
+                                .foregroundColor(.gray)
+                        }
+                    },
+                    action: {
+                        // Navigate to currency selection
+                    }
+                )
+                
+                // Notifications Option
+                Button(action: {}) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.fill")
+                            .font(.blinker(size: 16))
+                            .foregroundColor(.black)
+                            .frame(width: 20, height: 20)
+                        
+                        Text("Notifications")
+                            .font(.blinker(size: 14))
+                            .foregroundColor(.black)
+                        
+                        Spacer()
+                        
+                        Toggle("", isOn: $notificationsEnabled)
+                            .tint(.primaryOrange)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(Color.white)
+                    .cornerRadius(12)
+                    .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+                }
+                
+                // Blog and FAQ Option
+                settingsRow(
+                    icon: Image(systemName: "bubble.left.and.bubble.right.fill"),
+                    title: "Blog and FAQ",
+                    trailing: {
+                        Image(systemName: "arrow.up.right.square")
+                            .font(.blinker(size: 14))
+                            .foregroundColor(.gray)
+                    },
+                    action: {
+                        // Open blog/FAQ
+                    }
+                )
+            }
+        }
+    }
+    
+    // MARK: - Contact Us Section
+    private var contactUsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Contact Us")
+                .font(.blinkerBold(size: 18))
+                .foregroundColor(.buttonDarkGray)
+            
+            VStack(spacing: 12) {
+                // WhatsApp Option
+                contactRow(
+                    icon: Image(systemName: "message.fill"),
+                    title: "Chat on Whats App",
+                    iconColor: .green,
+                    action: {
+                        // Open WhatsApp
+                    }
+                )
+                
+                // Email Option
+                contactRow(
+                    icon: Image(systemName: "envelope.fill"),
+                    title: "Send an Email",
+                    iconColor: .gray,
+                    action: {
+                        // Open email
+                    }
+                )
+            }
+        }
+    }
+    
+    // MARK: - Logout Button
+    private var logoutButton: some View {
+        Button(action: {
+            showingLogoutAlert = true
+        }) {
+            HStack(spacing: 8) {
+                Image(systemName: "power")
+                    .font(.blinker(size: 16))
+                Text("Logout")
+                    .font(.blinkerSemiBold(size: 16))
+            }
+            .foregroundColor(.black)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(Color.white)
+            .cornerRadius(12)
+            .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+        }
+    }
+    
+    // MARK: - Development Section
+    private var developmentSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Development")
+                .font(.blinkerBold(size: 18))
+                .foregroundColor(.buttonDarkGray)
+            
+            VStack(spacing: 12) {
+                // Test Country Picker
+                developmentRow(
+                    icon: Image(systemName: "globe"),
+                    title: "Test Country Picker",
+                    action: {
+                        path.append(.testCountryPicker)
+                    }
+                )
+                
+                // Confetti Demo
+                developmentRow(
+                    icon: Image(systemName: "sparkles"),
+                    title: "Trigger Confetti",
+                    action: {
+                        triggerConfetti()
+                    }
+                )
+                
+                // Onboarding Test Buttons
+                developmentRow(
+                    icon: Image(systemName: "person.badge.plus"),
+                    title: "Run SignUp",
+                    action: {
+                        OnboardingManager.shared.startOnboarding(flow: .signUp)
+                    }
+                )
+                
+                developmentRow(
+                    icon: Image(systemName: "person.fill.checkmark"),
+                    title: "Run LogIn",
+                    action: {
+                        OnboardingManager.shared.startOnboarding(flow: .logIn)
+                    }
+                )
+                
+                developmentRow(
+                    icon: Image(systemName: "key.fill"),
+                    title: "Run ForgotPassword",
+                    action: {
+                        OnboardingManager.shared.startOnboarding(flow: .forgotPassword)
+                    }
+                )
+                
+                // Clear All Data
+                developmentRow(
+                    icon: Image(systemName: "trash.fill"),
+                    title: "Clear All Data (Debug)",
+                    action: {
+                        OnboardingManager.shared.clearAllData()
+                    }
+                )
+            }
+        }
+    }
+    
+    // MARK: - Helper Views
+    private func settingsRow<Content: View>(
+        icon: Image,
+        title: String,
+        @ViewBuilder trailing: () -> Content,
+        action: (() -> Void)?
+    ) -> some View {
+        Button(action: action ?? {}) {
+            HStack(spacing: 12) {
+                icon
+                    .font(.blinker(size: 16))
+                    .foregroundColor(.black)
+                    .frame(width: 20, height: 20)
+                
+                Text(title)
+                    .font(.blinker(size: 14))
+                    .foregroundColor(.black)
+                
+                Spacer()
+                
+                trailing()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color.white)
+            .cornerRadius(12)
+            .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+        }
+        .disabled(action == nil)
+    }
+    
+    private func contactRow(
+        icon: Image,
+        title: String,
+        iconColor: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                icon
+                    .font(.blinker(size: 16))
+                    .foregroundColor(iconColor)
+                    .frame(width: 20, height: 20)
+                
+                Text(title)
+                    .font(.blinker(size: 14))
+                    .foregroundColor(.black)
+                
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(Color.white)
+            .cornerRadius(8)
+            .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        }
+    }
+    
+    private func developmentRow(
+        icon: Image,
+        title: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                icon
+                    .font(.blinker(size: 16))
+                    .foregroundColor(.primaryOrange)
+                    .frame(width: 20, height: 20)
+                
+                Text(title)
+                    .font(.blinker(size: 14))
+                    .foregroundColor(.black)
+                
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color.white)
+            .cornerRadius(12)
+            .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+        }
+    }
+    
+    // MARK: - Helper Methods
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d, yyyy"
+        return formatter.string(from: date)
+    }
     
     private func triggerConfetti() {
         ConfettiManager.shared.triggerConfetti(particleCount: 75, duration: 4.0)

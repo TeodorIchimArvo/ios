@@ -37,11 +37,11 @@ struct WelcomeStepView: View {
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(.black)
 
                 Text(description)
-                    .font(.system(size: 12, weight: .regular))
+                    .font(.blinker(size: 12))
                     .foregroundStyle(.gray)
             }
             

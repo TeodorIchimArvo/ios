@@ -28,8 +28,19 @@ public class OnboardingViewModel: ObservableObject {
     private var appleNameData: (givenName: String?, familyName: String?)? = nil
 
     // MARK: - Persistence Keys
-    private let onboardingProgressKey = "onboarding_progress_step_index"
-    private let onboardingUserDataKey = "onboarding_user_data"
+    private var onboardingProgressKey: String {
+        guard let userId = authService.currentUser?.id.uuidString else {
+            return "onboarding_progress_step_index"
+        }
+        return "onboarding_progress_step_index_\(userId)"
+    }
+    
+    private var onboardingUserDataKey: String {
+        guard let userId = authService.currentUser?.id.uuidString else {
+            return "onboarding_user_data"
+        }
+        return "onboarding_user_data_\(userId)"
+    }
 
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
@@ -79,11 +90,19 @@ public class OnboardingViewModel: ObservableObject {
 
     /// Restore onboarding progress from UserDefaults
     private func restoreOnboardingProgress() {
+        // Only restore if user is authenticated
+        guard authService.isAuthenticated,
+              let currentUserId = authService.currentUser?.id.uuidString else {
+            // Clear any old data if user is not authenticated
+            clearOldOnboardingData()
+            return
+        }
+        
         let savedStepIndex = UserDefaults.standard.integer(forKey: onboardingProgressKey)
 
-        // Only restore if we have a valid saved step and user is authenticated
-        if savedStepIndex > 0 && authService.isAuthenticated {
-            print("🔄 Restoring onboarding progress: step \(savedStepIndex)")
+        // Only restore if we have a valid saved step
+        if savedStepIndex > 0 {
+            print("🔄 Restoring onboarding progress: step \(savedStepIndex) for user \(currentUserId)")
             isRestoringProgress = true
             currentStepIndex = savedStepIndex
 
@@ -91,12 +110,38 @@ public class OnboardingViewModel: ObservableObject {
             if let userDataData = UserDefaults.standard.data(forKey: onboardingUserDataKey),
                let restoredUserData = try? JSONDecoder().decode(OnboardingUserData.self, from: userDataData) {
                 userData = restoredUserData
-                print("✅ Restored user data from previous session")
+                print("✅ Restored user data from previous session for user \(currentUserId)")
             }
 
             // Reset the flag after view updates to allow view to update without animation
             DispatchQueue.main.async {
                 self.isRestoringProgress = false
+            }
+        } else {
+            // Clear any old data from previous users
+            clearOldOnboardingData()
+        }
+    }
+    
+    /// Clear onboarding progress from previous users (not the current user)
+    private func clearOldOnboardingData() {
+        guard let currentUserId = authService.currentUser?.id.uuidString else {
+            // If no user, clear all onboarding data
+            UserDefaults.standard.removeObject(forKey: "onboarding_progress_step_index")
+            UserDefaults.standard.removeObject(forKey: "onboarding_user_data")
+            return
+        }
+        
+        // Clear old keys that don't match current user
+        let allKeys = UserDefaults.standard.dictionaryRepresentation().keys
+        for key in allKeys {
+            if key.starts(with: "onboarding_progress_step_index") && !key.contains(currentUserId) {
+                UserDefaults.standard.removeObject(forKey: key)
+                print("🗑️ Cleared old onboarding progress: \(key)")
+            }
+            if key.starts(with: "onboarding_user_data") && !key.contains(currentUserId) {
+                UserDefaults.standard.removeObject(forKey: key)
+                print("🗑️ Cleared old user data: \(key)")
             }
         }
     }
@@ -527,7 +572,10 @@ public class OnboardingViewModel: ObservableObject {
         state = .idle
         errorMessage = nil
 
-        // Try to restore progress, otherwise start from beginning
+        // Clear old data from previous users first
+        clearOldOnboardingData()
+
+        // Try to restore progress for current user, otherwise start from beginning
         restoreOnboardingProgress()
 
         // If no progress was restored, start from beginning
@@ -694,6 +742,24 @@ public class OnboardingViewModel: ObservableObject {
             print("   - Validating sign-up data before proceeding")
             Task {
                 await validateAndProceedFromCreateAccount()
+            }
+        } else if currentStep == .verifyIdentity {
+            // For verifyIdentity step, only allow progression if verification is complete
+            if userData.isIdentityVerified {
+                print("   - Identity verified, moving to next step")
+                moveToNextStep()
+            } else {
+                print("   - Identity verification not complete, cannot proceed")
+                showError("Please complete identity verification before continuing")
+            }
+        } else if currentStep == .verifyAccount {
+            // For verifyAccount step, only allow progression if verification is complete
+            if userData.isAddressVerified {
+                print("   - Address verified, moving to next step")
+                moveToNextStep()
+            } else {
+                print("   - Address verification not complete, cannot proceed")
+                showError("Please complete address verification before continuing")
             }
         } else if isLastStep {
             print("   - Completing onboarding (last step)")
@@ -952,13 +1018,13 @@ public class OnboardingViewModel: ObservableObject {
             print("   - Notifications step: moving to next step")
             moveToNextStep()
         } else if configuration.flowType == .verification {
-            // For verification flow, dismiss the view
+            // For verification flow, dismiss the view (allows skipping verification steps)
             print("   - Verification flow: completing onboarding and dismissing")
             completeOnboarding()
         } else {
             // For other steps, move to next step
             print("   - Other step: moving to next step")
-        moveToNextStep()
+            moveToNextStep()
         }
     }
 

@@ -16,7 +16,7 @@ struct NotificationsStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .padding(.top, 8)
             }
@@ -33,11 +33,11 @@ struct NotificationsStepView: View {
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 Text(description)
-                    .font(.system(size: 12, weight: .regular))
+                    .font(.blinker(size: 12))
                     .foregroundColor(.gray)
             }
             

@@ -18,13 +18,13 @@ struct TermsAndConditionsStepView: View {
                     // Section 1
                     VStack(alignment: .leading, spacing: 8) {
                         Text("What is Lorem Ipsum?")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.blinkerSemiBold(size: 16))
                             .foregroundColor(.black)
                         
                         Text("""
                         Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.
                         """)
-                            .font(.system(size: 14, weight: .regular))
+                            .font(.blinker(size: 14))
                             .foregroundColor(.darkGray)
                             .lineSpacing(4)
                     }
@@ -32,13 +32,13 @@ struct TermsAndConditionsStepView: View {
                     // Section 2
                     VStack(alignment: .leading, spacing: 8) {
                         Text("What is Lorem Ipsum?")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.blinkerSemiBold(size: 16))
                             .foregroundColor(.black)
                         
                         Text("""
                         Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum....
                         """)
-                            .font(.system(size: 14, weight: .regular))
+                            .font(.blinker(size: 14))
                             .foregroundColor(.darkGray)
                             .lineSpacing(4)
                     }
@@ -49,7 +49,7 @@ struct TermsAndConditionsStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .padding(.top, 8)
             }

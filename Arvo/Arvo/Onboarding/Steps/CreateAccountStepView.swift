@@ -20,7 +20,7 @@ struct CreateAccountStepView: View {
             // First Name
             VStack(alignment: .leading, spacing: 8) {
                 Text("First Name")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 TextInput(
@@ -35,7 +35,7 @@ struct CreateAccountStepView: View {
             // Last Name
             VStack(alignment: .leading, spacing: 8) {
                 Text("Last Name")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 TextInput(
@@ -50,7 +50,7 @@ struct CreateAccountStepView: View {
             // Email (pre-filled)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Email")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 TextInput(
@@ -65,7 +65,7 @@ struct CreateAccountStepView: View {
             // Phone Number
             VStack(alignment: .leading, spacing: 8) {
                 Text("Phone Number")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 PhoneNumberInput(
@@ -83,7 +83,7 @@ struct CreateAccountStepView: View {
             // Date of Birth
             VStack(alignment: .leading, spacing: 8) {
                 Text("Date of Birth")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 Button(action: {
@@ -91,13 +91,13 @@ struct CreateAccountStepView: View {
                 }) {
                     HStack {
                         Text(viewModel.userData.dateOfBirth.isEmpty ? "Date of Birth" : viewModel.userData.dateOfBirth)
-                            .font(.system(size: 16, weight: .regular))
+                            .font(.blinker(size: 16))
                             .foregroundColor(viewModel.userData.dateOfBirth.isEmpty ? .gray : .black)
                         
                         Spacer()
                         
                         Image(systemName: "calendar")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.blinkerSemiBold(size: 16))
                             .foregroundColor(.gray)
                     }
                     .padding(.horizontal, 16)
@@ -114,7 +114,7 @@ struct CreateAccountStepView: View {
             // Citizenship
             VStack(alignment: .leading, spacing: 8) {
                 Text("Citizenship")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 Button(action: {
@@ -122,13 +122,13 @@ struct CreateAccountStepView: View {
                 }) {
                     HStack {
                         Text(viewModel.userData.citizenship.isEmpty ? "Citizenship" : viewModel.userData.citizenship)
-                            .font(.system(size: 16, weight: .regular))
+                            .font(.blinker(size: 16))
                             .foregroundColor(viewModel.userData.citizenship.isEmpty ? .gray : .black)
                         
                         Spacer()
                         
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.blinker(size: 12))
                             .foregroundColor(.gray)
                     }
                     .padding(.horizontal, 16)
@@ -145,7 +145,7 @@ struct CreateAccountStepView: View {
             // Residency
             VStack(alignment: .leading, spacing: 8) {
                 Text("Residency")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 Button(action: {
@@ -153,13 +153,13 @@ struct CreateAccountStepView: View {
                 }) {
                     HStack {
                         Text(viewModel.userData.residency.isEmpty ? "Residency" : viewModel.userData.residency)
-                            .font(.system(size: 16, weight: .regular))
+                            .font(.blinker(size: 16))
                             .foregroundColor(viewModel.userData.residency.isEmpty ? .gray : .black)
                         
                         Spacer()
                         
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.blinker(size: 12))
                             .foregroundColor(.gray)
                     }
                     .padding(.horizontal, 16)
@@ -176,7 +176,7 @@ struct CreateAccountStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .padding(.top, 8)
             }
@@ -267,7 +267,7 @@ struct CreateAccountStepView: View {
                         showDatePicker = false
                     }) {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 24))
+                            .font(.blinker(size: 24))
                             .foregroundColor(.gray)
                     }
                 }
@@ -276,7 +276,7 @@ struct CreateAccountStepView: View {
                         showDatePicker = false
                     }) {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 24))
+                            .font(.blinker(size: 24))
                             .foregroundColor(.primaryOrange)
                     }
                 }

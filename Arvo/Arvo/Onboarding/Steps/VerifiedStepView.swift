@@ -23,17 +23,17 @@ struct VerifiedStepView: View {
     private func successDetail(icon: String, title: String, description: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 20, weight: .medium))
+                .font(.blinkerSemiBold(size: 20))
                 .foregroundColor(.green)
                 .frame(width: 24, height: 24)
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 Text(description)
-                    .font(.system(size: 12, weight: .regular))
+                    .font(.blinker(size: 12))
                     .foregroundColor(.gray)
             }
             

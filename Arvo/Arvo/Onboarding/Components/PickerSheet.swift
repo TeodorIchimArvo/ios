@@ -96,7 +96,7 @@ public struct PickerSheet<Item: Identifiable>: View {
                         isPresented.wrappedValue = false
                     }) {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 24))
+                            .font(.blinker(size: 24))
                             .foregroundColor(.gray)
                     }
                 }
@@ -132,7 +132,7 @@ public extension PickerSheet where Item == DropdownOption {
             onSelect: onSelect,
             itemContent: { option in
                 Text(option.title)
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.blinker(size: 16))
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
@@ -157,16 +157,16 @@ public extension PickerSheet where Item == DesignSystem.Country {
             itemContent: { country in
                 HStack {
                     Text(country.flag)
-                        .font(.system(size: 20))
+                        .font(.blinker(size: 20))
                     
                     Text(country.name)
-                        .font(.system(size: 16, weight: .regular))
+                        .font(.blinker(size: 16))
                         .foregroundColor(.black)
                     
                     Spacer()
                     
                     Text(country.phoneCode)
-                        .font(.system(size: 16, weight: .regular))
+                        .font(.blinker(size: 16))
                         .foregroundColor(.gray)
                 }
             }
@@ -190,16 +190,16 @@ public extension PickerSheet where Item == LocalizedCountry {
             itemContent: { localizedCountry in
                 HStack {
                     Text(Self.flagEmoji(for: localizedCountry.code))
-                        .font(.system(size: 20))
+                        .font(.blinker(size: 20))
                     
                     Text(localizedCountry.name)
-                        .font(.system(size: 16, weight: .regular))
+                        .font(.blinker(size: 16))
                         .foregroundColor(.black)
                     
                     Spacer()
                     
                     Text(localizedCountry.country.phonePrefix)
-                        .font(.system(size: 16, weight: .regular))
+                        .font(.blinker(size: 16))
                         .foregroundColor(.gray)
                 }
             }

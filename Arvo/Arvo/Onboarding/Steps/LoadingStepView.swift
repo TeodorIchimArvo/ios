@@ -24,7 +24,7 @@ struct LoadingStepView: View {
             // Loading text
             VStack(spacing: 8) {
                 Text("Good things take a second... we're setting up your space")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.blinkerBold(size: 12))
                     .foregroundColor(.black)
                     .multilineTextAlignment(.center)
             }

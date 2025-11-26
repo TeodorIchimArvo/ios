@@ -16,12 +16,12 @@ struct ConfirmCodeStepView: View {
             // Instructions
             VStack(spacing: 8) {
                 Text("Enter the 6-digit code from Arvo sent to")
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.blinker(size: 16))
                     .foregroundColor(.gray)
                     .multilineTextAlignment(.center)
                 
                 Text(viewModel.userData.email)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.blinkerSemiBold(size: 16))
                     .foregroundStyle(Color.primaryOrange)
                     .multilineTextAlignment(.center)
             }
@@ -38,7 +38,7 @@ struct ConfirmCodeStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .multilineTextAlignment(.center)
                     .padding(.top, 8)

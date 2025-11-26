@@ -18,7 +18,7 @@ struct WorkDetailsStepView: View {
             // Employment industry
             VStack(alignment: .leading, spacing: 8) {
                 Text("What is your employment industry?")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 Button(action: {
@@ -26,13 +26,13 @@ struct WorkDetailsStepView: View {
                 }) {
                     HStack {
                         Text(viewModel.userData.employmentIndustry.isEmpty ? "Select Option" : viewModel.userData.employmentIndustry)
-                            .font(.system(size: 16, weight: .regular))
+                            .font(.blinker(size: 16))
                             .foregroundColor(viewModel.userData.employmentIndustry.isEmpty ? .gray : .black)
                         
                         Spacer()
                         
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.blinkerSemiBold(size: 12))
                             .foregroundColor(.gray)
                     }
                     .padding(.horizontal, 16)
@@ -49,7 +49,7 @@ struct WorkDetailsStepView: View {
             // Job title
             VStack(alignment: .leading, spacing: 8) {
                 Text("What is your job title?")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundColor(.black)
                 
                 TextInput(
@@ -64,7 +64,7 @@ struct WorkDetailsStepView: View {
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .padding(.top, 8)
             }
