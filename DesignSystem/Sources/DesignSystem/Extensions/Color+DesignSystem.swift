@@ -127,5 +127,5 @@ extension Color {
     // MARK: - Cart Colors
 
     /// Investment amount background color from the design system (#827B7766)
-    public static let investmentAmountBackground = Color(.investmentAmountBackground)
+    public static let investmentAmountBackground = Color(hex: "827B7766")
 }
