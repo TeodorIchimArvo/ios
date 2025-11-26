@@ -5,15 +5,15 @@
 //  Created by Farid Shabonov on 05.09.2025.
 //
 
-import DesignSystem
 import CoreLocation
+import DesignSystem
 import MapTilerSDK
 import SwiftUI
 
 // MARK: - Remote Detail Image Component
 struct RemoteDetailImage: View {
     let url: URL
-    
+
     var body: some View {
         AsyncImage(url: url) { phase in
             switch phase {
@@ -41,12 +41,12 @@ struct DetailImagePlaceholder: View {
     var body: some View {
         ZStack {
             Color.cardOutline.opacity(0.4)
-            
+
             VStack(spacing: 12) {
                 Image(systemName: "house.fill")
                     .font(.system(size: 60))
                     .foregroundStyle(Color.secondaryGray)
-                
+
                 Text("Property Image")
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(Color.secondaryGray)
@@ -65,6 +65,19 @@ struct PropertyDetailView: View {
     @State private var isInvestorExpectExpanded: Bool = false
     @State private var isExitStrategyExpanded: Bool = false
     @State private var isDocumentsExpanded: Bool = false
+
+    // Calculator state
+    @State private var showCalculator: Bool = false
+    @State private var showCalculatorChart: Bool = false
+    @State private var initialInvestment: Double = 2000
+    @State private var annualPropertyValueGrowth: Double = 10.0  // percentage
+    @State private var netRentalReturn: Double = 5.0  // percentage
+    @State private var projectedTotalReturn: Double = 0.0
+    @State private var chartData: [InvestmentData] = []
+    @FocusState private var isInvestmentFieldFocused: Bool
+
+    // Cart state
+    @StateObject private var cartManager = CartManager.shared
 
     @State private var selectedStrategyTab = 0
     let sampleTabs: [AdditionalInfoTabModel] = [
@@ -87,21 +100,24 @@ struct PropertyDetailView: View {
     let propertyCard: PropertyCardModel?
     let sharedMapView: MTMapView
     var onNavigateToProperty: ((PropertyCardModel) -> Void)?
+    var onNavigateToCart: (() -> Void)?
 
     init(
         propertyCard: PropertyCardModel,
         sharedMapView: MTMapView,
         generalSelectedTab: Binding<AppTab>,
-        onNavigateToProperty: ((PropertyCardModel) -> Void)? = nil
+        onNavigateToProperty: ((PropertyCardModel) -> Void)? = nil,
+        onNavigateToCart: (() -> Void)? = nil
     ) {
         // Verify ID is valid
         guard UUID(uuidString: propertyCard.id.uuidString) != nil else {
             fatalError("Invalid property ID format in PropertyDetailView init")
         }
-        
+
         self.propertyCard = propertyCard
         self.sharedMapView = sharedMapView
         self.onNavigateToProperty = onNavigateToProperty
+        self.onNavigateToCart = onNavigateToCart
         self._generalSelectedTab = generalSelectedTab
         // Don't load immediately in init - let onAppear handle it with the full propertyCard
         // This ensures we use loadProperty(from:) which has better error handling and logging
@@ -143,6 +159,11 @@ struct PropertyDetailView: View {
                         .padding(.horizontal, 16)
                         .zIndex(10)
                 }
+                .safeAreaInset(edge: .bottom) {
+                    calculatorOverlayButton
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                }
             } else {
                 Text("Property not found")
                     .font(.blinkerSemiBold(size: 17))
@@ -160,6 +181,102 @@ struct PropertyDetailView: View {
         .popup(isPresented: $viewModel.showMapPopup) {
             mapPopupView
         }
+        .popup(
+            isPresented: $showCalculator,
+            blurIntensity: .standard,
+            dismissOnTapOutside: true,
+            onDismiss: {
+                // If calculator is dismissed, also dismiss chart if it's open
+                if showCalculatorChart {
+                    showCalculatorChart = false
+                }
+            }
+        ) {
+            InvestmentCalculatorView(
+                titleText: "Investment Calculator",
+                initialInvestmentTitleText: "Initial Investment",
+                propertyGrowthTitleText: "Annual Property Value Growth,",
+                expectedAnnualYieldTitleText: "Net Rental Return",
+                projectedReturnTitleText: "Projected Total Return of",
+                projectedReturnText: formattedProjectedReturn,
+                projectedReturnSuffixText: " in 5 years",
+                viewChartButtonText: "View Chart",
+                initialInvestmentValueText: formattedInitialInvestment,
+                propertyGrowthValueText: formattedGrowth,
+                expectedAnnualYieldValueText: formattedRentalReturn,
+                onDecrementInitialInvestment: {
+                    if initialInvestment > 0 {
+                        initialInvestment = max(0, initialInvestment - 100)
+                        calculateInvestmentReturns()
+                    }
+                },
+                onIncrementInitialInvestment: {
+                    initialInvestment += 100
+                    calculateInvestmentReturns()
+                },
+                onDecrementGrowth: {
+                    if annualPropertyValueGrowth > 0 {
+                        annualPropertyValueGrowth = max(0, annualPropertyValueGrowth - 1)
+                        calculateInvestmentReturns()
+                    }
+                },
+                onIncrementGrowth: {
+                    annualPropertyValueGrowth += 1
+                    calculateInvestmentReturns()
+                },
+                onDecrementAnnualYield: {
+                    if netRentalReturn > 0 {
+                        netRentalReturn = max(0, netRentalReturn - 0.1)
+                        calculateInvestmentReturns()
+                    }
+                },
+                onIncrementAnnualYield: {
+                    netRentalReturn += 0.1
+                    calculateInvestmentReturns()
+                },
+                onViewChart: {
+                    // Ensure calculation is up-to-date before opening chart
+                    calculateInvestmentReturns()
+                    // Open chart without closing calculator - chart will appear above calculator
+                    showCalculatorChart = true
+                },
+                onDismiss: {
+                    showCalculator = false
+                    // Chart will be dismissed in popup's onDismiss callback above
+                }
+            )
+            .padding(.horizontal, 24)
+            .onAppear {
+                // Ensure calculation runs when calculator view appears
+                // This ensures chart data is ready even on first open
+                calculateInvestmentReturns()
+            }
+        }
+        .popup(
+            isPresented: $showCalculatorChart,
+            blurIntensity: .standard,
+            dismissOnTapOutside: true,
+            onDismiss: nil
+        ) {
+            InvestmentCalculatorChartView(
+                titleText: "Investment Calculator",
+                projectedReturnTitleText: "Projected Total Return of",
+                projectedReturnText: formattedProjectedReturn,
+                projectedReturnSuffixText: " in 5 years",
+                closeButtonText: "Close Chart",
+                xAxisTitle: "Year",
+                yAxisTitle: "Amount",
+                yAxisValueFormatter: { value in
+                    let thousands = Int(value / 1000)
+                    return "$\(thousands)K"
+                },
+                investments: chartData,
+                onDismiss: {
+                    showCalculatorChart = false
+                }
+            )
+            .padding(.horizontal, 16)
+        }
         .onAppear {
             // If we have a property card, load from it
             if let propertyCard = propertyCard {
@@ -172,6 +289,17 @@ struct PropertyDetailView: View {
                 // Mark property as viewed when detail view appears
                 ViewedPropertiesManager.shared.markAsViewed(propertyId: propertyCard.id)
             }
+
+            // Initialize calculator when property loads
+            if viewModel.property != nil {
+                initializeCalculatorFromProperty()
+            }
+
+            // Also ensure calculation runs even if property hasn't loaded yet
+            // This handles the case where calculator is opened before property loads
+            if chartData.isEmpty || projectedTotalReturn == 0 {
+                calculateInvestmentReturns()
+            }
         }
     }
 
@@ -182,15 +310,17 @@ struct PropertyDetailView: View {
             // Get images from API or show placeholder if empty
             let images = viewModel.property?.images ?? []
             let imageCount = max(images.count, 1)
-            
-            TabView(selection: Binding(
-                get: { viewModel.selectedImageIndex },
-                set: { newValue in
-                    // Ensure index stays within bounds
-                    let maxIndex = max(imageCount - 1, 0)
-                    viewModel.selectedImageIndex = min(max(newValue, 0), maxIndex)
-                }
-            )) {
+
+            TabView(
+                selection: Binding(
+                    get: { viewModel.selectedImageIndex },
+                    set: { newValue in
+                        // Ensure index stays within bounds
+                        let maxIndex = max(imageCount - 1, 0)
+                        viewModel.selectedImageIndex = min(max(newValue, 0), maxIndex)
+                    }
+                )
+            ) {
                 if images.isEmpty {
                     // Show placeholder when no images available
                     DetailImagePlaceholder()
@@ -221,7 +351,7 @@ struct PropertyDetailView: View {
             }
             .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
             .ignoresSafeArea(edges: .all)
-            
+
             // Image counter - only show if there are multiple images
             if imageCount > 1 {
                 Text("\(viewModel.selectedImageIndex + 1)/\(imageCount)")
@@ -260,9 +390,155 @@ struct PropertyDetailView: View {
                     // Handle bell action
                 }
 
-                CircledButton(type: .cart, badgeCount: 9) {
-                    // Handle cart action
+                CircledButton(type: .cart, badgeCount: cartManager.itemCount) {
+                    onNavigateToCart?()
                 }
+            }
+        }
+    }
+
+    private var calculatorOverlayButton: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Property name/title
+            Text(viewModel.property?.name ?? "")
+                .font(.blinkerSemiBold(size: 20))
+                .foregroundStyle(Color.black)
+
+            HStack(spacing: 12) {
+                // Calculator button
+                Button(action: {
+                    calculateInvestmentReturns()  // Calculate initial values
+                    showCalculator = true
+                }) {
+                    Image.calculator
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 24, height: 24)
+                        .foregroundStyle(Color.darkGray)
+                        .frame(width: 44, height: 44)
+                        .background(Color.gray.opacity(0.2))
+                        .cornerRadius(8)
+                }
+
+                // Price input field
+                HStack(spacing: 4) {
+                    Image.dirhamSign
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 16, height: 16)
+                        .foregroundStyle(Color.darkGray)
+
+                    TextField(
+                        "",
+                        text: Binding(
+                            get: {
+                                if isInvestmentFieldFocused {
+                                    // Show raw number when editing (without currency symbol)
+                                    return String(format: "%.0f", initialInvestment)
+                                } else {
+                                    // Show formatted number when not editing (currency symbol is separate)
+                                    let formatter = NumberFormatter()
+                                    formatter.numberStyle = .decimal
+                                    formatter.maximumFractionDigits = 0
+                                    return formatter.string(
+                                        from: NSNumber(value: initialInvestment)) ?? ""
+                                }
+                            },
+                            set: { newValue in
+                                // Parse input and update initialInvestment
+                                let numericString = newValue.filter { "0123456789".contains($0) }
+
+                                if numericString.isEmpty {
+                                    initialInvestment = 0
+                                } else if let value = Double(numericString) {
+                                    // Set reasonable bounds (0 to 100 million)
+                                    initialInvestment = max(0, min(value, 100_000_000))
+                                }
+
+                                calculateInvestmentReturns()
+                            }
+                        )
+                    )
+                    .keyboardType(.numberPad)
+                    .focused($isInvestmentFieldFocused)
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundStyle(Color.darkGray)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 12)
+                .background(Color.white)
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(
+                            isInvestmentFieldFocused
+                                ? Color.primaryOrange : Color.gray.opacity(0.3),
+                            lineWidth: isInvestmentFieldFocused ? 2 : 1
+                        )
+                )
+                .animation(.easeInOut(duration: 0.2), value: isInvestmentFieldFocused)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") {
+                            isInvestmentFieldFocused = false
+                        }
+                    }
+                }
+
+                // Add button - adds property to cart
+                Button(action: {
+                    // Dismiss keyboard if focused
+                    isInvestmentFieldFocused = false
+
+                    // Add property to cart with current investment amount
+                    guard let property = viewModel.property,
+                        let propertyCard = propertyCard
+                    else { return }
+
+                    // Calculate annual income based on property's yield
+                    let annualYield = property.annualGrossYield
+                    let annualIncome = initialInvestment * (annualYield / 100.0)
+
+                    // Calculate bricks points (1 point per 100 AED)
+                    let bricksPoints = Int(initialInvestment / 100.0)
+
+                    // Get first image URL or name
+                    let imageURL = property.images.first
+                    let imageName = propertyCard.imageURLs.first ?? propertyCard.imageNames.first
+
+                    cartManager.addItem(
+                        propertyId: property.id,
+                        propertyName: property.name,
+                        propertyImageURL: imageURL,
+                        propertyImageName: imageName,
+                        investmentAmount: initialInvestment,
+                        annualYield: annualYield,
+                        investmentStrategy: propertyCard.investmentStrategy
+                    )
+                }) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Color.primaryOrange)
+                        .cornerRadius(8)
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.white)
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+        .onTapGesture {
+            // Dismiss keyboard when tapping outside the text field
+            if isInvestmentFieldFocused {
+                isInvestmentFieldFocused = false
             }
         }
     }
@@ -883,7 +1159,7 @@ struct PropertyDetailView: View {
                 PropertyDetailMapView(
                     propertyCard: propertyCard,
                     mapView: sharedMapView,
-                    allProperties: [], // Properties will be loaded by PropertyDetailMapView's ViewModel
+                    allProperties: [],  // Properties will be loaded by PropertyDetailMapView's ViewModel
                     onClose: {
                         viewModel.showMapPopup = false
                     },
@@ -941,6 +1217,80 @@ struct PropertyDetailView: View {
         formatter.currencyCode = currency
         formatter.maximumFractionDigits = 0
         return formatter.string(from: NSNumber(value: value)) ?? "\(currency) \(value)"
+    }
+
+    // MARK: - Calculator Helpers
+
+    private func calculateInvestmentReturns() {
+        let fixedYears = 5
+        let annualRental = initialInvestment * (netRentalReturn / 100.0)
+        let growthMultiplier = 1.0 + (annualPropertyValueGrowth / 100.0)
+
+        var totalReturn = initialInvestment
+        var chartItems: [InvestmentData] = []
+        let currentYear = Calendar.current.component(.year, from: Date())
+
+        for i in 0..<fixedYears {
+            let year = currentYear + i
+            let rentalIncome = annualRental * Double(i + 1)
+            let appreciation =
+                initialInvestment * pow(growthMultiplier, Double(i + 1)) - initialInvestment
+            let value = initialInvestment + rentalIncome + appreciation
+
+            totalReturn = value
+
+            chartItems.append(
+                InvestmentData(
+                    year: year,
+                    invested: initialInvestment,
+                    projected: value
+                ))
+        }
+
+        projectedTotalReturn = totalReturn
+        chartData = chartItems
+    }
+
+    private func initializeCalculatorFromProperty() {
+        guard let property = viewModel.property else { return }
+
+        // Use property price as initial investment if not already set
+        if initialInvestment == 2000 {  // Only if still at default
+            initialInvestment = property.price
+        }
+
+        // Use property's annual gross yield if available
+        if netRentalReturn == 5.0 {  // Only if still at default
+            netRentalReturn = property.annualGrossYield
+        }
+
+        calculateInvestmentReturns()
+    }
+
+    private var formattedInitialInvestment: String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = "AED"
+        formatter.maximumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: initialInvestment))
+            ?? "AED \(Int(initialInvestment))"
+    }
+
+    private var formattedGrowth: String {
+        return "\(Int(annualPropertyValueGrowth)) %"
+    }
+
+    private var formattedRentalReturn: String {
+        return String(format: "%.1f %%", netRentalReturn)
+    }
+
+    private var formattedProjectedReturn: String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = "AED"
+        formatter.maximumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: projectedTotalReturn))
+            ?? "AED \(Int(projectedTotalReturn))"
     }
 }
 

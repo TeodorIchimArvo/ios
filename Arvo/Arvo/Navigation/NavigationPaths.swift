@@ -10,6 +10,7 @@ import Foundation
 
 enum PropertiesNavigation: Hashable {
     case propertyDetails(propertyCard: PropertyCardModel)
+    case cart
 
     // Custom hashable implementation to handle PropertyCardModel
     func hash(into hasher: inout Hasher) {
@@ -17,6 +18,8 @@ enum PropertiesNavigation: Hashable {
         case .propertyDetails(let propertyCard):
             hasher.combine("propertyDetails")
             hasher.combine(propertyCard.id)
+        case .cart:
+            hasher.combine("cart")
         }
     }
 
@@ -24,6 +27,10 @@ enum PropertiesNavigation: Hashable {
         switch (lhs, rhs) {
         case (.propertyDetails(let propertyCardA), .propertyDetails(let propertyCardB)):
             return propertyCardA.id == propertyCardB.id
+        case (.cart, .cart):
+            return true
+        default:
+            return false
         }
     }
 }

@@ -1,10 +1,10 @@
-import SwiftUI
 import Charts
+import SwiftUI
 
 public struct InvestmentData: Identifiable {
     public let id = UUID()
     public let year: Int
-    public let invested: Double   // green part
+    public let invested: Double  // green part
     public let projected: Double  // total (green + gray)
 
     public init(year: Int, invested: Double, projected: Double) {
@@ -16,7 +16,7 @@ public struct InvestmentData: Identifiable {
 
 public struct InvestmentCalculatorChartView: View {
     @Environment(\.dismiss) private var dismiss
-    
+
     // MARK: - Text Parameters
     let titleText: String
     let projectedReturnTitleText: String
@@ -27,6 +27,7 @@ public struct InvestmentCalculatorChartView: View {
     let yAxisTitle: String
     let yAxisValueFormatter: (Double) -> String
     let investments: [InvestmentData]
+    let onDismiss: (() -> Void)?
 
     public init(
         titleText: String,
@@ -37,7 +38,8 @@ public struct InvestmentCalculatorChartView: View {
         xAxisTitle: String,
         yAxisTitle: String,
         yAxisValueFormatter: @escaping (Double) -> String,
-        investments: [InvestmentData]
+        investments: [InvestmentData],
+        onDismiss: (() -> Void)? = nil
     ) {
         self.titleText = titleText
         self.projectedReturnTitleText = projectedReturnTitleText
@@ -48,6 +50,7 @@ public struct InvestmentCalculatorChartView: View {
         self.yAxisTitle = yAxisTitle
         self.yAxisValueFormatter = yAxisValueFormatter
         self.investments = investments
+        self.onDismiss = onDismiss
     }
 
     public var body: some View {
@@ -58,7 +61,9 @@ public struct InvestmentCalculatorChartView: View {
                     .font(.headline)
                     .foregroundColor(.black)
                 Spacer()
-                Button { dismiss() } label: {
+                Button {
+                    onDismiss?() ?? dismiss()
+                } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title2)
                         .foregroundColor(.gray)
@@ -90,7 +95,7 @@ public struct InvestmentCalculatorChartView: View {
                 }
             }
             .frame(height: 200)
-            .chartYAxis() {
+            .chartYAxis {
                 AxisMarks(position: .leading, values: .stride(by: 1000)) { value in
                     AxisGridLine()
                     AxisTick()
@@ -128,8 +133,8 @@ public struct InvestmentCalculatorChartView: View {
                         Text(projectedReturnText)
                             .font(.title3)
                             .fontWeight(.bold)
-                            .foregroundColor(Color(.secondaryGreen2)) +
-                        Text(projectedReturnSuffixText)
+                            .foregroundColor(Color(.secondaryGreen2))
+                            + Text(projectedReturnSuffixText)
                             .font(.title3)
                             .fontWeight(.bold)
                             .foregroundColor(Color(.sand2))
@@ -140,7 +145,9 @@ public struct InvestmentCalculatorChartView: View {
             .multilineTextAlignment(.center)
 
             // Close button styled like screenshot
-            Button(action: { dismiss() }) {
+            Button(action: {
+                onDismiss?() ?? dismiss()
+            }) {
                 Text(closeButtonText)
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity)
@@ -180,7 +187,7 @@ public struct InvestmentCalculatorChartView: View {
                 InvestmentData(year: 2026, invested: 5800, projected: 8800),
                 InvestmentData(year: 2027, invested: 6200, projected: 9400),
                 InvestmentData(year: 2028, invested: 6500, projected: 10000),
-                InvestmentData(year: 2029, invested: 7000, projected: 10500)
+                InvestmentData(year: 2029, invested: 7000, projected: 10500),
             ]
         )
     }

@@ -2,7 +2,7 @@ import SwiftUI
 
 public struct InvestmentCalculatorView: View {
     @Environment(\.dismiss) private var dismiss
-    
+
     // MARK: - Text Parameters
     let titleText: String
     let initialInvestmentTitleText: String
@@ -26,6 +26,7 @@ public struct InvestmentCalculatorView: View {
     let onDecrementAnnualYield: () -> Void
     let onIncrementAnnualYield: () -> Void
     let onViewChart: () -> Void
+    let onDismiss: (() -> Void)?
 
     public init(
         titleText: String,
@@ -45,7 +46,8 @@ public struct InvestmentCalculatorView: View {
         onIncrementGrowth: @escaping () -> Void,
         onDecrementAnnualYield: @escaping () -> Void,
         onIncrementAnnualYield: @escaping () -> Void,
-        onViewChart: @escaping () -> Void
+        onViewChart: @escaping () -> Void,
+        onDismiss: (() -> Void)? = nil
     ) {
         self.titleText = titleText
         self.initialInvestmentTitleText = initialInvestmentTitleText
@@ -65,8 +67,9 @@ public struct InvestmentCalculatorView: View {
         self.onDecrementAnnualYield = onDecrementAnnualYield
         self.onIncrementAnnualYield = onIncrementAnnualYield
         self.onViewChart = onViewChart
+        self.onDismiss = onDismiss
     }
-    
+
     public var body: some View {
         VStack(spacing: 20) {
             // Header
@@ -75,13 +78,15 @@ public struct InvestmentCalculatorView: View {
                     .font(.headline)
                     .foregroundColor(.black)
                 Spacer()
-                Button { dismiss() } label: {
+                Button {
+                    onDismiss?() ?? dismiss()
+                } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title2)
                         .foregroundColor(.gray)
                 }
             }
-            
+
             // Initial Investment Row
             inputRow(
                 title: initialInvestmentTitleText,
@@ -89,7 +94,7 @@ public struct InvestmentCalculatorView: View {
                 decrement: onDecrementInitialInvestment,
                 increment: onIncrementInitialInvestment
             )
-            
+
             // Property Value Growth Row
             inputRow(
                 title: propertyGrowthTitleText,
@@ -97,7 +102,7 @@ public struct InvestmentCalculatorView: View {
                 decrement: onDecrementGrowth,
                 increment: onIncrementGrowth
             )
-            
+
             // Expected Annual Yield Row
             inputRow(
                 title: expectedAnnualYieldTitleText,
@@ -105,7 +110,7 @@ public struct InvestmentCalculatorView: View {
                 decrement: onDecrementAnnualYield,
                 increment: onIncrementAnnualYield
             )
-            
+
             // Projected return text
             VStack(spacing: 4) {
                 HStack {
@@ -119,8 +124,8 @@ public struct InvestmentCalculatorView: View {
                         Text(projectedReturnText)
                             .font(.title3)
                             .fontWeight(.bold)
-                            .foregroundColor(Color(.secondaryGreen2)) +
-                        Text(projectedReturnSuffixText)
+                            .foregroundColor(Color(.secondaryGreen2))
+                            + Text(projectedReturnSuffixText)
                             .font(.title3)
                             .fontWeight(.bold)
                             .foregroundColor(Color(.sand2))
@@ -129,7 +134,7 @@ public struct InvestmentCalculatorView: View {
                 }
             }
             .multilineTextAlignment(.center)
-            
+
             // View Chart button
             Button(action: {
                 onViewChart()
@@ -158,15 +163,18 @@ public struct InvestmentCalculatorView: View {
         )
         .padding(.horizontal, 24)
     }
-    
+
     // MARK: - Input Row Component
     @ViewBuilder
-    private func inputRow(title: String, value: String, decrement: @escaping () -> Void, increment: @escaping () -> Void) -> some View {
+    private func inputRow(
+        title: String, value: String, decrement: @escaping () -> Void,
+        increment: @escaping () -> Void
+    ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.subheadline)
                 .foregroundColor(.black)
-            
+
             HStack {
                 Button(action: decrement) {
                     Text("–")
@@ -178,15 +186,15 @@ public struct InvestmentCalculatorView: View {
                         .cornerRadius(6)
                         .padding(4)
                 }
-                
+
                 Spacer()
-                
+
                 Text(value)
                     .font(.headline)
                     .foregroundColor(.black)
-                
+
                 Spacer()
-                
+
                 Button(action: increment) {
                     Text("+")
                         .foregroundStyle(Color.white)

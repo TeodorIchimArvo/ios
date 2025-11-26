@@ -75,8 +75,13 @@ struct PropertiesView: View {
                         onNavigateToProperty: { newProperty in
                             // Navigate to the new property's detail view
                             path.append(.propertyDetails(propertyCard: newProperty))
+                        },
+                        onNavigateToCart: {
+                            path.append(.cart)
                         }
                     )
+                case .cart:
+                    CartView()
                 }
             }
             .onAppear {

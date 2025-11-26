@@ -123,4 +123,9 @@ extension Color {
 
     /// Light green color for tabs (#D5E9C1)
     public static let tabGreen = Color(hex: "D5E9C1")
+
+    // MARK: - Cart Colors
+
+    /// Investment amount background color from the design system (#827B7766)
+    public static let investmentAmountBackground = Color(.investmentAmountBackground)
 }
