@@ -37,7 +37,7 @@ public struct StepCard: View {
             // Step indicator
             HStack {
                 Text(model.stepIndicatorText)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.blinkerSemiBold(size: 12))
                     .foregroundStyle(Color(.darkGray))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
@@ -49,7 +49,7 @@ public struct StepCard: View {
             
             // Description
             Text(model.description)
-                .font(.system(size: 14, weight: .regular))
+                .font(.blinker(size: 14))
                 .foregroundStyle(Color(.darkGray))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -77,7 +77,7 @@ public struct StepCard: View {
                   config: tooltipConfig,
                   content: {
                   Text(model.tipText ?? "")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.blinkerBold(size: 14))
                     .foregroundColor(Color(.darkGray))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)

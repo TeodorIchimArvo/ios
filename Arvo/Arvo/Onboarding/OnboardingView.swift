@@ -20,8 +20,9 @@ public struct OnboardingView: View {
         ZStack {
             // Main content
             VStack(spacing: 0) {
-                // Progress indicator (optional)
-                if viewModel.configuration.steps.count > 1 {
+                // Progress indicator (optional) - hide on sign-in and sign-up first screens
+                if viewModel.configuration.steps.count > 1 && 
+                   !((viewModel.currentStep == .signIn || viewModel.currentStep == .signUp) && viewModel.currentStepIndex == 0) {
                     progressIndicator
                         .padding(.top, 20)
                         .padding(.horizontal, 20)
@@ -42,23 +43,69 @@ public struct OnboardingView: View {
         }
         .onAppear {
             viewModel.startOnboarding()
+            // Lock orientation to portrait
+            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+                windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
+            }
         }
     }
     
     // MARK: - Background View
     private var backgroundView: some View {
         ZStack {
-            // Background image
-            if let backgroundImage = viewModel.currentStep.backgroundImage {
-                Image(designSystem: backgroundImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
+            // For sign-up/sign-in flows, show blurred logged-in state background
+            if viewModel.configuration.flowType == .signUp || viewModel.configuration.flowType == .logIn {
+                // Show a blurred version of the background to simulate logged-in state
+                if let backgroundImageName = viewModel.currentStep.backgroundImage {
+                    Image(designSystem: backgroundImageName)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .ignoresSafeArea(.all)
+                        .blur(radius: 30)
+                } else {
+                    // Use a map-like gradient background that mimics the PropertiesView
+                    ZStack {
+                        // Base gradient
+                        LinearGradient(
+                            colors: [
+                                Color(hex: "#E8F5E8"),
+                                Color(hex: "#F4F4F1"),
+                                Color(hex: "#E8F5E8")
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        
+                        // Add some texture/noise to simulate map
+                        Rectangle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.1),
+                                        Color.clear,
+                                        Color.white.opacity(0.05)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                    }
                     .ignoresSafeArea(.all)
+                    .blur(radius: 15)
+                }
             } else {
-                // Fallback background
-                Rectangle()
-                    .fill(Color.filterLightGray)
-                    .ignoresSafeArea(.all)
+                // Background image for other flows
+                if let backgroundImage = viewModel.currentStep.backgroundImage {
+                    Image(designSystem: backgroundImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .ignoresSafeArea(.all)
+                } else {
+                    // Fallback background
+                    Rectangle()
+                        .fill(Color.filterLightGray)
+                        .ignoresSafeArea(.all)
+                }
             }
             
             // Overlay for better text readability
@@ -184,8 +231,8 @@ public struct OnboardingView: View {
                     
                     Spacer()
                     
-                    // Close button (for verification flow)
-                    if viewModel.configuration.flowType == .verification {
+                // Close button (for verification flow)
+                if viewModel.configuration.flowType == .verification {
                         Button(action: {
                             viewModel.handleAction(.close)
                         }) {
@@ -402,17 +449,17 @@ public struct OnboardingView: View {
             let shouldUseCenterAlignment = step == .welcome || step == .signIn || step == .signUp || step == .confirmCode
             
             if shouldUseCenterAlignment {
-                Image.arvoLogo
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 40, height: 40)
-                
+            Image.arvoLogo
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 40, height: 40)
+            
                 // Step counter (for verification flow with center alignment)
-                if viewModel.configuration.flowType == .verification && viewModel.configuration.steps.count > 1 {
-                    Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
+            if viewModel.configuration.flowType == .verification && viewModel.configuration.steps.count > 1 {
+                Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
                         .font(.blinkerSemiBold(size: 12))
-                        .foregroundColor(.gray)
-                        .tracking(0.5)
+                    .foregroundColor(.gray)
+                    .tracking(0.5)
                 }
             }
             
@@ -721,7 +768,7 @@ public struct OnboardingView: View {
             
             // Google Sign-in
             PrimaryButton(
-                title: "Sign in with Google",
+                title: viewModel.configuration.flowType == .signUp ? "Sign Up with Google" : "Sign in with Google",
                 style: .secondary,
                 iconName: "google",
                 widthMode: .fullWidth,
@@ -732,7 +779,7 @@ public struct OnboardingView: View {
             
             // Apple Sign-in
             PrimaryButton(
-                title: "Sign in with Apple",
+                title: viewModel.configuration.flowType == .signUp ? "Sign Up with Apple" : "Sign in with Apple",
                 style: .secondary,
                 iconName: "apple",
                 widthMode: .fullWidth,

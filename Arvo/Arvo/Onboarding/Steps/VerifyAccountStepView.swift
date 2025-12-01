@@ -14,21 +14,26 @@ struct VerifyAccountStepView: View {
     
     var body: some View {
         VStack(spacing: 20) {
-            // Instruction text
-            Text(instructionText)
-                .font(.blinkerSemiBold(size: 14))
-                .foregroundColor(.black)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            
-            // Document cards based on residential situation
-            VStack(spacing: 16) {
-                ForEach(requiredDocuments, id: \.title) { document in
-                    documentCard(
-                        title: document.title,
-                        description: document.description,
-                        showExample: true
-                    )
+            // Show success state if verification is complete
+            if viewModel.userData.isAddressVerified {
+                successStateView
+            } else {
+                // Instruction text
+                Text(instructionText)
+                    .font(.blinkerSemiBold(size: 14))
+                    .foregroundColor(.black)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                
+                // Document cards based on residential situation
+                VStack(spacing: 16) {
+                    ForEach(requiredDocuments, id: \.title) { document in
+                        documentCard(
+                            title: document.title,
+                            description: document.description,
+                            showExample: true
+                        )
+                    }
                 }
             }
             
@@ -40,6 +45,26 @@ struct VerifyAccountStepView: View {
                     .padding(.top, 8)
             }
         }
+    }
+    
+    private var successStateView: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 64))
+                .foregroundColor(.green)
+            
+            Text("Address verification completed successfully!")
+                .font(.blinkerBold(size: 18))
+                .foregroundColor(.black)
+                .multilineTextAlignment(.center)
+            
+            Text("You can now proceed to the next step.")
+                .font(.blinker(size: 14))
+                .foregroundColor(.gray)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
     }
     
     private var instructionText: String {

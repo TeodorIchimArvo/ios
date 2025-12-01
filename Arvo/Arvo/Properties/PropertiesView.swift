@@ -14,7 +14,7 @@ struct PropertiesView: View {
     @StateObject private var viewModel: PropertiesViewModel
     @StateObject private var mapViewModel = MapTilerViewModel()
     @StateObject private var verificationBannerManager = VerificationBannerManager.shared
-    @State private var isBottomSheetExpanded: Bool = false
+    @State private var isBottomSheetExpanded: Bool = true // Expanded by default after login/signup
     @State private var showBottomSheet: Bool = false
 
     init(path: Binding<[PropertiesNavigation]>, generalSelectedTab: Binding<AppTab>) {
@@ -34,7 +34,7 @@ struct PropertiesView: View {
                 ScrollableBottomSheet(
                     isExpanded: $isBottomSheetExpanded,
                         collapsedHeight: 138,
-                        expandedHeight: 0.8,
+                        expandedHeight: 0.9,
                         includeTabBarHeight: true
                 ) {
                     VStack(spacing: 0) {

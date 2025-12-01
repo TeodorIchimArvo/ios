@@ -40,7 +40,7 @@ public struct StepCardCarousel: View {
                 // Step indicator
                 HStack {
                     Text(currentModel.stepIndicatorText)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.blinkerSemiBold(size: 12))
                         .foregroundStyle(Color(.darkGray))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -56,7 +56,7 @@ public struct StepCardCarousel: View {
                         VStack(alignment: .leading, spacing: 16) {
                             // Description
                             Text(models[index].description)
-                                .font(.system(size: 14, weight: .regular))
+                                .font(.blinker(size: 14))
                                 .foregroundStyle(Color(.darkGray))
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -84,7 +84,7 @@ public struct StepCardCarousel: View {
                                   config: tooltipConfig,
                                   content: {
                                     Text(models[index].tipText ?? "")
-                                        .font(.system(size: 14, weight: .medium))
+                                        .font(.blinkerSemiBold(size: 14))
                                         .foregroundColor(Color(.darkGray))
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)

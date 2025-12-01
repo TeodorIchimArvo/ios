@@ -48,11 +48,11 @@ public struct PhoneNumberInput: View {
                         .font(.system(size: 16))
                     
                     Text(selectedCountry.phoneCode)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.blinkerSemiBold(size: 16))
                         .foregroundStyle(.black)
                     
                     Image(systemName: chevronDownIcon)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.blinkerSemiBold(size: 12))
                         .foregroundStyle(.black)
                 }
                 .padding(.horizontal, 16)
@@ -66,7 +66,7 @@ public struct PhoneNumberInput: View {
                 .padding(.vertical, 8)
             
             TextField(phonePlaceholder, text: $phoneNumber)
-                .font(.system(size: 16, weight: .regular))
+                .font(.blinker(size: 16))
                 .foregroundStyle(.black)
                 .keyboardType(.phonePad)
                 .padding(.horizontal, 16)
@@ -117,13 +117,13 @@ public struct PhoneNumberInput: View {
                                 .font(.system(size: 20))
                             
                             Text(country.name)
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.blinkerSemiBold(size: 16))
                                 .foregroundStyle(.primary)
                             
                             Spacer()
                             
                             Text(country.phoneCode)
-                                .font(.system(size: 16, weight: .regular))
+                                .font(.blinker(size: 16))
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 4)

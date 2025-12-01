@@ -58,7 +58,7 @@ public struct LoginForm: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
                 TextField(emailPlaceholder, text: $email)
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.blinker(size: 16))
                     .foregroundStyle(.black)
                     .keyboardType(.emailAddress)
                     .autocapitalization(.none)
@@ -93,11 +93,11 @@ public struct LoginForm: View {
                         }
                     }) {
                         Image(systemName: isSecure ? hidePasswordIcon : showPasswordIcon)
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.blinkerSemiBold(size: 16))
                             .foregroundStyle(Color(.darkGray))
                     }
                 }
-                .font(.system(size: 16, weight: .regular))
+                .font(.blinker(size: 16))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -117,11 +117,11 @@ public struct LoginForm: View {
             if let errorMessage = errorMessage, !errorMessage.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.blinkerSemiBold(size: 14))
                         .foregroundStyle(Color(.primaryOrange))
                     
                     Text(errorMessage)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.blinkerSemiBold(size: 14))
                         .foregroundStyle(Color(.primaryOrange))
                     
                     Spacer()
@@ -135,7 +135,7 @@ public struct LoginForm: View {
                     Button(forgotPasswordText) {
                         onForgotPassword()
                     }
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color(.darkGray))
                 }
             }

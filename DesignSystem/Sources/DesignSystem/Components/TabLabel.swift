@@ -23,7 +23,7 @@ public struct TabLabel: View {
                 .frame(width: 24, height: 24)
 
             Text(tab.rawValue)
-                .font(.system(size: 10, weight: .medium))
+                .font(.blinkerSemiBold(size: 10))
         }
     }
 }

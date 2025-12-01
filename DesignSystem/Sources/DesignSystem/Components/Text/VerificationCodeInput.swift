@@ -77,7 +77,7 @@ public struct VerificationCodeInput: View {
                 .frame(width: size, height: size)
             
             Text(digit)
-                .font(.system(size: size * 0.5, weight: .medium)) // Font size scales with field size
+                .font(.blinkerSemiBold(size: size * 0.5)) // Font size scales with field size
                 .foregroundStyle(.black)
             
             if isCurrentDigit {

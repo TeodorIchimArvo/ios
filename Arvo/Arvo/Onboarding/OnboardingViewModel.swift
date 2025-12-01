@@ -1024,7 +1024,7 @@ public class OnboardingViewModel: ObservableObject {
         } else {
             // For other steps, move to next step
             print("   - Other step: moving to next step")
-            moveToNextStep()
+        moveToNextStep()
         }
     }
 
@@ -1106,17 +1106,21 @@ public class OnboardingViewModel: ObservableObject {
                     break
                 case .stepCompleted:
                     print("✅ Verification step completed")
-                    // Step completed successfully - mark as verified and move to next step
+                    // Step completed successfully - mark as verified
                     switch self.currentStep {
                     case .verifyAccount:
                         self.userData.isAddressVerified = true
+                        // For step 9 (verifyAccount), show success state and allow user to proceed manually
+                        self.state = .success
+                        // Don't auto-advance - let user click "Next step" button
                     case .verifyIdentity:
                         self.userData.isIdentityVerified = true
+                        self.state = .success
+                        // Don't auto-advance - let user click "Next step" button
                     default:
-                        break
+                        self.state = .success
+                        self.moveToNextStep()
                     }
-                    self.state = .success
-                    self.moveToNextStep()
                 case .analytics:
                     print("📊 Analytics event received")
                     // Analytics data, no action needed

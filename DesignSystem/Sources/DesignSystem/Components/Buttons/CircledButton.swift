@@ -71,7 +71,7 @@ public struct CircledButton: View {
                             .frame(width: 18, height: 18)
 
                         Text("\(badgeCount)")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.blinkerBold(size: 10))
                             .foregroundStyle(.white)
                     }
                     .offset(x: 14, y: -14)

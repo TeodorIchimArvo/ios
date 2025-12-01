@@ -47,7 +47,7 @@ public struct FilterButton: View {
                     .foregroundStyle(iconColor)
 
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(textColor)
             }
             .padding(.horizontal, 12)

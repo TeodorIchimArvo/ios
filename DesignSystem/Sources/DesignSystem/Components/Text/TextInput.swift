@@ -60,7 +60,7 @@ public struct TextInput: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField(placeholder, text: $text)
-                .font(.system(size: 16, weight: .regular))
+                .font(.blinker(size: 16))
                 .foregroundStyle(textColor)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -89,11 +89,11 @@ public struct TextInput: View {
     private func errorMessageView(_ message: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: errorIcon)
-                .font(.system(size: 14, weight: .medium))
+                .font(.blinkerSemiBold(size: 14))
                 .foregroundStyle(Color(.primaryOrange))
             
             Text(message)
-                .font(.system(size: 14, weight: .medium))
+                .font(.blinkerSemiBold(size: 14))
                 .foregroundStyle(Color(.primaryOrange))
             
             Spacer()

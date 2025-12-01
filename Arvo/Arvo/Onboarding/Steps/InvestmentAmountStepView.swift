@@ -23,18 +23,23 @@ struct InvestmentAmountStepView: View {
                     .font(.blinkerSemiBold(size: 16))
                     .foregroundColor(.darkGray)
                 
-                // Investment amount display
-                Text("Up to AED \(Int(investmentAmount).formatted())")
-                    .font(.blinkerBold(size: 20))
-                    .foregroundColor(.black)
+                // Investment amount display with dirham symbol
+                CurrencyText(
+                    value: Int(investmentAmount),
+                    font: .blinkerBold(size: 20),
+                    fontSize: 20,
+                    color: .black,
+                    iconPosition: .leading,
+                    spacing: 2
+                )
                 
-                // Slider using DesignSystem component
+                // Slider using DesignSystem component - range 500 to 50,000
                 InvestmentSlider(
                     value: $investmentAmount,
                     question: nil,
                     valueFormatter: nil,
                     minValue: 500,
-                    maxValue: 350000,
+                    maxValue: 50000,
                     step: 500,
                     style: .primary
                 )
@@ -76,13 +81,28 @@ struct InvestmentAmountStepView: View {
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
             
-            Text("AED \(projectedPortfolioValue.formatted())")
-                .font(.blinkerBold(size: 24))
-                .foregroundColor(Color.secondaryGreen2)
+            CurrencyText(
+                value: projectedPortfolioValue,
+                font: .blinkerBold(size: 24),
+                fontSize: 24,
+                color: Color.secondaryGreen2,
+                iconPosition: .leading,
+                spacing: 2
+            )
             
-            Text("with a monthly income of AED \(projectedMonthlyIncome.formatted())")
-                .font(.blinker(size: 14))
-                .foregroundColor(.darkGray)
+            HStack(spacing: 2) {
+                Text("with a monthly income of ")
+                    .font(.blinker(size: 14))
+                CurrencyText(
+                    value: projectedMonthlyIncome,
+                    font: .blinker(size: 14),
+                    fontSize: 14,
+                    color: .darkGray,
+                    iconPosition: .leading,
+                    spacing: 2
+                )
+            }
+            .foregroundColor(.darkGray)
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)

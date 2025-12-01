@@ -57,7 +57,7 @@ public struct Tip: View {
     
     private var tipContent: some View {
         Text(text)
-            .font(.system(size: 12, weight: .medium))
+            .font(.blinkerSemiBold(size: 12))
             .foregroundStyle(textColor)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

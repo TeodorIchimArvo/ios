@@ -52,14 +52,14 @@ public struct Slider: View {
             // Optional question text
             if let question = question {
                 Text(question)
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.blinker(size: 16))
                     .foregroundStyle(Color(.darkGray))
             }
             
             // Optional formatted value display
             if let valueFormatter = valueFormatter {
                 Text(valueFormatter(value))
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.blinkerBold(size: 20))
                     .foregroundStyle(Color(.darkGray))
             }
             

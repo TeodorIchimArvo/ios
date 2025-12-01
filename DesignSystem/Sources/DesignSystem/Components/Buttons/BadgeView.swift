@@ -30,7 +30,7 @@ public struct BadgeView: View {
                 .foregroundStyle(primaryColor)
 
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.blinkerSemiBold(size: 12))
                 .foregroundStyle(primaryColor)
         }
         .padding(.horizontal, 8)

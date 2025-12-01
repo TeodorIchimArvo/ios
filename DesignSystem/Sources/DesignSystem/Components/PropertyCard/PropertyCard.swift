@@ -47,11 +47,11 @@ struct PropertyImagePlaceholder: View {
             
             VStack(spacing: 8) {
                 Image(systemName: "house.fill")
-                    .font(.system(size: 40))
+                    .font(.blinker(size: 40))
                     .foregroundStyle(Color.secondaryGray)
                 
                 Text("Property Image")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.secondaryGray)
             }
         }
@@ -168,7 +168,7 @@ public struct PropertyCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     // Property Title
                     Text(model.title)
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.blinkerBold(size: 18))
                         .foregroundStyle(Color.black)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -179,7 +179,7 @@ public struct PropertyCard: View {
                     // Property Specifications with UAE Flag
                     HStack(spacing: 4) {
                         Text(model.specifications)
-                            .font(.system(size: 14, weight: .regular))
+                            .font(.blinker(size: 14))
                             .foregroundStyle(Color.darkGray)
                         
                         Rectangle()
@@ -192,7 +192,7 @@ public struct PropertyCard: View {
                             .frame(width: 14, height: 14)
 
                         Text(model.location)
-                            .font(.system(size: 14, weight: .regular))
+                            .font(.blinker(size: 14))
                             .foregroundStyle(Color.darkGray)
                     }
                     .padding(.bottom, 16)
@@ -210,19 +210,19 @@ public struct PropertyCard: View {
                         // Metric Labels Row
                         HStack(spacing: 4) {
                             Text("Net Rental Yield")
-                                .font(.system(size: 10, weight: .regular))
+                                .font(.blinker(size: 10))
                                 .multilineTextAlignment(.leading)
                                 .foregroundStyle(Color.darkGray)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             
                             Text("Capital Appreciation")
-                                .font(.system(size: 10, weight: .regular))
+                                .font(.blinker(size: 10))
                                 .multilineTextAlignment(.center)
                                 .foregroundStyle(Color.darkGray)
                                 .frame(maxWidth: .infinity, alignment: .center)
 
                             Text("5 Year Return")
-                                .font(.system(size: 10, weight: .regular))
+                                .font(.blinker(size: 10))
                                 .multilineTextAlignment(.trailing)
                                 .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -231,19 +231,19 @@ public struct PropertyCard: View {
                         // Metric Values Row
                         HStack(spacing: 4) {
                             Text(model.netRentalYield)
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.blinkerBold(size: 14))
                                 .multilineTextAlignment(.leading)
                                 .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             
                             Text(model.capitalAppreciation)
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.blinkerBold(size: 14))
                                 .multilineTextAlignment(.center)
                                 .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .center)
 
                             Text(model.fiveYearReturn)
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.blinkerBold(size: 14))
                                 .multilineTextAlignment(.trailing)
                                 .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -262,14 +262,14 @@ public struct PropertyCard: View {
                     // Price and Funding Section
                     HStack(alignment: .center) {
                         Text(model.price, format: .currency(code: "AED"))
-                            .font(.system(size: 20, weight: .bold))
+                            .font(.blinkerBold(size: 20))
                             .foregroundStyle(Color.black)
 
                         Spacer()
 
                         HStack(alignment: .center, spacing: 8) {
                             Text("\(Int(model.fundingPercentage))% \(model.fundingStatusText)")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.blinkerSemiBold(size: 12))
                                 .foregroundStyle(Color.darkGray)
 
                             // Funding Progress Bar
@@ -307,10 +307,10 @@ public struct PropertyCard: View {
 
                         Image.locationPin
                             .foregroundStyle(Color.primaryOrange)
-                            .font(.system(size: 14))
+                            .font(.blinker(size: 14))
 
                         Text(model.distanceFromBurjKhalifa)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.blinkerSemiBold(size: 14))
                             .foregroundStyle(Color.black)
 
                         Spacer()

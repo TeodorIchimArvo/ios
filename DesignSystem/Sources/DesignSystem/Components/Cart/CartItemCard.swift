@@ -125,7 +125,7 @@ public struct CartItemCard: View {
             // Delete button - right side of same row
             Button(action: onDelete) {
                 Image(systemName: "trash")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.blinkerSemiBold(size: 16))
                     .foregroundStyle(Color.darkGray)
             }
             .padding(.leading, 8)
@@ -183,7 +183,7 @@ public struct CartItemCard: View {
                 // Minus button - 32x32, light gray background
                 Button(action: onDecrementInvestment) {
                     Image(systemName: "minus")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.blinkerSemiBold(size: 12))
                         .foregroundStyle(Color.darkGray)
                         .frame(width: 32, height: 32)
                         .background(Color.gray.opacity(0.1))
@@ -202,7 +202,7 @@ public struct CartItemCard: View {
                 // Plus button - 32x32, light gray background
                 Button(action: onIncrementInvestment) {
                     Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.blinkerSemiBold(size: 12))
                         .foregroundStyle(Color.darkGray)
                         .frame(width: 32, height: 32)
                         .background(Color.gray.opacity(0.1))
@@ -224,7 +224,7 @@ private struct CartItemImagePlaceholder: View {
         ZStack {
             Color.gray.opacity(0.2)
             Image(systemName: "house.fill")
-                .font(.system(size: 24))
+                .font(.blinker(size: 24))
                 .foregroundStyle(Color.gray)
         }
     }

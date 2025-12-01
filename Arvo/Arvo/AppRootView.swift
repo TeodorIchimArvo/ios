@@ -39,6 +39,7 @@ struct AppRootView: View {
                     }
             }
         }
+        .preferredColorScheme(.light) // Force light mode
         .confettiOverlay()
         .onAppear {
             checkAppState()

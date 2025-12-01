@@ -123,6 +123,7 @@ public struct CurrencyText: View {
     // MARK: - Views
     private var dirhamIcon: some View {
         Image.dirhamSign
+            .renderingMode(.template)
             .resizable()
             .aspectRatio(contentMode: .fit)
             .frame(width: iconSize, height: iconSize)
@@ -138,12 +139,14 @@ public struct CurrencyText: View {
 
     // MARK: - Helpers
 
-    /// Formats a number with thousand separators
+    /// Formats a number with thousand separators (e.g., 100,000,000)
     private static func formatNumber(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        formatter.usesGroupingSeparator = true
         formatter.maximumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        return formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
     }
 }
 

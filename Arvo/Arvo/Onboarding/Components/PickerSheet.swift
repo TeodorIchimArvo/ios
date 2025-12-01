@@ -53,7 +53,7 @@ public struct PickerSheet<Item: Identifiable>: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 20)
                             .padding(.vertical, 20)
-                            .background(Color.clear)
+                            .background(Color.white)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(PlainButtonStyle())
