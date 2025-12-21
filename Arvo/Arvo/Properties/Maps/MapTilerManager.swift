@@ -16,6 +16,8 @@ protocol MapTilerManagerProtocol {
     func removeBuildingPolygonsFromMap(_ mapView: MTMapView) async
     func findBuildingInGeoJSON(at coordinate: CLLocationCoordinate2D) async -> [CLLocationCoordinate2D]?
     func cleanupResources(_ mapView: MTMapView) async
+    func addPropertyPolygon(coordinates: [CLLocationCoordinate2D], propertyId: UUID, mapView: MTMapView) async
+    func removePropertyPolygon(propertyId: UUID, mapView: MTMapView) async
 }
 
 // MARK: - MapTilerManager Implementation
@@ -32,6 +34,10 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     // Track which map views have building polygons added
     // Key: ObjectIdentifier of MTMapView, Value: layer/source references
     private var mapViewLayers: [ObjectIdentifier: (shadow: MTLayer, fill: MTLayer, border: MTLayer, source: MTSource)] = [:]
+    
+    // Track property polygons by property ID
+    // Key: UUID string, Value: (mapViewId, shadow layer, fill layer, border layer, source)
+    private var propertyPolygons: [String: (mapViewId: ObjectIdentifier, shadow: MTLayer, fill: MTLayer, border: MTLayer, source: MTSource)] = [:]
 
     // MARK: - Initialization
     private init() {
@@ -118,6 +124,139 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     /// Clean up all resources (async version)
     func cleanupResources(_ mapView: MTMapView) async {
         await removeBuildingPolygonsFromMap(mapView)
+        // Also remove all property polygons for this map view
+        let mapViewId = ObjectIdentifier(mapView)
+        let polygonsToRemove = propertyPolygons.filter { $0.value.mapViewId == mapViewId }
+        for (propertyId, _) in polygonsToRemove {
+            if let uuid = UUID(uuidString: propertyId) {
+                await removePropertyPolygon(propertyId: uuid, mapView: mapView)
+            }
+        }
+    }
+    
+    /// Add property polygon to the map
+    /// - Parameters:
+    ///   - coordinates: Array of CLLocationCoordinate2D forming the polygon
+    ///   - propertyId: UUID of the property
+    ///   - mapView: The map view to add the polygon to
+    func addPropertyPolygon(coordinates: [CLLocationCoordinate2D], propertyId: UUID, mapView: MTMapView) async {
+        guard coordinates.count >= 3 else {
+            print("⚠️ Property polygon requires at least 3 coordinates")
+            return
+        }
+        
+        let mapViewId = ObjectIdentifier(mapView)
+        let propertyIdString = propertyId.uuidString
+        
+        // Check if polygon already exists
+        if propertyPolygons[propertyIdString] != nil {
+            print("Property polygon already exists for property: \(propertyIdString)")
+            return
+        }
+        
+        guard let style = mapView.style else {
+            print("❌ Map style not available")
+            return
+        }
+        
+        do {
+            // Convert coordinates to GeoJSON format
+            // GeoJSON format: [[lng, lat], [lng, lat], ...]
+            let geoJSONCoordinates = coordinates.map { coord in
+                [coord.longitude, coord.latitude]
+            }
+            
+            // Ensure polygon is closed (first and last points should be the same)
+            var closedCoordinates = geoJSONCoordinates
+            if closedCoordinates.first != closedCoordinates.last {
+                closedCoordinates.append(closedCoordinates.first!)
+            }
+            
+            // Create GeoJSON Feature
+            let feature: [String: Any] = [
+                "type": "Feature",
+                "geometry": [
+                    "type": "Polygon",
+                    "coordinates": [closedCoordinates]
+                ],
+                "properties": [
+                    "propertyId": propertyIdString
+                ]
+            ]
+            
+            let featureCollection: [String: Any] = [
+                "type": "FeatureCollection",
+                "features": [feature]
+            ]
+            
+            // Convert to JSON string
+            let jsonData = try JSONSerialization.data(withJSONObject: featureCollection, options: [])
+            guard let jsonString = String(data: jsonData, encoding: .utf8) else {
+                print("❌ Failed to convert GeoJSON to string")
+                return
+            }
+            
+            // Create unique source identifier
+            let sourceId = "property-polygon-\(propertyIdString)"
+            
+            // Create GeoJSON source
+            let source = MTGeoJSONSource(
+                identifier: sourceId,
+                jsonString: jsonString
+            )
+            
+            // Add source to map
+            try await style.addSource(source)
+            
+            // Add styled layers
+            let layers = try await addBuildingLayers(
+                to: sourceId,
+                layerPrefix: "property-\(propertyIdString)",
+                mapView: mapView
+            )
+            
+            // Store references for later removal
+            propertyPolygons[propertyIdString] = (
+                mapViewId: mapViewId,
+                shadow: layers.shadow,
+                fill: layers.fill,
+                border: layers.border,
+                source: source
+            )
+            
+            print("✅ Added property polygon for property: \(propertyIdString)")
+            
+        } catch {
+            print("❌ Error adding property polygon: \(error)")
+        }
+    }
+    
+    /// Remove property polygon from the map
+    /// - Parameters:
+    ///   - propertyId: UUID of the property
+    ///   - mapView: The map view to remove the polygon from
+    func removePropertyPolygon(propertyId: UUID, mapView: MTMapView) async {
+        let propertyIdString = propertyId.uuidString
+        
+        guard let style = mapView.style,
+              let polygonData = propertyPolygons[propertyIdString] else {
+            return
+        }
+        
+        do {
+            // Remove layers in reverse order
+            try await style.removeLayer(polygonData.border)
+            try await style.removeLayer(polygonData.fill)
+            try await style.removeLayer(polygonData.shadow)
+            try await style.removeSource(polygonData.source)
+            
+            // Remove from tracking
+            propertyPolygons.removeValue(forKey: propertyIdString)
+            
+            print("✅ Removed property polygon for property: \(propertyIdString)")
+        } catch {
+            print("❌ Error removing property polygon: \(error)")
+        }
     }
     
     // MARK: - Reusable Building Styling

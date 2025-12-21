@@ -321,6 +321,191 @@ extension PropertyDetailsModel {
         return formatter.date(from: dateString)
     }
 
+    /// Creates PropertyDetailsModel from PropertyDetailsAPIResponse (New API Contract)
+    /// Maps new API response structure with polygon coordinates
+    init(from apiModel: PropertyDetailsAPIResponse) {
+        // Convert string ID to UUID
+        guard let id = UUID(uuidString: apiModel.id) else {
+            print(
+                "❌ PropertyDetailsModel+API: Failed to convert property ID '\(apiModel.id)' to UUID"
+            )
+            fatalError(
+                "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
+            )
+        }
+
+        // Map name from title
+        let name = apiModel.title
+
+        // Map location (extract from title or use default)
+        let location: String
+        if let commaIndex = apiModel.title.lastIndex(of: ",") {
+            location = String(apiModel.title[apiModel.title.index(after: commaIndex)...]).trimmingCharacters(in: .whitespaces)
+        } else {
+            location = "Dubai"
+        }
+
+        // Map images - not available in new API structure, use empty array
+        let images: [String] = []
+
+        // Map price
+        let price = apiModel.price
+
+        // Currency is always AED for UAE properties
+        let currency = "AED"
+
+        // Map investment type - infer from metrics
+        let investmentType: InvestmentType
+        if apiModel.expFiveYearReturn > 0.5 {
+            investmentType = .capitalAppreciation
+        } else if apiModel.expFiveYearReturn > 0.3 {
+            investmentType = .balanced
+        } else {
+            investmentType = .highYield
+        }
+
+        // Map funding status
+        let percentageFunded = apiModel.funded * 100.0
+        
+        // Calculate days left - not available in new API, use 0
+        let daysLeft = 0
+
+        let fundingStatus = FundingStatus(
+            currentInvestors: apiModel.investors ?? 0,
+            targetInvestors: apiModel.investors ?? 0,
+            percentageFunded: percentageFunded,
+            daysLeft: daysLeft,
+            totalInvestors: apiModel.investors
+        )
+
+        // Map key metrics
+        let expectedReturn = apiModel.expFiveYearReturn * 100.0  // Convert to percentage
+        
+        // Calculate price per share (simplified)
+        let pricePerShare = apiModel.investors.map { investors in
+            investors > 0 ? apiModel.price / Double(investors) : 0.0
+        } ?? 0.0
+
+        // Calculate total shares (simplified)
+        let totalShares = Int(apiModel.price / max(pricePerShare, 1.0))
+
+        // Min investment (use average or default)
+        let minInvestment = apiModel.investors.map { investors in
+            investors > 0 ? apiModel.price / Double(investors) : 5000.0
+        } ?? 5000.0
+
+        let keyMetrics = KeyMetrics(
+            expectedReturn: expectedReturn,
+            rentalYield: 0.0,  // Not available in new API
+            netRoi: 0.0,  // Not available in new API
+            growthRate: 0.0,  // Not available in new API
+            pricePerShare: pricePerShare,
+            totalShares: totalShares,
+            minInvestment: minInvestment,
+            currency: "AED"
+        )
+
+        // Map documents - not available in new API structure
+        let documents: [PropertyDocument] = []
+
+        // Map timeline - not available in new API structure
+        let timeline: [PropertyTimeline] = []
+
+        // Map exit strategy
+        let exitStrategy = ExitStrategy(
+            strategy: "5 Year Exit Strategy",
+            years: 5,
+            targetReturn: apiModel.expFiveYearReturn * 100.0,
+            description: "Long-term hold strategy focusing on rental income accumulation with strategic exit timing"
+        )
+
+        // Map description
+        let description = apiModel.description
+
+        // Map highlights - not available in new API structure
+        let highlights: [String] = []
+
+        // Map property type
+        let propertyType: String
+        if let bedrooms = apiModel.bedrooms {
+            if bedrooms == 0 {
+                propertyType = "Studio"
+            } else {
+                propertyType = "\(bedrooms)BR"
+            }
+        } else {
+            propertyType = "Property"
+        }
+
+        // Map status
+        let status = apiModel.objectStatus.capitalized
+
+        // Map size (area is in sq ft)
+        let size = apiModel.area
+
+        // Map distance from landmark
+        let distanceFromLandmark: String
+        if apiModel.landmark.distance > 0 {
+            distanceFromLandmark = String(format: "%.2f", apiModel.landmark.distance)
+        } else {
+            distanceFromLandmark = "N/A"
+        }
+        let landmark = apiModel.landmark.name
+
+        // Views count - not available in new API structure
+        let viewsCount = 0
+
+        // Funded date - not available in new API structure
+        let fundedDate: Date? = nil
+
+        // Current valuation - use price
+        let currentValuation = apiModel.price
+
+        // Average investment
+        let averageInvestment = apiModel.investors.map { investors in
+            investors > 0 ? apiModel.price / Double(investors) : 5000.0
+        } ?? 5000.0
+
+        // Annual gross yield - not available in new API structure
+        let annualGrossYield = 0.0
+
+        // Estimated capital appreciation - not available in new API structure
+        let estimatedCapitalAppreciation = 0.0
+
+        // Investor portfolio - not available in new API structure
+        let investorPortfolio: InvestorPortfolio? = nil
+
+        // Call memberwise initializer with all mapped values
+        self.init(
+            id: id,
+            name: name,
+            location: location,
+            images: images,
+            price: price,
+            currency: currency,
+            investmentType: investmentType,
+            fundingStatus: fundingStatus,
+            keyMetrics: keyMetrics,
+            documents: documents,
+            timeline: timeline,
+            exitStrategy: exitStrategy,
+            description: description,
+            highlights: highlights,
+            propertyType: propertyType,
+            status: status,
+            size: size,
+            distanceFromLandmark: distanceFromLandmark,
+            landmark: landmark,
+            viewsCount: viewsCount,
+            fundedDate: fundedDate,
+            currentValuation: currentValuation,
+            averageInvestment: averageInvestment,
+            annualGrossYield: annualGrossYield,
+            estimatedCapitalAppreciation: estimatedCapitalAppreciation,
+            investorPortfolio: investorPortfolio
+        )
+    }
+
     /// Calculate distance between two coordinates in kilometers
     private static func calculateDistance(
         from coord1: CLLocationCoordinate2D, to coord2: CLLocationCoordinate2D

@@ -16,7 +16,7 @@ extension PropertyCardModel {
     init(from apiModel: PropertyCardAPI) {
         // Convert string ID to UUID - fail if conversion fails to prevent "property not found" errors
         guard let id = UUID(uuidString: apiModel.id) else {
-            print("❌ PropertyCardModel+API: Failed to convert property ID '\(apiModel.id)' to UUID")
+            // Error is logged via fatalError below
             fatalError(
                 "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
             )
@@ -230,6 +230,200 @@ extension PropertyCardModel {
             features: features,
             investmentStrategy: investmentStrategy,
             distanceFromBurjKhalifa: distanceFromBurjKhalifa
+        )
+    }
+
+    /// Creates PropertyCardModel from PropertyDetailsAPIResponse (New API Contract)
+    /// Maps new API response structure with polygon coordinates and viewed status
+    init(from apiModel: PropertyDetailsAPIResponse) {
+        // Convert string ID to UUID
+        guard let id = UUID(uuidString: apiModel.id) else {
+            // Error is logged via fatalError below
+            fatalError(
+                "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
+            )
+        }
+
+        // Use center coordinate for single-point operations
+        let coordinate = apiModel.centerCoordinate
+        
+        // Store polygon coordinates for map rendering
+        let polygonCoordinates = apiModel.hasValidPolygon ? apiModel.polygonCoordinates : nil
+
+        // Map title
+        let title = apiModel.title
+
+        // Build specifications string from API data
+        var specsComponents: [String] = []
+
+        // Bedrooms
+        if let bedrooms = apiModel.bedrooms {
+            if bedrooms == 0 {
+                specsComponents.append("Studio")
+            } else {
+                specsComponents.append("\(bedrooms) Bed")
+            }
+        }
+
+        // Status (objectStatus: "rented" or "sold")
+        let statusText = apiModel.objectStatus.capitalized
+        specsComponents.append(statusText)
+
+        // Area
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        if let formattedArea = formatter.string(from: NSNumber(value: apiModel.area)) {
+            specsComponents.append("\(formattedArea) Sq Ft.")
+        } else {
+            specsComponents.append("\(Int(apiModel.area)) Sq Ft.")
+        }
+
+        let specifications = specsComponents.joined(separator: " | ")
+
+        // Map location (extract from title or use default)
+        // Title format: "1 Bed in Bloom Towers, Jumeirah Village Circle"
+        let location: String
+        if let commaIndex = title.lastIndex(of: ",") {
+            location = String(title[title.index(after: commaIndex)...]).trimmingCharacters(in: .whitespaces)
+        } else {
+            location = "Dubai"
+        }
+
+        // Map price
+        let price = apiModel.price
+
+        // Map property type from bedrooms
+        let propertyType: PropertyType
+        if let bedrooms = apiModel.bedrooms {
+            if bedrooms == 0 {
+                propertyType = .apartment  // Studio
+            } else if bedrooms <= 2 {
+                propertyType = .apartment
+            } else {
+                propertyType = .apartment
+            }
+        } else {
+            propertyType = .apartment
+        }
+
+        // Format metrics as strings
+        let yieldFormatter = NumberFormatter()
+        yieldFormatter.numberStyle = .decimal
+        yieldFormatter.maximumFractionDigits = 2
+        yieldFormatter.minimumFractionDigits = 2
+
+        // Net Rental Yield - not directly available, use 0 or calculate from expFiveYearReturn
+        // For now, use a placeholder since API doesn't provide this directly
+        let netRentalYield = "0.00%"
+
+        // Capital Appreciation - not directly available, use 0
+        let capitalAppreciation = "0.00%"
+
+        // Five Year Return
+        let fiveYearReturn = "\(yieldFormatter.string(from: NSNumber(value: apiModel.expFiveYearReturn * 100)) ?? String(format: "%.2f", apiModel.expFiveYearReturn * 100))%"
+
+        // Map funding percentage (funded is 0.0 to 1.0)
+        let fundingPercentage = apiModel.funded * 100.0
+
+        // Map funding status text based on status field
+        let fundingStatusText: String
+        switch apiModel.status {
+        case "available":
+            fundingStatusText = "available"
+        case "funded_processing":
+            fundingStatusText = "funding"
+        case "funded_closed":
+            fundingStatusText = "funded"
+        case "exited":
+            fundingStatusText = "exited"
+        default:
+            fundingStatusText = apiModel.status.replacingOccurrences(of: "_", with: " ")
+        }
+
+        // Likes count (not in API, default to 0)
+        let likesCount = 0
+
+        // Map images from PropertyDetailsAPIResponse
+        // Use images array if available, otherwise empty array
+        let imageNames: [String] = []
+        let imageURLs: [String] = apiModel.images ?? []
+
+        // Map investment strategy - infer from status and metrics
+        let investmentStrategy: InvestmentStrategy
+        if apiModel.expFiveYearReturn > 0.5 {
+            investmentStrategy = .capitalAppreciation
+        } else if apiModel.expFiveYearReturn > 0.3 {
+            investmentStrategy = .balanced
+        } else {
+            investmentStrategy = .highYield
+        }
+
+        // Map distance from landmark
+        let distanceFromBurjKhalifa: String
+        if apiModel.landmark.distance > 0 {
+            let distanceKm = String(format: "%.2f", apiModel.landmark.distance)
+            distanceFromBurjKhalifa = "\(distanceKm) km away from \(apiModel.landmark.name)"
+        } else {
+            distanceFromBurjKhalifa = "Distance not available"
+        }
+
+        // Features - not available in new API structure
+        let features: [String] = []
+
+        // Handle exited property data
+        let exitedData: ExitedPropertyData?
+        if apiModel.status == "exited",
+           let propertyCost = apiModel.propertyCost,
+           let dateString = apiModel.date,
+           let propertySalesPrice = apiModel.propertySalesPrice,
+           let salesDateString = apiModel.salesDate,
+           let rentPaid = apiModel.rentPaid,
+           let totalReturn = apiModel.totalReturn {
+            
+            let dateFormatter = DateFormatter()
+            dateFormatter.dateFormat = "yyyy-MM-dd"
+            dateFormatter.timeZone = TimeZone(identifier: "UTC")
+            
+            if let date = dateFormatter.date(from: dateString),
+               let salesDate = dateFormatter.date(from: salesDateString) {
+                exitedData = ExitedPropertyData(
+                    propertyCost: propertyCost,
+                    date: date,
+                    propertySalesPrice: propertySalesPrice,
+                    salesDate: salesDate,
+                    rentPaid: rentPaid,
+                    totalReturn: totalReturn
+                )
+            } else {
+                exitedData = nil
+            }
+        } else {
+            exitedData = nil
+        }
+
+        // Call designated initializer with all mapped values
+        self.init(
+            id: id,
+            coordinate: coordinate,
+            polygonCoordinates: polygonCoordinates,
+            title: title,
+            specifications: specifications,
+            location: location,
+            price: price,
+            type: propertyType,
+            netRentalYield: netRentalYield,
+            capitalAppreciation: capitalAppreciation,
+            fiveYearReturn: fiveYearReturn,
+            fundingPercentage: fundingPercentage,
+            fundingStatusText: fundingStatusText,
+            likesCount: likesCount,
+            imageNames: imageNames,
+            imageURLs: imageURLs,
+            features: features,
+            investmentStrategy: investmentStrategy,
+            distanceFromBurjKhalifa: distanceFromBurjKhalifa,
+            exitedData: exitedData
         )
     }
 

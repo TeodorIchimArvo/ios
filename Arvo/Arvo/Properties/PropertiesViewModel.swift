@@ -39,9 +39,21 @@ class PropertiesViewModel: PropertiesViewModelProtocol {
         
         Task {
             do {
-                let response = try await PropertiesService.shared.fetchPropertiesList()
+                // Use new API contract (V2)
+                let response = try await PropertiesService.shared.fetchPropertiesListV2()
+                
+                // Convert to PropertyCardModel array
+                let properties = response.data.map { PropertyCardModel(from: $0) }
+                
+                // Extract viewed IDs from backend
+                let viewedIds = Set(response.data.filter { $0.viewed }.compactMap { UUID(uuidString: $0.id) })
+                
+                // Update properties array and merge viewed status on main actor
                 await MainActor.run {
-                    self.properties = response.items.map { PropertyCardModel(from: $0) }
+                    // Merge with ViewedPropertiesManager (backend takes precedence)
+                    ViewedPropertiesManager.shared.mergeBackendViewedStatus(viewedIds)
+                    
+                    self.properties = properties
                     self.isLoading = false
                 }
             } catch {

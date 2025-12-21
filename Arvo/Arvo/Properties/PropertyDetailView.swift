@@ -820,34 +820,43 @@ struct PropertyDetailView: View {
 
     private var propertyHighlightsSection: some View {
         VStack(spacing: 16) {
-            // Well priced card
-            highlightCard(
-                icon: .coupons,
-                title: "Well priced",
-                description: "This property offers a 10% discount compared its valuation"
-            )
+            // Well priced card - only show if discount data is available
+            if let discount = pricingDiscount, discount > 0 {
+                highlightCard(
+                    icon: .coupons,
+                    title: "Well priced",
+                    description: "This property offers a \(String(format: "%.0f", discount))% discount compared to its valuation"
+                )
+            }
 
-            // Informational card
-            highlightCard(
-                icon: .coins,
-                title: "Current rent is 6,900 per month",
-                description:
-                    "Rent is distributed monthly to your wallet, after standard charges and fees "
-            )
+            // Current rent card - only show if monthly rent can be calculated
+            if let calculatedMonthlyRent = monthlyRent, calculatedMonthlyRent > 0 {
+                let formattedRent = formatCurrency(calculatedMonthlyRent, currency: "AED")
+                highlightCard(
+                    icon: .coins,
+                    title: "Current rent is \(formattedRent) per month",
+                    description:
+                        "Rent is distributed monthly to your wallet, after standard charges and fees"
+                )
+            }
 
-            // Informational card
-            highlightCard(
-                icon: .chartLine,
-                title: "7.82% Net Rental Return",
-                description: "With a Rental Return of 9.75% without accounting for fees"
-            )
+            // Net Rental Return card - only show if net yield data is available
+            if let netYield = netRentalYield, netYield > 0 {
+                let grossYield = grossRentalYield ?? 0.0
+                highlightCard(
+                    icon: .chartLine,
+                    title: "\(String(format: "%.2f", netYield))% Net Rental Return",
+                    description: grossYield > 0 
+                        ? "With a Rental Return of \(String(format: "%.2f", grossYield))% without accounting for fees"
+                        : "Net rental return after accounting for fees"
+                )
+            }
 
-            // Informational card
+            // Informational card - always show, but use real funded date if available
             highlightCard(
                 icon: .noticeCircled,
                 title: "Informational",
-                description:
-                    "All information on this page is from the date that the property closed funding."
+                description: informationalDescription
             )
         }
         .padding(16)
@@ -857,6 +866,105 @@ struct PropertyDetailView: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.darkGray.opacity(0.4), lineWidth: 1)
         )
+    }
+    
+    // MARK: - Highlight Data Helpers
+    
+    /// Get informational description with funded date if available
+    private var informationalDescription: String {
+        if let fundedDate = viewModel.property?.fundedDate {
+            return "All information on this page is from \(dateFormatter.string(from: fundedDate)), the date that the property closed funding."
+        } else {
+            return "All information on this page is from the date that the property closed funding."
+        }
+    }
+    
+    /// Calculate pricing discount percentage from property comparison data
+    /// Returns nil if discount data is not available
+    private var pricingDiscount: Double? {
+        guard let property = viewModel.property else {
+            return nil
+        }
+        
+        // Try to calculate discount from price per sq ft comparison
+        // If currentValuation and price are available, calculate discount
+        if property.currentValuation > 0 && property.price > 0 {
+            let discount = ((property.currentValuation - property.price) / property.currentValuation) * 100.0
+            if discount > 0 {
+                return discount
+            }
+        }
+        
+        // Note: PropertyDetailsAPI has propertyComparison.pricePerSqFt which could be used
+        // but it's not currently mapped to PropertyDetailsModel
+        // This would require adding the comparison data to the model
+        
+        return nil
+    }
+    
+    /// Calculate monthly rent from annual rent or annual yield
+    /// Returns nil if rent data is not available
+    private var monthlyRent: Double? {
+        guard let property = viewModel.property else {
+            return nil
+        }
+        
+        // Calculate from annual gross yield and price
+        // Formula: monthlyRent = (price * annualGrossYield) / 100 / 12
+        if property.annualGrossYield > 0 && property.price > 0 {
+            let annualRent = (property.price * property.annualGrossYield) / 100.0
+            let monthly = annualRent / 12.0
+            if monthly > 0 {
+                return monthly
+            }
+        }
+        
+        // Note: PropertyDetailsAPI.financials has annualGrossRent and annualRent fields
+        // that could be used directly, but they're not currently mapped to PropertyDetailsModel
+        // If needed, add annualGrossRent to PropertyDetailsModel and use: annualGrossRent / 12.0
+        
+        return nil
+    }
+    
+    /// Get net rental yield percentage
+    /// Returns nil if net yield data is not available
+    private var netRentalYield: Double? {
+        guard let property = viewModel.property else {
+            return nil
+        }
+        
+        // Use netRoi from keyMetrics if available
+        if property.keyMetrics.netRoi > 0 {
+            return property.keyMetrics.netRoi
+        }
+        
+        // Fallback: use annualGrossYield as approximation
+        // Note: This is simplified - actual net yield would account for fees and costs
+        if property.annualGrossYield > 0 {
+            return property.annualGrossYield
+        }
+        
+        return nil
+    }
+    
+    /// Get gross rental yield percentage
+    /// Returns nil if gross yield data is not available
+    private var grossRentalYield: Double? {
+        guard let property = viewModel.property else {
+            return nil
+        }
+        
+        // Use rentalYield from keyMetrics if available
+        if property.keyMetrics.rentalYield > 0 {
+            return property.keyMetrics.rentalYield
+        }
+        
+        // Fallback to annualGrossYield
+        if property.annualGrossYield > 0 {
+            return property.annualGrossYield
+        }
+        
+        return nil
     }
 
     private var whatInvestorsShouldExpectSection: some View {

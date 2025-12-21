@@ -311,14 +311,23 @@ public struct ScrollableBottomSheet<Content: View, Background: View>: View {
                 .frame(width: geometry.size.width, height: visibleHeight, alignment: .top)
                 .clipped()
                 .overlay(alignment: .top) {
-                    GestureCoordinatorView(
-                        onDragChanged: handleDragChanged,
-                        onDragEnded: handleDragEnded,
-                        dragActivationHeight: dragActivationHeight,
-                        isExpanded: isExpanded
-                    )
-                    .frame(width: geometry.size.width,
-                           height: isExpanded ? dragActivationHeight : visibleHeight)
+                    VStack(spacing: 0) {
+                        // Drag activation area - hit testable for gestures
+                        GestureCoordinatorView(
+                            onDragChanged: handleDragChanged,
+                            onDragEnded: handleDragEnded,
+                            dragActivationHeight: dragActivationHeight,
+                            isExpanded: isExpanded
+                        )
+                        .frame(width: geometry.size.width, height: dragActivationHeight)
+                        
+                        // Transparent spacer that doesn't intercept touches
+                        // This allows content below to receive touches
+                        Color.clear
+                            .frame(width: geometry.size.width,
+                                   height: max(0, (isExpanded ? dragActivationHeight : visibleHeight) - dragActivationHeight))
+                            .allowsHitTesting(false)
+                    }
                 }
                 .transaction { transaction in
                     if abs(dragOffset) > 0 {

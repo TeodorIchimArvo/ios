@@ -38,10 +38,29 @@ public class ViewedPropertiesManager: ObservableObject {
     }
     
     /// Check if a property has been viewed
-    /// - Parameter propertyId: The UUID of the property to check
+    /// - Parameters:
+    ///   - propertyId: The UUID of the property to check
+    ///   - backendViewed: Optional backend viewed status (takes precedence if provided)
     /// - Returns: `true` if the property has been viewed, `false` otherwise
-    public func isViewed(propertyId: UUID) -> Bool {
-        viewedIds.contains(propertyId.uuidString)
+    public func isViewed(propertyId: UUID, backendViewed: Bool? = nil) -> Bool {
+        // Backend status takes precedence
+        if let backendViewed = backendViewed {
+            return backendViewed
+        }
+        // Fallback to local storage
+        return viewedIds.contains(propertyId.uuidString)
+    }
+    
+    /// Merge backend viewed status with local storage
+    /// Backend status takes precedence, but local changes are preserved for future sync
+    /// - Parameter backendViewedIds: Set of UUIDs that are marked as viewed in the backend
+    public func mergeBackendViewedStatus(_ backendViewedIds: Set<UUID>) {
+        var merged = viewedIds
+        // Add all backend viewed IDs to local storage
+        for id in backendViewedIds {
+            merged.insert(id.uuidString)
+        }
+        viewedIds = merged
     }
     
     /// Clear all viewed properties (useful for testing or reset)

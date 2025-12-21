@@ -31,10 +31,37 @@ public enum InvestmentStrategy: String, CaseIterable {
     }
 }
 
+// MARK: - Exited Property Data
+public struct ExitedPropertyData {
+    public let propertyCost: Double
+    public let date: Date
+    public let propertySalesPrice: Double
+    public let salesDate: Date
+    public let rentPaid: Double
+    public let totalReturn: Double
+
+    public init(
+        propertyCost: Double,
+        date: Date,
+        propertySalesPrice: Double,
+        salesDate: Date,
+        rentPaid: Double,
+        totalReturn: Double
+    ) {
+        self.propertyCost = propertyCost
+        self.date = date
+        self.propertySalesPrice = propertySalesPrice
+        self.salesDate = salesDate
+        self.rentPaid = rentPaid
+        self.totalReturn = totalReturn
+    }
+}
+
 // MARK: - Property Card Model
 public struct PropertyCardModel: Identifiable, Hashable {
     public let id: UUID
     public let coordinate: CLLocationCoordinate2D
+    public let polygonCoordinates: [CLLocationCoordinate2D]?  // Optional polygon coordinates for map rendering
     public let title: String
     public let specifications: String
     public let location: String
@@ -50,10 +77,12 @@ public struct PropertyCardModel: Identifiable, Hashable {
     public let imageURLs: [String]  // Remote image URLs from API
     public let investmentStrategy: InvestmentStrategy
     public let distanceFromBurjKhalifa: String
+    public let exitedData: ExitedPropertyData?  // Optional data for exited properties
 
     public init(
         id: UUID,
         coordinate: CLLocationCoordinate2D,
+        polygonCoordinates: [CLLocationCoordinate2D]? = nil,
         title: String,
         specifications: String,
         location: String,
@@ -70,9 +99,11 @@ public struct PropertyCardModel: Identifiable, Hashable {
         features: [String],
         investmentStrategy: InvestmentStrategy,
         distanceFromBurjKhalifa: String,
+        exitedData: ExitedPropertyData? = nil
     ) {
         self.id = id
         self.coordinate = coordinate
+        self.polygonCoordinates = polygonCoordinates
         self.title = title
         self.specifications = specifications
         self.location = location
@@ -88,6 +119,7 @@ public struct PropertyCardModel: Identifiable, Hashable {
         self.imageURLs = imageURLs
         self.investmentStrategy = investmentStrategy
         self.distanceFromBurjKhalifa = distanceFromBurjKhalifa
+        self.exitedData = exitedData
     }
     
     // MARK: - Hashable Implementation
