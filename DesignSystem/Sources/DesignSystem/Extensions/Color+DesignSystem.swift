@@ -20,6 +20,7 @@ extension Color {
 
     /// Button dark gray color from the design system
     public static let buttonDarkGray = Color(.buttonDarkGray)
+    public static let sand2 = Color(.sand2)
 
     /// Filter light gray color from the design system
     public static let filterLightGray = Color(.filterLightGray)

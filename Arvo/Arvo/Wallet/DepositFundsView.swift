@@ -23,6 +23,11 @@ struct DepositFundsView: View {
     // Sheet State
     @State private var showPaymentMethodPicker: Bool = false
     
+    // Success Modal State
+    @State private var showSuccessModal: Bool = false
+    @State private var depositedAmount: Double = 0
+    @State private var newBalance: Double = 0
+    
     // Computed property for selected payment method display
     private var selectedPaymentMethodDisplay: String? {
         if let card = selectedCard {
@@ -76,6 +81,21 @@ struct DepositFundsView: View {
                         selectedCard = nil
                     }
                 )
+            }
+        }
+        .overlay {
+            if showSuccessModal {
+                DepositSuccessView(
+                    depositedAmount: depositedAmount,
+                    newBalance: newBalance,
+                    onDismiss: {
+                        // Navigate back to wallet root by clearing the path
+                        // This will dismiss DepositFundsView and return to WalletView
+                        path.removeAll()
+                    }
+                )
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.3), value: showSuccessModal)
             }
         }
     }
@@ -314,10 +334,10 @@ struct DepositFundsView: View {
                     title: "Confirm and Deposit",
                     style: .primary,
                     state: isFormValid ? .normal : .disabled,
-                    widthMode: .fullWidth
-                ) {
+                    widthMode: .fullWidth,
+                    action: {
                     handleDeposit()
-                }
+                })
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 16)
@@ -390,7 +410,19 @@ struct DepositFundsView: View {
         } else if let bankAccount = selectedBankAccount {
             print("Depositing \(amountValue) from bank account: \(bankAccount.displayName)")
         }
-        dismiss()
+        
+        // Mock: Calculate new balance (current balance + deposited amount)
+        // In a real app, this would come from the backend after successful deposit
+        let currentBalance: Double = 0 // Mock current balance
+        
+        // Store values for the success modal
+        depositedAmount = amountValue
+        newBalance = currentBalance + amountValue
+        
+        // Show success modal
+        withAnimation {
+            showSuccessModal = true
+        }
     }
 }
 
