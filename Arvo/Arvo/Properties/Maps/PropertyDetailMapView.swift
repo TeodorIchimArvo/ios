@@ -173,7 +173,6 @@ struct PropertyDetailMapView: View {
     /// This redirects annotation taps to show the popup instead of navigating
     private func setupAnnotationTapHandler() {
         // Access the MapTilerViewModel that manages this mapView
-        // Since PropertyDetailView uses MockMapTilerViewModel.shared, we can access it
         // Store the previous callback and set up our own
         viewModel.setupAnnotationTapHandler { property in
             // Show popup instead of navigating
@@ -263,11 +262,13 @@ class PropertyDetailMapViewModel: ObservableObject {
                 let response = try await PropertiesService.shared.fetchPropertiesList()
                 propertiesToSearch = response.items.map { PropertyCardModel(from: $0) }
             } catch {
-                print("⚠️ Failed to load properties in PropertyDetailMapView: \(error.localizedDescription)")
+                print(
+                    "⚠️ Failed to load properties in PropertyDetailMapView: \(error.localizedDescription)"
+                )
                 return nil
             }
         }
-        
+
         guard !propertiesToSearch.isEmpty else { return nil }
 
         var closestProperty: PropertyCardModel?

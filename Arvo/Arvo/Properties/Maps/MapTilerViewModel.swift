@@ -48,6 +48,11 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     // Popup state management
     @Published var selectedPropertyForPopup: PropertyCardModel?
     @Published var isPopupPresented: Bool = false
+    
+    // Polygon area state management
+    @Published var polygonAreas: [PolygonAreaModel] = []
+    @Published var selectedPolygonAreaForPopup: PolygonAreaModel?
+    @Published var isPolygonAreaPopupPresented: Bool = false
 
     // MARK: - Private Properties
     private(set) var mapView: MTMapView
@@ -95,7 +100,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     deinit {
         // Clean up callbacks to prevent retain cycles
         onAnnotationTapped = nil
-        
+
         // Clean up cluster manager callbacks on MainActor
         // Since ClusterManager is @MainActor, we need to access it on MainActor
         if let clusterManager = clusterManager {
@@ -104,7 +109,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
                 clusterManager.onClusterTapped = nil
             }
         }
-        
+
         // Clean up building resources when view model is deallocated
         // Capture mapView strongly to avoid accessing self during deallocation
         // Use Task.detached to ensure it doesn't capture self
@@ -123,8 +128,9 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
 
         Task {
             do {
-                let response = try await PropertiesService.shared.fetchPropertiesList()
-                let loadedProperties = response.items.map { PropertyCardModel(from: $0) }
+                // Use V2 API contract
+                let response = try await PropertiesService.shared.fetchPropertiesListV2()
+                let loadedProperties = response.data.map { PropertyCardModel(from: $0) }
 
                 await MainActor.run {
                     self.properties = loadedProperties
@@ -145,7 +151,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
                             guard UUID(uuidString: property.id.uuidString) != nil else {
                                 return
                             }
-                            
+
                             self?.onAnnotationTapped?(property)
                         }
 
@@ -177,6 +183,9 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             // Wait for map style to be fully loaded before adding building polygons
             await waitForStyleLoaded()
             await MapTilerManager.shared.addBuildingPolygonsToMap(mapView)
+            
+            // Load and add polygon areas
+            await loadPolygonAreas()
         }
     }
 
@@ -471,5 +480,43 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     func dismissPropertyPopup() {
         isPopupPresented = false
         selectedPropertyForPopup = nil
+    }
+    
+    // MARK: - Polygon Area Management
+    
+    /// Load polygon areas from service
+    func loadPolygonAreas() async {
+        do {
+            let areas = try await PolygonAreaService.shared.fetchPolygonAreas()
+            // Since MapTilerViewModel is @MainActor, we can directly assign
+            self.polygonAreas = areas
+            await addPolygonAreasToMap()
+        } catch {
+            // Handle error silently or log it
+            print("⚠️ Failed to load polygon areas: \(error.localizedDescription)")
+        }
+    }
+    
+    /// Add polygon areas to the map
+    private func addPolygonAreasToMap() async {
+        for area in polygonAreas {
+            await MapTilerManager.shared.addPolygonArea(
+                coordinates: area.coordinatePoints,
+                areaId: area.id,
+                mapView: mapView
+            )
+        }
+    }
+    
+    /// Show polygon area popup for the given area
+    func showPolygonAreaPopup(for area: PolygonAreaModel) {
+        selectedPolygonAreaForPopup = area
+        isPolygonAreaPopupPresented = true
+    }
+    
+    /// Dismiss the polygon area popup
+    func dismissPolygonAreaPopup() {
+        isPolygonAreaPopupPresented = false
+        selectedPolygonAreaForPopup = nil
     }
 }

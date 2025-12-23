@@ -49,8 +49,16 @@ struct MapTilerView: View {
                     }
                 },
                 onMarkerTapped: { coordinate in
-                    // Handle marker tap by finding the closest property and showing popup or navigating
+                    // Handle marker tap - check for polygon area first, then property
                     Task {
+                        // First check for polygon area tap
+                        if let areaId = await MapTilerManager.shared.findPolygonAreaAtCoordinate(coordinate),
+                           let area = viewModel.polygonAreas.first(where: { $0.id == areaId }) {
+                            viewModel.showPolygonAreaPopup(for: area)
+                            return
+                        }
+                        
+                        // Then check for property tap (existing logic)
                         if let property = await viewModel.findClosestProperty(to: coordinate) {
                             if viewModel.showPopupOnAnnotationTap {
                                 viewModel.showPropertyPopup(for: property)
@@ -166,6 +174,35 @@ struct MapTilerView: View {
                 }
                 .animation(
                     .spring(response: 0.3, dampingFraction: 0.8), value: viewModel.isPopupPresented)
+            }
+            
+            // Polygon Area Popup Overlay
+            if viewModel.isPolygonAreaPopupPresented, let area = viewModel.selectedPolygonAreaForPopup {
+                ZStack {
+                    // Semi-transparent background that dismisses on tap
+                    Color.black.opacity(0.3)
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            viewModel.dismissPolygonAreaPopup()
+                        }
+                    
+                    // Popup content
+                    VStack {
+                        Spacer()
+                        
+                        MapPropertyDetailPopup(
+                            model: area.toMapPropertyDetailPopupModel(),
+                            bottomPadding: mainMapBottomPadding,
+                            showViewPropertyButton: false,
+                            onViewDetails: {}
+                        )
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, mainMapBottomPadding)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(
+                    .spring(response: 0.3, dampingFraction: 0.8), value: viewModel.isPolygonAreaPopupPresented)
             }
         }
         .onAppear {

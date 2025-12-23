@@ -391,6 +391,103 @@ public class PropertiesService: ObservableObject {
         }
     }
 
+    // MARK: - Property Investment
+    
+    /// Fetch property investment data for a specific property
+    /// - Parameter id: Property ID (string UUID)
+    /// - Returns: PropertyInvestmentResponse containing investment data
+    /// - Throws: PropertiesAPIError for various error conditions
+    public func fetchPropertyInvestment(id: String) async throws -> PropertyInvestmentResponse {
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            let supabaseURL = SupabaseConfig.shared.supabaseURL
+            let fullURL = "\(supabaseURL)/functions/v1/properties/\(id)/investment"
+
+            guard let url = URL(string: fullURL) else {
+                throw PropertiesAPIError.invalidURL("Invalid URL: \(fullURL)")
+            }
+
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+
+            // Headers prepared via EdgeFunctionsService.prepareHeaders()
+            let headers = await EdgeFunctionsService.prepareHeaders(includeAuthToken: true)
+            for (key, value) in headers {
+                request.setValue(value, forHTTPHeaderField: key)
+            }
+
+            // Log request details (always for errors, conditionally for success)
+            if Self.verboseLogging {
+                logRequestDetails(request)
+            }
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                logRequestDetails(request)
+                throw PropertiesAPIError.invalidResponse("Invalid response type")
+            }
+
+            // Handle authentication errors
+            if httpResponse.statusCode == 401 || httpResponse.statusCode == 403 {
+                let errorMessage = String(data: data, encoding: .utf8) ?? "Authentication required"
+                let responseBody = String(data: data, encoding: .utf8)
+                logRequestDetails(request)
+                logResponseDetails(httpResponse, data: data)
+                isLoading = false
+                throw PropertiesAPIError.authenticationRequired(
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+            }
+
+            guard (200...299).contains(httpResponse.statusCode) else {
+                let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
+                let responseBody = String(data: data, encoding: .utf8)
+                logRequestDetails(request)
+                logResponseDetails(httpResponse, data: data)
+                isLoading = false
+                throw PropertiesAPIError.networkError(
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+            }
+
+            // Log response details for verbose mode
+            if Self.verboseLogging {
+                logResponseDetails(httpResponse, data: data)
+            }
+
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+
+            do {
+                let result = try decoder.decode(PropertyInvestmentResponse.self, from: data)
+                if Self.verboseLogging, let jsonString = String(data: data, encoding: .utf8) {
+                    let truncated = String(jsonString.prefix(500))
+                    print("Response preview: \(truncated)...")
+                }
+                isLoading = false
+                return result
+            } catch {
+                let responseBody = String(data: data, encoding: .utf8)
+                logRequestDetails(request)
+                logResponseDetails(httpResponse, data: data)
+                isLoading = false
+                throw PropertiesAPIError.decodingError(
+                    error.localizedDescription, responseBody: responseBody)
+            }
+
+        } catch let error as PropertiesAPIError {
+            isLoading = false
+            errorMessage = error.localizedDescription
+            throw error
+        } catch {
+            isLoading = false
+            let errorMsg = "Failed to fetch property investment: \(error.localizedDescription)"
+            errorMessage = errorMsg
+            throw PropertiesAPIError.networkError(errorMsg, statusCode: nil, responseBody: nil)
+        }
+    }
+
     // MARK: - Debug Logging Helpers
 
     /// Log request details including method, URL, headers, and body

@@ -20,6 +20,10 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
     @Published var showShareSheet: Bool = false
     @Published var showMapPopup: Bool = false
     @Published var selectedImageIndex: Int = 0
+    
+    // Investment data for funded_closed properties
+    @Published var investmentData: PropertyInvestmentResponse?
+    @Published var isLoadingInvestment: Bool = false
 
     // MARK: - Private Properties
     private var propertyId: UUID?
@@ -63,11 +67,17 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
                 }
                 
                 let apiDetails = try await PropertiesService.shared.fetchPropertyDetails(id: propertyIdString)
+                let propertyModel = PropertyDetailsModel(from: apiDetails)
                 await MainActor.run {
-                    self.property = PropertyDetailsModel(from: apiDetails)
+                    self.property = propertyModel
                     // Reset image index when property loads
                     self.selectedImageIndex = 0
                     self.isLoading = false
+                }
+                
+                // Load investment data if property is funded_closed
+                if propertyModel.status.lowercased().contains("funded_closed") {
+                    await loadInvestmentData()
                 }
             } catch {
                 await MainActor.run {
@@ -88,11 +98,17 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
             do {
                 let propertyIdString = propertyId.uuidString
                 let apiDetails = try await PropertiesService.shared.fetchPropertyDetails(id: propertyIdString)
+                let propertyModel = PropertyDetailsModel(from: apiDetails)
                 await MainActor.run {
-                    self.property = PropertyDetailsModel(from: apiDetails)
+                    self.property = propertyModel
                     // Reset image index when property loads
                     self.selectedImageIndex = 0
                     self.isLoading = false
+                }
+                
+                // Load investment data if property is funded_closed
+                if propertyModel.status.lowercased().contains("funded_closed") {
+                    await loadInvestmentData()
                 }
             } catch {
                 await MainActor.run {
@@ -112,5 +128,31 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
 
     func shareProperty() {
         showShareSheet = true
+    }
+    
+    // MARK: - Investment Data
+    
+    /// Load investment data for the current property
+    /// Only loads if property status is funded_closed
+    func loadInvestmentData() async {
+        guard let propertyId = propertyId else { return }
+        guard let property = property, property.status.lowercased().contains("funded_closed") else { return }
+        
+        await MainActor.run {
+            self.isLoadingInvestment = true
+        }
+        
+        do {
+            let response = try await PropertiesService.shared.fetchPropertyInvestment(id: propertyId.uuidString)
+            await MainActor.run {
+                self.investmentData = response
+                self.isLoadingInvestment = false
+            }
+        } catch {
+            await MainActor.run {
+                self.isLoadingInvestment = false
+            }
+            // Silently fail - investment data is optional
+        }
     }
 }

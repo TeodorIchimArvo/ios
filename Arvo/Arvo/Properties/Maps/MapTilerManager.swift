@@ -18,6 +18,9 @@ protocol MapTilerManagerProtocol {
     func cleanupResources(_ mapView: MTMapView) async
     func addPropertyPolygon(coordinates: [CLLocationCoordinate2D], propertyId: UUID, mapView: MTMapView) async
     func removePropertyPolygon(propertyId: UUID, mapView: MTMapView) async
+    func addPolygonArea(coordinates: [CLLocationCoordinate2D], areaId: String, mapView: MTMapView) async
+    func removePolygonArea(areaId: String, mapView: MTMapView) async
+    func findPolygonAreaAtCoordinate(_ coordinate: CLLocationCoordinate2D) async -> String?
 }
 
 // MARK: - MapTilerManager Implementation
@@ -38,6 +41,10 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
     // Track property polygons by property ID
     // Key: UUID string, Value: (mapViewId, shadow layer, fill layer, border layer, source)
     private var propertyPolygons: [String: (mapViewId: ObjectIdentifier, shadow: MTLayer, fill: MTLayer, border: MTLayer, source: MTSource)] = [:]
+    
+    // Track polygon areas by area ID
+    // Key: area ID string, Value: (mapViewId, shadow layer, fill layer, border layer, source, coordinates)
+    private var polygonAreas: [String: (mapViewId: ObjectIdentifier, shadow: MTLayer, fill: MTLayer, border: MTLayer, source: MTSource, coordinates: [CLLocationCoordinate2D])] = [:]
 
     // MARK: - Initialization
     private init() {
@@ -434,6 +441,195 @@ class MapTilerManager: @preconcurrency MapTilerManagerProtocol {
         } catch {
             print("❌ Error adding GeoJSON source to map: \(error)")
         }
+    }
+    
+    /// Add polygon area to the map
+    /// - Parameters:
+    ///   - coordinates: Array of CLLocationCoordinate2D forming the polygon
+    ///   - areaId: String identifier of the area
+    ///   - mapView: The map view to add the polygon to
+    func addPolygonArea(coordinates: [CLLocationCoordinate2D], areaId: String, mapView: MTMapView) async {
+        guard coordinates.count >= 3 else {
+            print("⚠️ Polygon area requires at least 3 coordinates")
+            return
+        }
+        
+        let mapViewId = ObjectIdentifier(mapView)
+        
+        // Check if polygon already exists
+        if polygonAreas[areaId] != nil {
+            print("Polygon area already exists for area: \(areaId)")
+            return
+        }
+        
+        guard let style = mapView.style else {
+            print("❌ Map style not available")
+            return
+        }
+        
+        do {
+            // Convert coordinates to GeoJSON format
+            // GeoJSON format: [[lng, lat], [lng, lat], ...]
+            let geoJSONCoordinates = coordinates.map { coord in
+                [coord.longitude, coord.latitude]
+            }
+            
+            // Ensure polygon is closed (first and last points should be the same)
+            var closedCoordinates = geoJSONCoordinates
+            if closedCoordinates.first != closedCoordinates.last {
+                closedCoordinates.append(closedCoordinates.first!)
+            }
+            
+            // Create GeoJSON Feature
+            let feature: [String: Any] = [
+                "type": "Feature",
+                "geometry": [
+                    "type": "Polygon",
+                    "coordinates": [closedCoordinates]
+                ],
+                "properties": [
+                    "areaId": areaId
+                ]
+            ]
+            
+            let featureCollection: [String: Any] = [
+                "type": "FeatureCollection",
+                "features": [feature]
+            ]
+            
+            // Convert to JSON string
+            let jsonData = try JSONSerialization.data(withJSONObject: featureCollection, options: [])
+            guard let jsonString = String(data: jsonData, encoding: .utf8) else {
+                print("❌ Failed to convert GeoJSON to string")
+                return
+            }
+            
+            // Create unique source identifier
+            let sourceId = "area-polygon-\(areaId)"
+            
+            // Create GeoJSON source
+            let source = MTGeoJSONSource(
+                identifier: sourceId,
+                jsonString: jsonString
+            )
+            
+            // Add source to map
+            try await style.addSource(source)
+            
+            // Add styled layers with distinct styling for polygon areas
+            let layers = try await addPolygonAreaLayers(
+                to: sourceId,
+                layerPrefix: "area-\(areaId)",
+                mapView: mapView
+            )
+            
+            // Store references for later removal, including coordinates for hit testing
+            polygonAreas[areaId] = (
+                mapViewId: mapViewId,
+                shadow: layers.shadow,
+                fill: layers.fill,
+                border: layers.border,
+                source: source,
+                coordinates: coordinates
+            )
+            
+            print("✅ Added polygon area for area: \(areaId)")
+            
+        } catch {
+            print("❌ Error adding polygon area: \(error)")
+        }
+    }
+    
+    /// Remove polygon area from the map
+    /// - Parameters:
+    ///   - areaId: String identifier of the area
+    ///   - mapView: The map view to remove the polygon from
+    func removePolygonArea(areaId: String, mapView: MTMapView) async {
+        guard let style = mapView.style,
+              let areaData = polygonAreas[areaId] else {
+            return
+        }
+        
+        do {
+            // Remove layers in reverse order
+            try await style.removeLayer(areaData.border)
+            try await style.removeLayer(areaData.fill)
+            try await style.removeLayer(areaData.shadow)
+            try await style.removeSource(areaData.source)
+            
+            // Remove from tracking
+            polygonAreas.removeValue(forKey: areaId)
+            
+            print("✅ Removed polygon area for area: \(areaId)")
+        } catch {
+            print("❌ Error removing polygon area: \(error)")
+        }
+    }
+    
+    /// Find polygon area at a given coordinate
+    /// - Parameter coordinate: The coordinate to check
+    /// - Returns: The area ID if found, nil otherwise
+    func findPolygonAreaAtCoordinate(_ coordinate: CLLocationCoordinate2D) async -> String? {
+        // Iterate through all polygon areas and check if coordinate is inside
+        for (areaId, data) in polygonAreas {
+            if isPointInPolygon(coordinate: coordinate, polygon: data.coordinates) {
+                return areaId
+            }
+        }
+        return nil
+    }
+    
+    // MARK: - Polygon Area Styling
+    
+    /// Add styled polygon area layers (shadow, fill, border) to a source
+    /// Uses distinct styling to differentiate from property polygons
+    /// Returns the layers so they can be stored for later removal
+    @discardableResult
+    private func addPolygonAreaLayers(to sourceIdentifier: String, layerPrefix: String, mapView: MTMapView) async throws -> (shadow: MTFillLayer, fill: MTFillLayer, border: MTLineLayer) {
+        guard let style = mapView.style else {
+            let error = NSError(domain: "MapTilerManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Map style not available"])
+            print("❌ Cannot add polygon area layers: \(error.localizedDescription)")
+            throw error
+        }
+        
+        // Create shadow layer for depth effect (lighter than property polygons)
+        let shadowLayer = MTFillLayer(
+            identifier: "\(layerPrefix)-shadow",
+            sourceIdentifier: sourceIdentifier
+        )
+        shadowLayer.color = UIColor.black.withAlphaComponent(0.15) // 15% opacity (lighter than property polygons)
+        
+        // Add shadow layer first (underneath)
+        try await style.addLayer(shadowLayer)
+        
+        // Create fill layer for polygon areas
+        // Use a distinct color (blue tint) to differentiate from property polygons
+        let fillLayer = MTFillLayer(
+            identifier: "\(layerPrefix)-fill",
+            sourceIdentifier: sourceIdentifier
+        )
+        // Fill color: Light blue with transparency (#4A90E2 with 30% opacity)
+        fillLayer.color = UIColor(red: 0x4A/255.0, green: 0x90/255.0, blue: 0xE2/255.0, alpha: 0.3)
+        // Outline: darker blue
+        fillLayer.outlineColor = UIColor(red: 0x2E/255.0, green: 0x5A/255.0, blue: 0x9E/255.0, alpha: 1.0)
+        
+        // Create line layer for the border
+        let lineLayer = MTLineLayer(
+            identifier: "\(layerPrefix)-border",
+            sourceIdentifier: sourceIdentifier
+        )
+        lineLayer.color = UIColor(red: 0x2E/255.0, green: 0x5A/255.0, blue: 0x9E/255.0, alpha: 1.0)
+        lineLayer.width = 2.0 // 2pt border (thinner than property polygons)
+        
+        // Add main fill layer on top
+        try await style.addLayer(fillLayer)
+        
+        // Add border line layer on top of fill
+        try await style.addLayer(lineLayer)
+        
+        print("✅ Added styled polygon area layers for: \(layerPrefix)")
+        
+        return (shadow: shadowLayer, fill: fillLayer, border: lineLayer)
     }
     
     /// Check if a point is inside a polygon using ray casting algorithm

@@ -300,6 +300,25 @@ struct PropertyDetailView: View {
             if chartData.isEmpty || projectedTotalReturn == 0 {
                 calculateInvestmentReturns()
             }
+            
+            // Load investment data if property is funded_closed
+            if let property = viewModel.property,
+               property.status.lowercased().contains("funded_closed"),
+               viewModel.investmentData == nil && !viewModel.isLoadingInvestment {
+                Task {
+                    await viewModel.loadInvestmentData()
+                }
+            }
+        }
+        .onChange(of: viewModel.property?.status) { _, newStatus in
+            // Load investment data when property status changes to funded_closed
+            if let status = newStatus,
+               status.lowercased().contains("funded_closed"),
+               viewModel.investmentData == nil && !viewModel.isLoadingInvestment {
+                Task {
+                    await viewModel.loadInvestmentData()
+                }
+            }
         }
     }
 
@@ -734,19 +753,35 @@ struct PropertyDetailView: View {
                             .fill(Color.gray.opacity(0.2))
                             .frame(height: 8)
 
-                        // Progress fill
+                        // Progress fill - always show 100% for funded_closed, otherwise use fundingProgress
+                        let progress = isFundedClosed ? 1.0 : fundingProgress
                         RoundedRectangle(cornerRadius: 4)
                             .fill(Color.secondaryGreen2)
-                            .frame(width: geometry.size.width * fundingProgress, height: 8)
+                            .frame(width: geometry.size.width * progress, height: 8)
                     }
                 }
                 .frame(height: 8)
 
                 HStack {
-                    // Funding percentage text
-                    Text("\(Int(fundingProgress * 100))% funded")
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundStyle(Color.darkGray)
+                    // Funding status text - conditional based on investment data
+                    if isFundedClosed, let investmentData = viewModel.investmentData {
+                        if investmentData.hasInvestments, let amount = investmentData.userInvestmentAmount {
+                            // User has investments - show their investment amount
+                            Text("Your Investment: \(formatCurrency(amount, currency: "AED"))")
+                                .font(.blinkerSemiBold(size: 14))
+                                .foregroundStyle(Color.darkGray)
+                        } else {
+                            // User has no investments - show fully funded message
+                            Text("Fully Funded - View Other Properties")
+                                .font(.blinkerSemiBold(size: 14))
+                                .foregroundStyle(Color.darkGray)
+                        }
+                    } else {
+                        // Default funding percentage
+                        Text("\(Int(fundingProgress * 100))% funded")
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(Color.darkGray)
+                    }
 
                     Spacer()
 
@@ -763,41 +798,116 @@ struct PropertyDetailView: View {
             }
 
             // Investment Metrics
-            VStack(spacing: 16) {
-                infoRow(
-                    title: "Investors",
-                    value:
-                        "\(viewModel.property?.fundingStatus.totalInvestors ?? viewModel.property?.fundingStatus.currentInvestors ?? 0)"
-                )
+            // Show different metrics based on funded_closed status and investment data
+            if isFundedClosed {
+                if viewModel.isLoadingInvestment {
+                    // Loading state
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                            .padding(.vertical, 20)
+                        Spacer()
+                    }
+                } else if let investmentData = viewModel.investmentData {
+                    // Show investment-specific metrics for funded_closed properties
+                    VStack(spacing: 16) {
+                        if investmentData.hasInvestments {
+                            // User has investments - show user-specific data
+                            #if os(iOS)
+                            // Mobile: show rentEarnedTotal
+                            if let rentEarnedTotal = investmentData.rentEarnedTotal {
+                                infoRow(
+                                    title: "Rent Earned Total",
+                                    value: formatCurrency(rentEarnedTotal, currency: "AED")
+                                )
+                            }
+                            #else
+                            // Desktop: show netRentalReturn
+                            if let netRentalReturn = investmentData.netRentalReturn {
+                                infoRow(
+                                    title: "Net Rental Return",
+                                    value: "\(String(format: "%.2f", netRentalReturn))%"
+                                )
+                            }
+                            #endif
+                            
+                            infoRow(
+                                title: "Total Value Growth",
+                                value: formatCurrency(investmentData.totalValueGrowth, currency: "AED")
+                            )
+                            
+                            // User's share data
+                            if let yourShare = investmentData.yourShare {
+                                infoRow(
+                                    title: "Your Rent Earned",
+                                    value: formatCurrency(yourShare.rentEarned, currency: "AED")
+                                )
+                                
+                                infoRow(
+                                    title: "Your Value Growth",
+                                    value: formatCurrency(yourShare.valueGrowth, currency: "AED")
+                                )
+                                
+                                if let netReturn = yourShare.netRentalReturn {
+                                    infoRow(
+                                        title: "Your Net Return",
+                                        value: "\(String(format: "%.2f", netReturn))%"
+                                    )
+                                }
+                            }
+                        } else {
+                            // User has no investments - show property totals
+                            infoRow(
+                                title: "Total Rent Earned",
+                                value: formatCurrency(investmentData.totalRentEarned, currency: "AED")
+                            )
+                            
+                            infoRow(
+                                title: "Total Value Growth",
+                                value: formatCurrency(investmentData.totalValueGrowth, currency: "AED")
+                            )
+                        }
+                    }
+                }
+                // If funded_closed but no data, section is hidden (no else branch)
+            } else {
+                // Default metrics for non-funded_closed properties
+                VStack(spacing: 16) {
+                    infoRow(
+                        title: "Investors",
+                        value:
+                            "\(viewModel.property?.fundingStatus.totalInvestors ?? viewModel.property?.fundingStatus.currentInvestors ?? 0)"
+                    )
 
-                HStack {
-                    Text("Average Investment")
-                        .font(.blinker(size: 14))
-                        .foregroundStyle(Color.darkGray)
+                    HStack {
+                        Text("Average Investment")
+                            .font(.blinker(size: 14))
+                            .foregroundStyle(Color.darkGray)
 
-                    Spacer()
+                        Spacer()
 
-                    CurrencyText.semiBold(
-                        value: viewModel.property?.averageInvestment ?? 0,
-                        size: 14
+                        CurrencyText.semiBold(
+                            value: viewModel.property?.averageInvestment ?? 0,
+                            size: 14
+                        )
+                    }
+
+                    infoRow(
+                        title: "Est. Net Yield",
+                        value: "\(String(format: "%.2f", viewModel.property?.annualGrossYield ?? 0))%"
+                    )
+
+                    infoRow(
+                        title: "Est. Capital Appreciation",
+                        value:
+                            "\(String(format: "%.2f", viewModel.property?.estimatedCapitalAppreciation ?? 0))%"
+                    )
+
+                    infoRow(
+                        title: "Est. 5 Year Return",
+                        value: "48.51%"
                     )
                 }
-
-                infoRow(
-                    title: "Est. Net Yield",
-                    value: "\(String(format: "%.2f", viewModel.property?.annualGrossYield ?? 0))%"
-                )
-
-                infoRow(
-                    title: "Est. Capital Appreciation",
-                    value:
-                        "\(String(format: "%.2f", viewModel.property?.estimatedCapitalAppreciation ?? 0))%"
-                )
-
-                infoRow(
-                    title: "Est. 5 Year Return",
-                    value: "48.51%"
-                )
             }
 
             // Timeline
@@ -1304,6 +1414,12 @@ struct PropertyDetailView: View {
     }
 
     // MARK: - Helpers
+    
+    /// Check if property status is funded_closed
+    private var isFundedClosed: Bool {
+        guard let status = viewModel.property?.status else { return false }
+        return status.lowercased().contains("funded_closed")
+    }
 
     /// Calculate funding progress as a value between 0.0 and 1.0
     private var fundingProgress: Double {
