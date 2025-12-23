@@ -129,4 +129,39 @@ extension Color {
 
     /// Investment amount background color from the design system (#827B7766)
     public static let investmentAmountBackground = Color(hex: "827B7766")
+
+    // MARK: - Additional Colors
+
+    /// Outline1 color from the design system (#827B77)
+    public static let outline1 = Color(.outline1)
+
+    /// Mortar3 color from the design system (#BFBFBA)
+    public static let mortar3 = Color(.mortar3)
+
+    /// Sand8 color from the design system (#D6CFCC)
+    public static let sand8 = Color(.sand8)
+
+    /// Secondary red4 color from the design system (#B896A1)
+    public static let secondaryRed4 = Color(.secondaryRed4)
+
+    /// Selection orange color from the design system (#FF6E41)
+    public static let selectionOrange = Color(.selectionOrange)
+
+    /// Destructive burgundy color from the design system (#71354A)
+    public static let destructiveBurgundy = Color(.destructiveBurgundy)
+
+    /// Text very dark color from the design system (#131313)
+    public static let textVeryDark = Color(.textVeryDark)
+
+    /// Button background light color from the design system (#E5E5EA)
+    public static let buttonBackgroundLight = Color(.buttonBackgroundLight)
+
+    /// Icon light gray color from the design system (#8E8E93)
+    public static let iconLightGray = Color(.iconLightGray)
+
+    /// Text dark brown color from the design system (#353231)
+    public static let textDarkBrown = Color(.textDarkBrown)
+
+    /// WhatsApp green color from the design system (#25CF43)
+    public static let whatsAppGreen = Color(.whatsAppGreen)
 }

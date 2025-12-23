@@ -16,7 +16,7 @@ struct AccountView: View {
     @EnvironmentObject private var authService: AuthService
     @State private var showingLogoutAlert = false
     @State private var isLoggingOut = false
-    @State private var showingDeleteAccountAlert = false
+    @State private var showingDeleteAccountSheet = false
     @State private var isDeletingAccount = false
     @State private var notificationsEnabled = true
     @State private var selectedCurrency = "AED"
@@ -32,36 +32,37 @@ struct AccountView: View {
                     VStack(spacing: 0) {
                         // User Information Card
                         userInfoCard
-                            .padding(.horizontal, 16)
-                            .padding(.top, 24)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 12)
                         
                         // Settings Section
                         settingsSection
-                            .padding(.horizontal, 16)
-                            .padding(.top, 32)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 24)
                         
                         // Contact Us Section
                         contactUsSection
-                            .padding(.horizontal, 16)
-                            .padding(.top, 32)
-                        
-                        // Logout Button
-                        logoutButton
-                            .padding(.horizontal, 16)
-                            .padding(.top, 32)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 24)
                         
                         // Development Section
                         if debugManager.shouldShowDebugFeatures {
                             developmentSection
-                                .padding(.horizontal, 16)
-                                .padding(.top, 32)
+                                .padding(.horizontal, 12)
+                                .padding(.top, 24)
                         }
                         
-                        Spacer(minLength: 100) // Space for tab bar
+                        Spacer(minLength: 120) // Space for tab bar + logout button
                     }
                 }
+                
+                // Logout Button - Fixed at bottom
+                logoutButton
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 16)
+                    .background(Color.uiBackground)
             }
-            .background(Color(hex: "#F4F4F1")) // Light beige background
+            .background(Color.uiBackground) // Light beige background
             .navigationBarHidden(true)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -80,6 +81,16 @@ struct AccountView: View {
                 print("here trigger some pull down to refresh from view model")
             }
             .onAppear {
+                // Load saved notification preference
+                notificationsEnabled = UserDefaults.standard.bool(forKey: "notificationsEnabled")
+                if UserDefaults.standard.object(forKey: "notificationsEnabled") == nil {
+                    notificationsEnabled = true
+                }
+                // Load saved currency preference
+                if let savedCurrency = UserDefaults.standard.string(forKey: "selectedCurrency") {
+                    selectedCurrency = savedCurrency
+                }
+                
                 Task {
                     // here some API call trigger from Networking package
                     print("here some API call trigger from Networking package")
@@ -95,20 +106,27 @@ struct AccountView: View {
             } message: {
                 Text("Are you sure you want to sign out? You will need to sign in again to access your account.")
             }
-            .alert("Delete Account", isPresented: $showingDeleteAccountAlert) {
-                Button("Cancel", role: .cancel) { }
-                Button("Delete Account", role: .destructive) {
-                    Task {
-                        await performDeleteAccount()
-                    }
-                }
-            } message: {
-                Text("Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently removed.")
+            .sheet(isPresented: $showingDeleteAccountSheet) {
+                AccountDeleteSheet(
+                    onDelete: {
+                        Task {
+                            await performDeleteAccount()
+                        }
+                    },
+                    onDismiss: {
+                        showingDeleteAccountSheet = false
+                    },
+                    canDeleteAccount: true // Set to false when user has active investments
+                )
+                .presentationDetents([.height(308)])
+                .presentationDragIndicator(.visible)
             }
             .navigationDestination(for: AccountNavigation.self) { destination in
                 switch destination {
                 case .testCountryPicker:
                     TestCountryPickerView()
+                case .currencySelection:
+                    CurrencySelectionView(selectedCurrency: $selectedCurrency)
                 default:
                     EmptyView()
                 }
@@ -121,11 +139,11 @@ struct AccountView: View {
         HStack {
             Text("Account")
                 .font(.blinkerBold(size: 24))
-                .foregroundColor(Color(hex: "#252322"))
-            
+                .foregroundColor(Color.textVeryDarkGray)
+
             Spacer()
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.top, 8)
     }
     
@@ -137,112 +155,103 @@ struct AccountView: View {
                     // Username
                     Text(authService.displayName ?? "Username")
                         .font(.blinkerBold(size: 18))
-                        .foregroundColor(.black)
-                    
+                        .foregroundColor(Color.textVeryDarkGray)
+
                     // Email
                     Text(authService.currentUser?.email ?? "login@gmail.com")
                         .font(.blinker(size: 14))
-                        .foregroundColor(.gray)
+                        .foregroundColor(Color.outline1)
                 }
                 
                 Spacer()
             }
             
-            // Join Date
+            // Join Date and Delete Account
             HStack(spacing: 0) {
                 if let createdAt = authService.currentUser?.createdAt {
-                  Text("Joined \(formatDate(createdAt))")
-                    .font(.blinker(size: 12))
-                    .foregroundColor(.gray)
+                    Text("Joined \(formatDate(createdAt))")
+                        .font(.blinker(size: 12))
+                        .foregroundColor(Color.outline1)
                 }
 
                 Spacer()
 
                 // Delete Account Button
                 Button(action: {
-                    showingDeleteAccountAlert = true
+                    showingDeleteAccountSheet = true
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "trash")
-                            .font(.blinker(size: 14))
+                            .font(.system(size: 14))
                         Text("Delete Account")
                             .font(.blinkerSemiBold(size: 14))
                     }
-                    .foregroundColor(Color(red: 0.6, green: 0.4, blue: 0.3)) // Reddish-brown color
+                    .foregroundColor(Color.destructiveBurgundy)
                 }
             }
         }
         .padding(16)
         .background(Color.white)
-        .cornerRadius(16)
+        .cornerRadius(12)
         .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.filterBorderGray, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
         }
     }
     
     // MARK: - Settings Section
     private var settingsSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Settings")
                 .font(.blinkerBold(size: 18))
-                .foregroundColor(.buttonDarkGray)
+                .foregroundColor(Color.textVeryDarkGray)
+                .padding(.leading, 4)
             
-            VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 // Currency Option
                 settingsRow(
-                    icon: Image(systemName: "wallet.fill"),
+                    icon: currencyIcon,
                     title: "Currency",
                     trailing: {
                         HStack(spacing: 4) {
                             Text(selectedCurrency)
                                 .font(.blinker(size: 14))
-                                .foregroundColor(.black)
+                                .foregroundColor(Color.sand5)
                             Image(systemName: "chevron.right")
-                                .font(.blinker(size: 12))
-                                .foregroundColor(.gray)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Color.outline1)
                         }
                     },
                     action: {
-                        // Navigate to currency selection
+                        path.append(.currencySelection)
                     }
                 )
                 
                 // Notifications Option
-                Button(action: {}) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "bell.fill")
-                            .font(.blinker(size: 16))
-                            .foregroundColor(.black)
-                            .frame(width: 20, height: 20)
-                        
-                        Text("Notifications")
-                            .font(.blinker(size: 14))
-                            .foregroundColor(.black)
-                        
-                        Spacer()
-                        
-                        Toggle("", isOn: $notificationsEnabled)
-                            .tint(.primaryOrange)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(Color.white)
-                    .cornerRadius(12)
-                    .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
-                }
+                settingsRowWithToggle(
+                    icon: notificationIcon,
+                    title: "Notifications",
+                    isOn: Binding(
+                        get: { notificationsEnabled },
+                        set: { newValue in
+                            notificationsEnabled = newValue
+                            UserDefaults.standard.set(newValue, forKey: "notificationsEnabled")
+                        }
+                    )
+                )
                 
                 // Blog and FAQ Option
                 settingsRow(
-                    icon: Image(systemName: "bubble.left.and.bubble.right.fill"),
+                    icon: blogIcon,
                     title: "Blog and FAQ",
                     trailing: {
-                        Image(systemName: "arrow.up.right.square")
-                            .font(.blinker(size: 14))
-                            .foregroundColor(.gray)
+                        externalLinkIcon
                     },
                     action: {
                         // Open blog/FAQ
+                        if let url = URL(string: "https://arvo.co/blog") {
+                            UIApplication.shared.open(url)
+                        }
                     }
                 )
             }
@@ -251,29 +260,34 @@ struct AccountView: View {
     
     // MARK: - Contact Us Section
     private var contactUsSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Contact Us")
                 .font(.blinkerBold(size: 18))
-                .foregroundColor(.buttonDarkGray)
+                .foregroundColor(Color.textVeryDarkGray)
+                .padding(.leading, 4)
             
-            VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 // WhatsApp Option
                 contactRow(
-                    icon: Image(systemName: "message.fill"),
+                    icon: whatsAppIcon,
                     title: "Chat on Whats App",
-                    iconColor: .green,
                     action: {
                         // Open WhatsApp
+                        if let url = URL(string: "https://wa.me/971501234567") {
+                            UIApplication.shared.open(url)
+                        }
                     }
                 )
                 
                 // Email Option
                 contactRow(
-                    icon: Image(systemName: "envelope.fill"),
+                    icon: emailIcon,
                     title: "Send an Email",
-                    iconColor: .gray,
                     action: {
                         // Open email
+                        if let url = URL(string: "mailto:support@arvo.co") {
+                            UIApplication.shared.open(url)
+                        }
                     }
                 )
             }
@@ -286,28 +300,35 @@ struct AccountView: View {
             showingLogoutAlert = true
         }) {
             HStack(spacing: 8) {
+                // Power icon
                 Image(systemName: "power")
-                    .font(.blinker(size: 16))
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(Color.textVeryDarkGray)
+
                 Text("Logout")
                     .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(Color.textVeryDark)
             }
-            .foregroundColor(.black)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background(Color.white)
             .cornerRadius(12)
-            .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.mortar3, lineWidth: 1)
+            }
         }
     }
     
     // MARK: - Development Section
     private var developmentSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Development")
                 .font(.blinkerBold(size: 18))
-                .foregroundColor(.buttonDarkGray)
+                .foregroundColor(Color.textVeryDarkGray)
+                .padding(.leading, 4)
             
-            VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 // Test Country Picker
                 developmentRow(
                     icon: Image(systemName: "globe"),
@@ -363,9 +384,68 @@ struct AccountView: View {
         }
     }
     
+    // MARK: - Icon Views
+    private var currencyIcon: some View {
+        iconBox {
+            Image(systemName: "dollarsign.circle")
+                .font(.system(size: 16))
+                .foregroundColor(Color.darkGray)
+        }
+    }
+    
+    private var notificationIcon: some View {
+        iconBox {
+            Image(systemName: "bell")
+                .font(.system(size: 16))
+                .foregroundColor(Color.darkGray)
+        }
+    }
+    
+    private var blogIcon: some View {
+        iconBox {
+            Image(systemName: "bubble.left.and.bubble.right")
+                .font(.system(size: 14))
+                .foregroundColor(Color.darkGray)
+        }
+    }
+    
+    private var whatsAppIcon: some View {
+        iconBox {
+            // WhatsApp-style icon
+            Image(systemName: "message.fill")
+                .font(.system(size: 16))
+                .foregroundColor(Color.whatsAppGreen)
+        }
+    }
+    
+    private var emailIcon: some View {
+        iconBox {
+            Image(systemName: "envelope")
+                .font(.system(size: 16))
+                .foregroundColor(Color.darkGray)
+        }
+    }
+    
+    private var externalLinkIcon: some View {
+        Image(systemName: "arrow.up.right.square")
+            .font(.system(size: 14))
+            .foregroundColor(Color.outline1)
+    }
+    
+    private func iconBox<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .frame(width: 31, height: 31)
+            .background(Color.cardFillMedium)
+            .cornerRadius(6)
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.sand8, lineWidth: 1)
+            }
+    }
+    
     // MARK: - Helper Views
     private func settingsRow<Content: View>(
-        icon: Image,
+        icon: some View,
         title: String,
         @ViewBuilder trailing: () -> Content,
         action: (() -> Void)?
@@ -373,51 +453,79 @@ struct AccountView: View {
         Button(action: action ?? {}) {
             HStack(spacing: 12) {
                 icon
-                    .font(.blinker(size: 16))
-                    .foregroundColor(.black)
-                    .frame(width: 20, height: 20)
                 
                 Text(title)
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.black)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(Color.textVeryDarkGray)
                 
                 Spacer()
                 
                 trailing()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.vertical, 12)
             .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+            .cornerRadius(8)
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+            }
         }
         .disabled(action == nil)
     }
     
-    private func contactRow(
-        icon: Image,
+    private func settingsRowWithToggle(
+        icon: some View,
         title: String,
-        iconColor: Color,
+        isOn: Binding<Bool>
+    ) -> some View {
+        HStack(spacing: 12) {
+            icon
+            
+                Text(title)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(Color.textVeryDarkGray)
+            
+            Spacer()
+            
+            // Custom toggle with orange color
+            Toggle("", isOn: isOn)
+                .tint(Color.selectionOrange)
+                .labelsHidden()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .background(Color.white)
+        .cornerRadius(8)
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+            }
+    }
+    
+    private func contactRow(
+        icon: some View,
+        title: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 icon
-                    .font(.blinker(size: 16))
-                    .foregroundColor(iconColor)
-                    .frame(width: 20, height: 20)
                 
                 Text(title)
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.black)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(Color.textVeryDarkGray)
                 
                 Spacer()
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
             .background(Color.white)
             .cornerRadius(8)
-            .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+            }
         }
     }
     
@@ -428,22 +536,26 @@ struct AccountView: View {
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                icon
-                    .font(.blinker(size: 16))
-                    .foregroundColor(.primaryOrange)
-                    .frame(width: 20, height: 20)
+                iconBox {
+                    icon
+                        .font(.system(size: 16))
+                        .foregroundColor(.primaryOrange)
+                }
                 
                 Text(title)
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.black)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(Color.textVeryDarkGray)
                 
                 Spacer()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.vertical, 12)
             .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+            .cornerRadius(8)
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+            }
         }
     }
     
@@ -479,6 +591,7 @@ struct AccountView: View {
     
     private func performDeleteAccount() async {
         isDeletingAccount = true
+        showingDeleteAccountSheet = false
         
         print("🗑️ Starting account deletion process...")
         
@@ -491,5 +604,230 @@ struct AccountView: View {
             print("❌ Account deletion failed: \(error.localizedDescription)")
             isDeletingAccount = false
         }
+    }
+}
+
+// MARK: - Currency Selection View (Fullscreen)
+struct CurrencySelectionView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var selectedCurrency: String
+    
+    private let currencies = ["AED", "USD", "EUR"]
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            // Currency Options
+            VStack(spacing: 12) {
+                ForEach(currencies, id: \.self) { currency in
+                    CurrencyOptionRow(
+                        currency: currency,
+                        isDefault: currency == "AED",
+                        isSelected: selectedCurrency == currency,
+                        onSelect: {
+                            selectedCurrency = currency
+                            UserDefaults.standard.set(currency, forKey: "selectedCurrency")
+                        }
+                    )
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 12)
+            
+            // About Currencies Info Box
+            VStack(alignment: .leading, spacing: 8) {
+                // Info icon row
+                HStack(spacing: 8) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.outline1)
+
+                    Text("About currencies")
+                        .font(.blinkerSemiBold(size: 14))
+                        .foregroundColor(Color.textDarkBrownGray)
+                }
+                
+                Text("Funds shared are properties bought, sold and currently held in AED.")
+                    .font(.blinker(size: 14))
+                    .foregroundColor(Color.textVeryDarkGray)
+
+                Text("Currency conversions are approximate, bought and sold shared are approximations.")
+                    .font(.blinker(size: 14))
+                    .foregroundColor(Color.textVeryDarkGray)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(Color.white)
+            .cornerRadius(8)
+            .padding(.horizontal, 12)
+            .padding(.top, 24)
+            
+            Spacer()
+        }
+        .background(Color.uiBackground)
+        .navigationTitle("Currency")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: { dismiss() }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 16, weight: .semibold))
+                        Text("Back")
+                            .font(.blinker(size: 16))
+                    }
+                    .foregroundColor(Color.textVeryDarkGray)
+                }
+            }
+        }
+    }
+}
+
+struct CurrencyOptionRow: View {
+    let currency: String
+    let isDefault: Bool
+    let isSelected: Bool
+    let onSelect: () -> Void
+    
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: 12) {
+                // Selection indicator (orange dot)
+                Circle()
+                    .fill(isSelected ? Color.selectionOrange : Color.clear)
+                    .frame(width: 6, height: 6)
+                
+                Text(currency)
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(Color.textDarkBrown)
+
+                if isDefault {
+                    Text("Default")
+                        .font(.blinker(size: 14))
+                        .foregroundColor(Color.outline1)
+                }
+                
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(Color.cardFillMedium)
+            .cornerRadius(12)
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+            }
+        }
+    }
+}
+
+// MARK: - Account Delete Sheet
+struct AccountDeleteSheet: View {
+    let onDelete: () -> Void
+    let onDismiss: () -> Void
+    
+    // For now, we assume user can always delete account (no backend to check portfolio)
+    // Set to false to show the "has active investment" state
+    var canDeleteAccount: Bool = true
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            // Header - 62px height area
+            HStack(alignment: .center) {
+                Text("Delete Account")
+                    .font(.blinkerBold(size: 28))
+                    .foregroundColor(Color.textVeryDarkGray)
+                
+                Spacer()
+                
+                Button(action: onDismiss) {
+                    Circle()
+                        .fill(Color.buttonBackgroundLight)
+                        .frame(width: 30, height: 30)
+                        .overlay {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(Color.iconLightGray)
+                        }
+                }
+            }
+            .frame(height: 62)
+            .padding(.top, 8)
+            .padding(.horizontal, 16)
+            
+            // Content - starts at y=62, first text at y=91 (29px from content top)
+            VStack(alignment: .leading, spacing: 22) {
+                if canDeleteAccount {
+                    // Can delete - show confirmation
+                    Text("Are you sure you want to delete your Arvo account?")
+                        .font(.blinker(size: 18))
+                        .lineLimit(4)
+                        .foregroundColor(Color.textVeryDarkGray)
+
+                    Text("This action cannot be undone")
+                        .font(.blinker(size: 18))
+                        .foregroundColor(Color.textVeryDarkGray)
+                } else {
+                    // Has active investment - cannot delete
+                    Text("You currently hafve an active investment.")
+                        .font(.blinker(size: 15))
+                        .foregroundColor(Color.textVeryDarkGray)
+                        .lineSpacing(4)
+
+                    Text("To close your account you need to either sell your shares during an Exit Window or wait for a full Property Exit.")
+                        .font(.blinker(size: 15))
+                        .lineLimit(4)
+                        .foregroundColor(Color.textVeryDarkGray)
+                        .lineSpacing(4)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 17)
+            .padding(.top, 17)
+            
+            Spacer()
+            
+            // Buttons
+            VStack(spacing: 12) {
+                // Delete Button - only shown if can delete
+                if canDeleteAccount {
+                    Button(action: onDelete) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "trash")
+                                .font(.system(size: 14))
+                            Text("Delete Account")
+                                .font(.blinkerSemiBold(size: 14))
+                        }
+                        .foregroundColor(Color.destructiveBurgundy)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(Color.secondaryRed4.opacity(0.5))
+                        .cornerRadius(12)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+                        }
+                    }
+                }
+                
+                // Cancel Button
+                Button(action: onDismiss) {
+                    Text("Cancel")
+                        .font(.blinkerSemiBold(size: 14))
+                        .foregroundColor(Color.textVeryDark)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 43)
+                        .background(Color.white)
+                        .cornerRadius(8)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Color.mortar3, lineWidth: 1)
+                        }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+        }
+        .background(Color.uiBackground.ignoresSafeArea())
     }
 }

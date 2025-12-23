@@ -469,11 +469,12 @@ struct PortfolioView: View {
     
     // MARK: - Investments Summary Section
     private var investmentsSummarySection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
+            // Header row - outside the card
             HStack {
                 Text("Your Investments")
-                    .font(.blinkerBold(size: 18))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.blinkerBold(size: 20))
+                    .foregroundColor(.black)
                 
                 Spacer()
                 
@@ -484,16 +485,18 @@ struct PortfolioView: View {
                     HStack(spacing: 4) {
                         Text("View Charts")
                             .font(.blinkerSemiBold(size: 16))
-                            .foregroundColor(Color(hex: "#4C4744"))
+                            .foregroundColor(.buttonDarkGray)
                         
                         Image(systemName: "chevron.right")
-                            .font(.blinkerSemiBold(size: 12))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(.buttonDarkGray)
                     }
                 }
             }
             
-            HStack(spacing: 24) {
+            // Stats card
+            HStack(spacing: 0) {
+                // Properties
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Properties")
                         .font(.blinker(size: 14))
@@ -501,9 +504,11 @@ struct PortfolioView: View {
                     
                     Text("\(viewModel.propertiesCount)")
                         .font(.blinkerBold(size: 18))
-                        .foregroundColor(.buttonDarkGray)
+                        .foregroundColor(.black)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
+                // Occupancy Rate
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Occupancy Rate")
                         .font(.blinker(size: 14))
@@ -511,33 +516,37 @@ struct PortfolioView: View {
                     
                     Text("\(Int(viewModel.occupancyRate))%")
                         .font(.blinkerBold(size: 18))
-                        .foregroundColor(.buttonDarkGray)
+                        .foregroundColor(.black)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
+                // Annual Investment Limit
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 4) {
                         Text("Annual Invest. Limit")
                             .font(.blinker(size: 14))
                             .foregroundColor(.buttonDarkGray)
-                        
-                        Image(systemName: "questionmark.circle")
-                            .font(.blinker(size: 12))
-                            .foregroundColor(.gray)
                     }
                     
-                    CurrencyText.semiBold(value: viewModel.annualInvestmentLimit, size: 18, color: .buttonDarkGray)
+                    HStack(spacing: 4) {
+                        CurrencyText.bold(value: viewModel.annualInvestmentLimit, size: 18, color: .black)
+                        
+                        Image(systemName: "questionmark.circle")
+                            .font(.system(size: 14))
+                            .foregroundColor(.gray)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(16)
+            .background(Color.backgroundLightGray)
+            .cornerRadius(12)
         }
-        .padding(20)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
     }
     
     // MARK: - Investments List
     private var investmentsList: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 12) {
             ForEach(viewModel.investments) { investment in
                 investmentCard(investment)
             }
@@ -545,51 +554,97 @@ struct PortfolioView: View {
     }
     
     private func investmentCard(_ investment: PortfolioInvestment) -> some View {
-        HStack(spacing: 12) {
-            // Property Image Placeholder
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.gray.opacity(0.2))
-                .frame(width: 80, height: 80)
+        HStack(alignment: .top, spacing: 12) {
+            // Property Image with Leaf Icon Overlay
+            ZStack(alignment: .topLeading) {
+                // Property Image
+                Group {
+                    if let imageURL = investment.imageURL,
+                       let url = URL(string: imageURL) {
+                        AsyncImage(url: url) { phase in
+                            switch phase {
+                            case .empty:
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.gray.opacity(0.2))
+                            case .success(let image):
+                                image
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                            case .failure:
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.gray.opacity(0.2))
+                                    .overlay(
+                                        Image(systemName: "photo")
+                                            .foregroundColor(.gray)
+                                    )
+                            @unknown default:
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.gray.opacity(0.2))
+                            }
+                        }
+                    } else {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.gray.opacity(0.2))
+                            .overlay(
+                                Image(systemName: "photo")
+                                    .foregroundColor(.gray)
+                            )
+                    }
+                }
+                .frame(width: 100, height: 100)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                
+                // Leaf Icon Overlay
+                LeafIcon(
+                    iconName: investment.investmentStrategy.iconName,
+                    color: investment.investmentStrategy.color,
+                    imageOffset: CGPoint(x: -4, y: -2)
+                )
+            }
             
             // Investment Details
             VStack(alignment: .leading, spacing: 8) {
                 // Status Tag
-                HStack {
+                HStack(spacing: 6) {
                     Image(systemName: investment.status.iconName)
-                        .font(.blinker(size: 10))
-                        .foregroundColor(investment.status.color)
+                        .font(.system(size: 12))
+                        .foregroundColor(investment.status.foregroundColor)
                     
                     Text(investment.status.rawValue)
-                        .font(.blinkerSemiBold(size: 12))
-                        .foregroundColor(investment.status.color)
+                        .font(.blinkerSemiBold(size: 14))
+                        .foregroundColor(investment.status.foregroundColor)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(investment.status.color.opacity(0.1))
-                .cornerRadius(4)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(investment.status.backgroundColor)
+                .cornerRadius(16)
                 
-                // Description
+                // Property Title
                 Text(investment.description)
-                    .font(.blinker(size: 14))
+                    .font(.blinkerBold(size: 16))
                     .foregroundColor(.black)
                     .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                 
-                // Investment Amount
-                HStack {
-                    Text("Investment Amount:")
-                        .font(.blinker(size: 12))
-                        .foregroundColor(.gray)
+                // Investment Amount Row
+                HStack(spacing: 4) {
+                    Text("Investment Amount")
+                        .font(.blinker(size: 14))
+                        .foregroundColor(.buttonDarkGray)
                     
-                    CurrencyText.semiBold(value: investment.investmentAmount, size: 14, color: .buttonDarkGray)
+                    Spacer()
+                    
+                    CurrencyText.bold(value: investment.investmentAmount, size: 16, color: .black)
                 }
             }
-            
-            Spacer()
         }
         .padding(16)
         .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 1)
+        .cornerRadius(16)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.cardOutline.opacity(0.3), lineWidth: 1)
+        )
     }
 }
 

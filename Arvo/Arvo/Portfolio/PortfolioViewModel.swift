@@ -101,31 +101,47 @@ class PortfolioViewModel: ObservableObject {
     }
     
     func loadSampleData() {
+        // Sample property image URLs (Dubai properties)
+        let sampleImageURLs = [
+            "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400",
+            "https://images.unsplash.com/photo-1518684079-3c830dcef090?w=400",
+            "https://images.unsplash.com/photo-1582672060674-bc2bd808a8b5?w=400",
+            "https://images.unsplash.com/photo-1546412414-e1885259563a?w=400"
+        ]
+        
         // Sample data matching the screenshot
         investments = [
             PortfolioInvestment(
                 id: UUID(),
                 status: .vacant,
                 description: "1 Bed in Canal Front Residences 4, Dubai Water Canal",
-                investmentAmount: 125000
+                investmentAmount: 125000,
+                imageURL: sampleImageURLs[0],
+                investmentStrategy: .capitalAppreciation
             ),
             PortfolioInvestment(
                 id: UUID(),
                 status: .rented,
                 description: "1 Bed in Fairways North Tower, The Greens and Views",
-                investmentAmount: 85000
+                investmentAmount: 85000,
+                imageURL: sampleImageURLs[1],
+                investmentStrategy: .balanced
             ),
             PortfolioInvestment(
                 id: UUID(),
                 status: .pendingBankTransfer,
                 description: "1 Bed in Fairways North Tower, The Greens and Views",
-                investmentAmount: 2000
+                investmentAmount: 2000,
+                imageURL: sampleImageURLs[2],
+                investmentStrategy: .highYield
             ),
             PortfolioInvestment(
                 id: UUID(),
                 status: .vacant,
                 description: "1 Bed in Fairways North Tower, The Greens and Views",
-                investmentAmount: 12000
+                investmentAmount: 12000,
+                imageURL: sampleImageURLs[3],
+                investmentStrategy: .capitalAppreciation
             )
         ]
         
@@ -179,6 +195,24 @@ struct PortfolioInvestment: Identifiable {
     let status: InvestmentStatus
     let description: String
     let investmentAmount: Double
+    let imageURL: String?
+    let investmentStrategy: InvestmentStrategy
+    
+    init(
+        id: UUID,
+        status: InvestmentStatus,
+        description: String,
+        investmentAmount: Double,
+        imageURL: String? = nil,
+        investmentStrategy: InvestmentStrategy = .balanced
+    ) {
+        self.id = id
+        self.status = status
+        self.description = description
+        self.investmentAmount = investmentAmount
+        self.imageURL = imageURL
+        self.investmentStrategy = investmentStrategy
+    }
 }
 
 enum InvestmentStatus: String {
@@ -197,15 +231,31 @@ enum InvestmentStatus: String {
         }
     }
     
-    var color: Color {
+    var foregroundColor: Color {
         switch self {
         case .vacant:
-            return .gray
+            return .buttonDarkGray
         case .rented:
-            return .green
+            return .filterGreen
         case .pendingBankTransfer:
-            return .gray
+            return .buttonDarkGray
         }
+    }
+    
+    var backgroundColor: Color {
+        switch self {
+        case .vacant:
+            return Color.backgroundLightGray
+        case .rented:
+            return Color.secondaryGreen4
+        case .pendingBankTransfer:
+            return Color.backgroundLightGray
+        }
+    }
+    
+    // Keep for backwards compatibility
+    var color: Color {
+        foregroundColor
     }
 }
 
