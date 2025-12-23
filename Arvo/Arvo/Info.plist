@@ -14,15 +14,5 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>We need access to your camera to take photos for identity verification.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>We need access to your photo library to select photos for identity verification.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>We need access to your location to verify your current location during identity verification.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>We need access to your location to verify your current location during identity verification.</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
 </dict>
 </plist>

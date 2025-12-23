@@ -14,6 +14,7 @@ struct PropertiesView: View {
     @StateObject private var viewModel: PropertiesViewModel
     @StateObject private var mapViewModel = MapTilerViewModel()
     @StateObject private var verificationBannerManager = VerificationBannerManager.shared
+    @StateObject private var onboardingManager = OnboardingManager.shared
     @State private var isBottomSheetExpanded: Bool = true // Expanded by default after login/signup
     @State private var showBottomSheet: Bool = false
 
@@ -97,6 +98,14 @@ struct PropertiesView: View {
                     withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
                         showBottomSheet = true
                     }
+                }
+            }
+            .onChange(of: onboardingManager.onboardingCompleted) { oldValue, newValue in
+                // Reload properties data when onboarding completes
+                if newValue && !oldValue {
+                    print("🔄 PropertiesView - Onboarding completed, reloading properties...")
+                    viewModel.refreshProperties()
+                    mapViewModel.loadProperties()
                 }
             }
         }

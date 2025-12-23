@@ -1041,10 +1041,27 @@ public class OnboardingViewModel: ObservableObject {
                     // Get ID verification token (seventh step)
                     print("🔐 Getting ID verification token from Sumsub...")
                     tokenResponse = try await edgeFunctionsService.getIdVerificationToken()
+                    
+                    print("✅ Got Sumsub token: \(tokenResponse.token.prefix(20))...")
+                    
+                    // Present Sumsub SDK on main thread
+                    await MainActor.run {
+                        self.presentSumsubSDK(with: tokenResponse.token)
+                    }
+                    
                 case .verifyAccount:
-                    // Get address verification token (eighth step)
-                    print("🔐 Getting address verification token from Sumsub...")
-                    tokenResponse = try await edgeFunctionsService.getAddressVerificationToken()
+                    // TODO: SumSub address verification not yet available - mock success for now
+                    print("🔐 Mocking address verification success (SumSub not yet available)...")
+                    await MainActor.run {
+                        self.userData.isAddressVerified = true
+                        self.state = .success
+                        print("   - Address verification mocked as success, auto-advancing to next step")
+                        // Auto-advance after a short delay
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            self.moveToNextStep()
+                        }
+                    }
+                    
                 default:
                     print("⚠️ Unknown verification step: \(currentStep)")
                     await MainActor.run {
@@ -1052,13 +1069,6 @@ public class OnboardingViewModel: ObservableObject {
                         self.showError("Unknown verification step")
                     }
                     return
-                }
-                
-                print("✅ Got Sumsub token: \(tokenResponse.token.prefix(20))...")
-                
-                // Present Sumsub SDK on main thread
-                await MainActor.run {
-                    self.presentSumsubSDK(with: tokenResponse.token)
                 }
                 
             } catch {
@@ -1106,17 +1116,24 @@ public class OnboardingViewModel: ObservableObject {
                     break
                 case .stepCompleted:
                     print("✅ Verification step completed")
-                    // Step completed successfully - mark as verified
+                    // Step completed successfully - mark as verified and auto-advance
                     switch self.currentStep {
                     case .verifyAccount:
                         self.userData.isAddressVerified = true
-                        // For step 9 (verifyAccount), show success state and allow user to proceed manually
+                        print("   - Address verified, auto-advancing to next step")
                         self.state = .success
-                        // Don't auto-advance - let user click "Next step" button
+                        // Auto-advance after a short delay to show success state
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            self.moveToNextStep()
+                        }
                     case .verifyIdentity:
                         self.userData.isIdentityVerified = true
+                        print("   - Identity verified, auto-advancing to next step")
                         self.state = .success
-                        // Don't auto-advance - let user click "Next step" button
+                        // Auto-advance after a short delay to show success state
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            self.moveToNextStep()
+                        }
                     default:
                         self.state = .success
                         self.moveToNextStep()

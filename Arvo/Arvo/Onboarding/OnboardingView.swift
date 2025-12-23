@@ -52,67 +52,9 @@ public struct OnboardingView: View {
     
     // MARK: - Background View
     private var backgroundView: some View {
-        ZStack {
-            // For sign-up/sign-in flows, show blurred logged-in state background
-            if viewModel.configuration.flowType == .signUp || viewModel.configuration.flowType == .logIn {
-                // Show a blurred version of the background to simulate logged-in state
-                if let backgroundImageName = viewModel.currentStep.backgroundImage {
-                    Image(designSystem: backgroundImageName)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .ignoresSafeArea(.all)
-                        .blur(radius: 30)
-                } else {
-                    // Use a map-like gradient background that mimics the PropertiesView
-                    ZStack {
-                        // Base gradient
-                        LinearGradient(
-                            colors: [
-                                Color(hex: "#E8F5E8"),
-                                Color(hex: "#F4F4F1"),
-                                Color(hex: "#E8F5E8")
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        
-                        // Add some texture/noise to simulate map
-                        Rectangle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.1),
-                                        Color.clear,
-                                        Color.white.opacity(0.05)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                    }
-                    .ignoresSafeArea(.all)
-                    .blur(radius: 15)
-                }
-            } else {
-                // Background image for other flows
-                if let backgroundImage = viewModel.currentStep.backgroundImage {
-                    Image(designSystem: backgroundImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .ignoresSafeArea(.all)
-                } else {
-                    // Fallback background
-                    Rectangle()
-                        .fill(Color.filterLightGray)
-                        .ignoresSafeArea(.all)
-                }
-            }
-            
-            // Overlay for better text readability
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .ignoresSafeArea(.all)
-        }
+        // Transparent background - the real app with blur is shown behind from AppRootView
+        Color.clear
+            .ignoresSafeArea(.all)
     }
     
     // MARK: - Helper Functions

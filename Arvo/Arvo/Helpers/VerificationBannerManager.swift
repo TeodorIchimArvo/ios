@@ -63,13 +63,18 @@ public class VerificationBannerManager: ObservableObject {
             // Show banner only if:
             // 1. Onboarding is completed
             // 2. User is not verified
-            shouldShowBanner = onboardingCompleted && !isVerified
+            try await Task.sleep(nanoseconds: 1_750_000_000)
+            withAnimation(.easeInOut(duration: 0.3)) {
+                shouldShowBanner = onboardingCompleted && !isVerified
+            }
             
             print("📋 Verification Banner: onboarding=\(onboardingCompleted), verified=\(isVerified), showing=\(shouldShowBanner)")
         } catch {
             print("❌ Failed to fetch profile for verification check: \(error.localizedDescription)")
             // If profile fetch fails, assume not verified and show banner
-            shouldShowBanner = OnboardingManager.shared.onboardingCompleted
+            withAnimation(.easeInOut(duration: 0.3)) {
+                shouldShowBanner = OnboardingManager.shared.onboardingCompleted
+            }
         }
     }
     

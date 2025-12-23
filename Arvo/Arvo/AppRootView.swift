@@ -14,29 +14,52 @@ struct AppRootView: View {
     @State private var isInitialized = false
     
     var body: some View {
-        Group {
+        ZStack {
             if !isInitialized {
                 // Show loading screen while checking auth state
                 LoadingView()
-            } else if shouldShowOnboarding {
-                // Show onboarding if not completed or user not authenticated
-                OnboardingView(
-                    configuration: onboardingManager.getConfiguration(
-                        for: onboardingManager.currentFlow
-                    )
-                )
-                .onDisappear {
-                    handleOnboardingCompletion()
-                }
             } else {
-                // Show main app
+                // Always render TabsHolderView - it stays loaded
                 TabsHolderView()
+                    .blur(radius: shouldShowOnboarding ? 8 : 0)
+                    .allowsHitTesting(!shouldShowOnboarding)
+                    .animation(.easeInOut(duration: 0.3), value: shouldShowOnboarding)
                     .onAppear {
                         // Check verification status when main app appears
-                        Task {
-                            await VerificationBannerManager.shared.checkVerificationStatus()
+                        if !shouldShowOnboarding {
+                            Task {
+                                await VerificationBannerManager.shared.checkVerificationStatus()
+                            }
                         }
                     }
+                    .onChange(of: shouldShowOnboarding) { _, showingOnboarding in
+                        // Check verification status when onboarding completes
+                        if !showingOnboarding {
+                            Task {
+                                await VerificationBannerManager.shared.checkVerificationStatus()
+                            }
+                        }
+                    }
+                
+                // Onboarding overlay
+                if shouldShowOnboarding {
+                    // Light overlay for better contrast
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.25))
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                    
+                    // Onboarding on top
+                    OnboardingView(
+                        configuration: onboardingManager.getConfiguration(
+                            for: onboardingManager.currentFlow
+                        )
+                    )
+                    .transition(.opacity)
+                    .onDisappear {
+                        handleOnboardingCompletion()
+                    }
+                }
             }
         }
         .preferredColorScheme(.light) // Force light mode

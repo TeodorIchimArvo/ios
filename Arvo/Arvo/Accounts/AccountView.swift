@@ -463,6 +463,9 @@ struct AccountView: View {
         
         print("🚪 Starting logout process...")
         
+        // Switch to properties tab before logout so it's visible behind onboarding
+        generalSelectedTab = .properties
+        
         do {
             try await authService.signOut()
             print("✅ Logout successful")
