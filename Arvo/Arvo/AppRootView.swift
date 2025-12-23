@@ -79,9 +79,10 @@ struct AppRootView: View {
     
     private var shouldShowOnboarding: Bool {
         // Show onboarding if:
-        // 1. Onboarding has never been completed, OR
-        // 2. User is not authenticated
-        return !onboardingManager.onboardingCompleted || !authService.isAuthenticated
+        // 1. Onboarding is currently presented (including verification flow), OR
+        // 2. Onboarding has never been completed, OR
+        // 3. User is not authenticated
+        return onboardingManager.isOnboardingPresented || !onboardingManager.onboardingCompleted || !authService.isAuthenticated
     }
     
     // MARK: - Private Methods

@@ -10,7 +10,6 @@ import DesignSystem
 
 struct TabsHolderView: View {
     
-    @StateObject private var onboardingManager = OnboardingManager.shared
     @State private var selectedTab: AppTab = .properties
     @State private var propertiesNavigationStack: [PropertiesNavigation] = []
     @State private var walletNavigationStack: [WalletNavigation] = []
@@ -75,13 +74,8 @@ struct TabsHolderView: View {
                 propertiesNavigationStack = []
             }
         }
-        .fullScreenCover(isPresented: $onboardingManager.isOnboardingPresented) {
-            OnboardingView(
-                configuration: onboardingManager.getConfiguration(
-                    for: onboardingManager.currentFlow
-                )
-            )
-        }
+        // Note: Onboarding/verification flow is handled by AppRootView with blurred background
+        // No need for fullScreenCover here as it would create duplicate presentations
     }
 }
 

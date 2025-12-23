@@ -26,8 +26,13 @@ struct EmployerAddressStepView: View {
                 }) {
                     HStack {
                         if !viewModel.userData.countryOfEmployment.isEmpty {
-                            Text("🇦🇪") // UAE flag as example
-                                .font(.blinker(size: 16))
+                            // Get flag from selected country - try exact match first, then case-insensitive
+                            if let selectedCountry = countryService.countries.first(where: { $0.name == viewModel.userData.countryOfEmployment }) ?? 
+                                countryService.countries.first(where: { $0.name.localizedCaseInsensitiveContains(viewModel.userData.countryOfEmployment) || viewModel.userData.countryOfEmployment.localizedCaseInsensitiveContains($0.name) }) {
+                                // Generate flag emoji from country code
+                                Text(flagEmoji(for: selectedCountry.country.code))
+                                    .font(.blinker(size: 16))
+                            }
                         }
                         
                         Text(viewModel.userData.countryOfEmployment.isEmpty ? "Select Option" : viewModel.userData.countryOfEmployment)
@@ -111,6 +116,19 @@ struct EmployerAddressStepView: View {
                 }
             }
         }
+    }
+    
+    // MARK: - Helper Functions
+    /// Get flag emoji from country code
+    private func flagEmoji(for countryCode: String) -> String {
+        let base: UInt32 = 127397
+        var result = ""
+        for scalar in countryCode.uppercased().unicodeScalars {
+            if let emojiScalar = UnicodeScalar(base + scalar.value) {
+                result += String(Character(emojiScalar))
+            }
+        }
+        return result.isEmpty ? "🏳️" : result
     }
 }
 
