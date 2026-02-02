@@ -13,7 +13,7 @@ protocol PropertiesViewModelProtocol: ObservableObject {
     // MARK: - Published Properties
     var properties: [PropertyCardModel] { get }
     var selectedStatus: PropertyStatus { get set }
-    var selectedStrategy: InvestmentStrategy { get set }
+    var selectedStrategy: InvestmentStrategy? { get set }
     var isLoading: Bool { get }
     var errorMessage: String? { get }
     

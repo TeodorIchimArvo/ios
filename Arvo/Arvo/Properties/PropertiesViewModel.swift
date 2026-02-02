@@ -14,16 +14,34 @@ class PropertiesViewModel: PropertiesViewModelProtocol {
     // MARK: - Published Properties
     @Published var properties: [PropertyCardModel] = []
     @Published var selectedStatus: PropertyStatus = .available
-    @Published var selectedStrategy: InvestmentStrategy = .capitalAppreciation
+    @Published var selectedStrategy: InvestmentStrategy? = nil  // nil means show all strategies
     @Published var isLoading: Bool = false
     @Published var errorMessage: String? = nil
-    
+
     // MARK: - Computed Properties
     var filteredProperties: [PropertyCardModel] {
         return properties.filter { property in
-            // Filter by status (for now, all properties are available)
-            // In a real app, this would filter based on actual property status
-            return true
+            // Filter by status
+            let statusMatch: Bool
+            switch selectedStatus {
+            case .available:
+                // Available includes "available" and "funding" (still being funded)
+                statusMatch = property.fundingStatusText == "available" || property.fundingStatusText == "funding"
+            case .funded:
+                statusMatch = property.fundingStatusText == "funded"
+            case .exited:
+                statusMatch = property.fundingStatusText == "exited" || property.exitedData != nil
+            }
+
+            // Filter by investment strategy (if selected)
+            let strategyMatch: Bool
+            if let strategy = selectedStrategy {
+                strategyMatch = property.investmentStrategy == strategy
+            } else {
+                strategyMatch = true  // No strategy filter, show all
+            }
+
+            return statusMatch && strategyMatch
         }
     }
     

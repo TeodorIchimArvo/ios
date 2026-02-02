@@ -139,29 +139,21 @@ public struct InvestmentCalculatorView: View {
             Button(action: {
                 onViewChart()
             }) {
-                HStack {
-                    Image("chart-icon")
-                    Text(viewChartButtonText)
-                }
-                .fontWeight(.medium)
-                .foregroundColor(.black)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color.gray.opacity(0.4), lineWidth: 1)
-                )
-                .cornerRadius(10)
+                Text(viewChartButtonText)
+                    .fontWeight(.medium)
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.white)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(Color.gray.opacity(0.4), lineWidth: 1)
+                    )
+                    .cornerRadius(10)
             }
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white)
-                .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 4)
-        )
         .padding(.horizontal, 24)
+        .padding(.top, 8)
     }
 
     // MARK: - Input Row Component

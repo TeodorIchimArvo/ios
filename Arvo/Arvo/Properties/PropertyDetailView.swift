@@ -1529,29 +1529,33 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
-#Preview {
-    // Configure MapTiler for preview
-    MapTilerConfig.configure()
+#if DEBUG
+struct PropertyDetailView_Previews: PreviewProvider {
+    static var previews: some View {
+        // Configure MapTiler for preview
+        let _ = MapTilerConfig.configure()
 
-    // Create a mock map view for preview
-    let mockMapView = MTMapView(
-        frame: CGRect(x: 0, y: 0, width: 375, height: 400),
-        options: MTMapOptions(
-            center: CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744),
-            zoom: 10.0
-        ),
-        referenceStyle: .custom(
-            URL(
-                string:
-                    "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD"
-            )!)
-    )
-
-    return NavigationView {
-        PropertyDetailView(
-            propertyCard: PropertyCardModel.mockedFirstProperty,
-            sharedMapView: mockMapView,
-            generalSelectedTab: .constant(.properties)
+        // Create a mock map view for preview
+        let mockMapView = MTMapView(
+            frame: CGRect(x: 0, y: 0, width: 375, height: 400),
+            options: MTMapOptions(
+                center: CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744),
+                zoom: 10.0
+            ),
+            referenceStyle: .custom(
+                URL(
+                    string:
+                        "https://api.maptiler.com/maps/01997116-2e88-7000-9841-29e360371dbe/style.json?key=AcilJw4VawrGoLFti3DD"
+                )!)
         )
+
+        return NavigationView {
+            PropertyDetailView(
+                propertyCard: PropertyCardModel.mockedFirstProperty,
+                sharedMapView: mockMapView,
+                generalSelectedTab: .constant(.properties)
+            )
+        }
     }
 }
+#endif

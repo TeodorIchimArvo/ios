@@ -191,6 +191,10 @@ extension Image {
     public static let applePay = Image("apple-pay", bundle: Bundle.module)
     public static let creditCard = Image("credit-card", bundle: Bundle.module)
     public static let bankAccount = Image("bank-account", bundle: Bundle.module)
+
+    // MARK: - Empty State Icons
+    /// No properties empty state image from the design system
+    public static let noProperities = Image("no-properities", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

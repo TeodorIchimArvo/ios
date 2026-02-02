@@ -73,24 +73,12 @@ public struct InvestmentCalculatorChartView: View {
             // Chart
             Chart {
                 ForEach(investments) { item in
-                    // green invested part
                     BarMark(
                         x: .value(xAxisTitle, String(item.year)),
-                        yStart: .value(yAxisTitle, 0),
-                        yEnd: .value(yAxisTitle, item.invested),
+                        y: .value(yAxisTitle, item.projected),
                         width: 20
                     )
                     .foregroundStyle(Color(.secondaryGreen2))
-                    .cornerRadius(3)
-
-                    // gray projected growth part
-                    BarMark(
-                        x: .value(xAxisTitle, String(item.year)),
-                        yStart: .value(yAxisTitle, item.invested),
-                        yEnd: .value(yAxisTitle, item.projected),
-                        width: 20
-                    )
-                    .foregroundStyle(Color.gray.opacity(0.3))
                     .cornerRadius(3)
                 }
             }
@@ -160,13 +148,8 @@ public struct InvestmentCalculatorChartView: View {
                     .cornerRadius(8)
             }
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white)
-                .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 4)
-        )
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
     }
 }
 

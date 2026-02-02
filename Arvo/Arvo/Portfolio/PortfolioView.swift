@@ -16,6 +16,7 @@ struct PortfolioView: View {
     @StateObject private var mapViewModel = MapTilerViewModel()
     @State private var showCalculator = false
     @State private var showChart = false
+    @State private var showEarnMore = false
     @State private var isBottomSheetExpanded: Bool = true // Default to expanded
 
     var body: some View {
@@ -35,8 +36,8 @@ struct PortfolioView: View {
                         .simultaneousGesture(
                             LongPressGesture(minimumDuration: 1.0)
                                 .onEnded { _ in
-                                    // Load mocked portfolio data on long press
-                                    viewModel.loadSampleData()
+                                    // Load empty state on long press
+                                    viewModel.loadEmptyState()
                                 }
                         )
                         .padding(.horizontal, 16)
@@ -62,6 +63,7 @@ struct PortfolioView: View {
                         }
                         .offset(y: 80) // Position 80px from top
                     } else {
+                        let sheetHeight = geometry.size.height * 1.1 - 80 // Account for offset
                         ScrollableBottomSheet(
                             isExpanded: $isBottomSheetExpanded,
                             collapsedHeight: 138,
@@ -71,10 +73,7 @@ struct PortfolioView: View {
                                 portfolioEmptyStateBackground
                             }
                         ) {
-                            VStack(spacing: 0) {
-                                emptyStateInSheet
-                            }
-                            .padding(.horizontal, 16)
+                            emptyStateInSheet(availableHeight: sheetHeight)
                         }
                         .offset(y: 80) // Position 80px from top
                     }
@@ -87,6 +86,10 @@ struct PortfolioView: View {
                     EmptyView()
                 case .chart:
                     EmptyView()
+                case .pendingInvestmentDetail:
+                    PendingInvestmentDetailView(generalSelectedTab: $generalSelectedTab)
+                case .investmentDetail(let investment):
+                    InvestmentDetailView(generalSelectedTab: $generalSelectedTab, investment: investment)
                 }
             }
             .sheet(isPresented: $showCalculator) {
@@ -98,6 +101,9 @@ struct PortfolioView: View {
             }
             .sheet(isPresented: $showChart) {
                 PortfolioChartSheet(viewModel: viewModel)
+            }
+            .sheet(isPresented: $showEarnMore) {
+                EarnMoreSheet()
             }
             .onAppear {
                 viewModel.loadPortfolio()
@@ -166,22 +172,20 @@ struct PortfolioView: View {
     }
     
     // MARK: - Empty State in Sheet
-    private var emptyStateInSheet: some View {
+    private func emptyStateInSheet(availableHeight: CGFloat) -> some View {
         VStack(spacing: 24) {
-            Spacer()
-            
             // Headline
             Text("Start growing your wealth today")
                 .font(.blinkerBold(size: 24))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
-            
+
             // Sub-headline
             Text("Explore properties and start building your portfolio")
                 .font(.blinker(size: 16))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
-            
+
             // CTA Button
             PrimaryButton(
                 title: "Go to Properties",
@@ -191,26 +195,20 @@ struct PortfolioView: View {
                     generalSelectedTab = .properties
                 }
             )
-            
-            Spacer()
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 80)
+        .frame(maxWidth: .infinity, minHeight: availableHeight, alignment: .center)
     }
     
     // MARK: - Portfolio Content in Sheet
     private var portfolioContentInSheet: some View {
         ScrollView {
             VStack(spacing: 0) {
-                // Portfolio Value Card
+                // Portfolio Value Card with Action Buttons
                 portfolioValueCard
                     .padding(.top, 24)
-                
-                // Action Buttons
-                actionButtonsView
-                    .padding(.top, 24)
-                
-                // Expected Annual Return Section
+
+                // Net Rental Return Section
                 expectedReturnSection
                     .padding(.top, 24)
                 
@@ -225,15 +223,14 @@ struct PortfolioView: View {
                 // Investment Listings
                 investmentsList
                     .padding(.top, 16)
-                
-                Spacer(minLength: 100) // Space for tab bar
+                    .padding(.bottom, 140) // Space for tab bar
             }
         }
     }
     
     // MARK: - Portfolio Value Card
     private var portfolioValueCard: some View {
-        VStack(alignment: .center, spacing: 16) {
+        VStack(alignment: .center, spacing: 0) {
             // Portfolio Value
             VStack(alignment: .center, spacing: 8) {
                 Text("Portfolio Value")
@@ -242,7 +239,8 @@ struct PortfolioView: View {
 
                 CurrencyText.bold(value: viewModel.portfolioValue, size: 40, color: .black)
             }
-            
+            .padding(.top, 20)
+
             // Principal Invested
             HStack {
                 Spacer()
@@ -256,7 +254,7 @@ struct PortfolioView: View {
 
                     Text("+\(Int(viewModel.principalGrowthPercentage))%")
                         .font(.blinkerSemiBold(size: 14))
-                        .foregroundColor(.tabGreen)
+                        .foregroundColor(.secondaryGreen2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.backgroundLightGray)
@@ -265,14 +263,28 @@ struct PortfolioView: View {
 
                 Spacer()
             }
+            .padding(.top, 16)
+            .padding(.bottom, 20)
+
+            // Separator
+            Rectangle()
+                .fill(Color.gray.opacity(0.2))
+                .frame(height: 1)
+
+            // Action Buttons
+            actionButtonsView
+                .padding(.vertical, 20)
         }
         .multilineTextAlignment(.center)
-        .padding(20)
+        .padding(.horizontal, 20)
         .background(Color.white)
         .cornerRadius(16)
-        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+        )
     }
-    
+
     // MARK: - Action Buttons
     private var actionButtonsView: some View {
         HStack(spacing: 16) {
@@ -329,59 +341,63 @@ struct PortfolioView: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: 12)
                         .fill(isPrimary ? Color.primaryOrange : Color.secondaryGray)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 56, height: 56)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8)
+                            RoundedRectangle(cornerRadius: 12)
                                 .stroke(Color.gray.opacity(0.3), lineWidth: showBorder ? 1 : 0)
                         )
-                    
+
                     if useDesignSystemIcon {
                         Image(designSystem: iconName)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 20, height: 20)
+                            .frame(width: 24, height: 24)
                             .foregroundColor(isPrimary ? .white : .buttonDarkGray)
                     } else {
                         Image(systemName: iconName)
-                            .font(.blinkerSemiBold(size: 20))
+                            .font(.system(size: 22, weight: .semibold))
                             .foregroundColor(isPrimary ? .white : .buttonDarkGray)
                     }
                 }
-                
+
                 Text(title)
-                    .font(.blinkerSemiBold(size: 12))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.blinkerSemiBold(size: 14))
+                    .foregroundColor(.black)
                     .multilineTextAlignment(.center)
             }
         }
         .frame(maxWidth: .infinity)
     }
     
-    // MARK: - Expected Return Section
+    // MARK: - Net Rental Return Section
     private var expectedReturnSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Expected Annual Return")
-                .font(.blinkerBold(size: 18))
-                .foregroundColor(.black)
+            // Header with title and percentage on same row
+            HStack {
+                Text("Net Rental Return")
+                    .font(.blinkerBold(size: 18))
+                    .foregroundColor(.black)
+
+                Spacer()
+
+                Text("\(String(format: "%.2f", viewModel.expectedAnnualReturn))%")
+                    .font(.blinkerBold(size: 18))
+                    .foregroundColor(.black)
+            }
 
             VStack(spacing: 12) {
-                metricRow(
-                    label: "Expected Annual Return",
-                    value: "\(String(format: "%.2f", viewModel.expectedAnnualReturn))%"
-                )
-                
                 metricRow(
                     label: "Monthly Rent Received",
                     value: formatCurrency(viewModel.monthlyRentReceived)
                 )
-                
+
                 metricRow(
                     label: "Total Rent Received",
                     value: formatCurrency(viewModel.totalRentReceived)
                 )
-                
+
                 metricRow(
                     label: "Total Value Growth",
                     value: formatCurrency(viewModel.totalValueGrowth)
@@ -391,9 +407,12 @@ struct PortfolioView: View {
         .padding(20)
         .background(Color.white)
         .cornerRadius(16)
-        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+        )
     }
-    
+
     private func metricRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
@@ -419,54 +438,61 @@ struct PortfolioView: View {
     // MARK: - Bricks Points Section
     private var bricksPointsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Bricks Points")
-                .font(.blinkerBold(size: 18))
-                .foregroundColor(.buttonDarkGray)
-            
+            // Header row with title on left, points value and icon on right
             HStack {
+                Text("Bricks Points")
+                    .font(.blinkerBold(size: 18))
+                    .foregroundColor(.black)
+
+                Spacer()
+
                 HStack(alignment: .center, spacing: 8) {
-                    Image.arvoLogo
-                        .resizable()
-                        .frame(width: 20, height: 20)
-                    
                     Text("\(viewModel.bricksPoints)")
                         .font(.blinkerBold(size: 24))
-                        .foregroundColor(.buttonDarkGray)
+                        .foregroundColor(.black)
+
+                    Image.arvoLogo
+                        .resizable()
+                        .frame(width: 24, height: 24)
                 }
-                
-                Spacer()
-                
-                HStack(spacing: 12) {
-                    PrimaryButton(
-                        title: "Earn More",
-                        style: .secondary,
-                        iconName: "chart.line.uptrend.xyaxis",
-                        fontSize: 14,
-                        borderMode: .rounded,
-                        action: {
-                            // Handle earn more
-                        }
-                    )
-                    
-                    PrimaryButton(
-                        title: "Spend Points",
-                        style: .secondary,
-                        iconName: "gift",
-                        fontSize: 14,
-                        borderMode: .rounded,
-                        action: {
-                            // Handle spend points
-                        }
-                    )
-                }
+            }
+
+            // Buttons row - equal width
+            HStack(spacing: 12) {
+                PrimaryButton(
+                    title: "Earn More",
+                    style: .secondary,
+                    iconName: "chart-line",
+                    fontSize: 14,
+                    borderMode: .rounded,
+                    widthMode: .fullWidth,
+                    action: {
+                        showEarnMore = true
+                    }
+                )
+
+                PrimaryButton(
+                    title: "Spend Points",
+                    style: .secondary,
+                    iconName: "award",
+                    fontSize: 14,
+                    borderMode: .rounded,
+                    widthMode: .fullWidth,
+                    action: {
+                        // Handle spend points
+                    }
+                )
             }
         }
         .padding(20)
         .background(Color.white)
         .cornerRadius(16)
-        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+        )
     }
-    
+
     // MARK: - Investments Summary Section
     private var investmentsSummarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -495,60 +521,73 @@ struct PortfolioView: View {
             }
             
             // Stats card
-            HStack(spacing: 0) {
+            HStack(spacing: 16) {
                 // Properties
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Properties")
-                        .font(.blinker(size: 14))
+                        .font(.blinker(size: 12))
                         .foregroundColor(.buttonDarkGray)
-                    
+
                     Text("\(viewModel.propertiesCount)")
-                        .font(.blinkerBold(size: 18))
+                        .font(.blinkerBold(size: 16))
                         .foregroundColor(.black)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                
+
                 // Occupancy Rate
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Occupancy Rate")
-                        .font(.blinker(size: 14))
+                        .font(.blinker(size: 12))
                         .foregroundColor(.buttonDarkGray)
-                    
+
                     Text("\(Int(viewModel.occupancyRate))%")
-                        .font(.blinkerBold(size: 18))
+                        .font(.blinkerBold(size: 16))
                         .foregroundColor(.black)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                
+
+                Spacer()
+
                 // Annual Investment Limit
                 VStack(alignment: .leading, spacing: 4) {
+                    Text("Annual Invest. Limit")
+                        .font(.blinker(size: 12))
+                        .foregroundColor(.buttonDarkGray)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+
                     HStack(spacing: 4) {
-                        Text("Annual Invest. Limit")
-                            .font(.blinker(size: 14))
-                            .foregroundColor(.buttonDarkGray)
-                    }
-                    
-                    HStack(spacing: 4) {
-                        CurrencyText.bold(value: viewModel.annualInvestmentLimit, size: 18, color: .black)
-                        
+                        CurrencyText.bold(value: viewModel.annualInvestmentLimit, size: 16, color: .black)
+
                         Image(systemName: "questionmark.circle")
-                            .font(.system(size: 14))
+                            .font(.system(size: 12))
                             .foregroundColor(.gray)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(16)
-            .background(Color.backgroundLightGray)
+            .background(Color.white)
             .cornerRadius(12)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+            )
         }
     }
-    
+
     // MARK: - Investments List
     private var investmentsList: some View {
         VStack(spacing: 12) {
             ForEach(viewModel.investments) { investment in
-                investmentCard(investment)
+                if investment.status == .pendingBankTransfer {
+                    NavigationLink(value: PortfolioNavigation.pendingInvestmentDetail) {
+                        investmentCard(investment)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    NavigationLink(value: PortfolioNavigation.investmentDetail(investment: investment)) {
+                        investmentCard(investment)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }
@@ -570,6 +609,7 @@ struct PortfolioView: View {
                                 image
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
+                                    .clipped()
                             case .failure:
                                 RoundedRectangle(cornerRadius: 8)
                                     .fill(Color.gray.opacity(0.2))
@@ -592,7 +632,7 @@ struct PortfolioView: View {
                     }
                 }
                 .frame(width: 100, height: 100)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .cornerRadius(8)
                 
                 // Leaf Icon Overlay
                 LeafIcon(

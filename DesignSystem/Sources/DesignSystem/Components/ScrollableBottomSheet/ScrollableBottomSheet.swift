@@ -149,7 +149,7 @@ public struct ScrollableBottomSheet<Content: View, Background: View>: View {
     private let content: Content
     private let background: Background?
     private let includeTabBarHeight: Bool
-    private let dragActivationHeight: CGFloat = 120
+    private let dragActivationHeight: CGFloat = 40
     
     // MARK: - State
     @State private var dragOffset: CGFloat = 0

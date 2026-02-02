@@ -25,7 +25,8 @@ let package = Package(
                 .product(name: "SwiftUITooltip", package: "SwiftUI-Tooltip"),
             ],
             resources: [
-                .process("Resources")
+                .process("Resources"),
+                .process("Assets.xcassets")
             ]),
 
     ]

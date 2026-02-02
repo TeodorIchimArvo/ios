@@ -46,6 +46,37 @@ enum WalletNavigation: Hashable {
 enum PortfolioNavigation: Hashable {
     case calculator
     case chart
+    case pendingInvestmentDetail
+    case investmentDetail(investment: PortfolioInvestment)
+
+    func hash(into hasher: inout Hasher) {
+        switch self {
+        case .calculator:
+            hasher.combine("calculator")
+        case .chart:
+            hasher.combine("chart")
+        case .pendingInvestmentDetail:
+            hasher.combine("pendingInvestmentDetail")
+        case .investmentDetail(let investment):
+            hasher.combine("investmentDetail")
+            hasher.combine(investment.id)
+        }
+    }
+
+    static func == (lhs: PortfolioNavigation, rhs: PortfolioNavigation) -> Bool {
+        switch (lhs, rhs) {
+        case (.calculator, .calculator):
+            return true
+        case (.chart, .chart):
+            return true
+        case (.pendingInvestmentDetail, .pendingInvestmentDetail):
+            return true
+        case (.investmentDetail(let a), .investmentDetail(let b)):
+            return a.id == b.id
+        default:
+            return false
+        }
+    }
 }
 
 enum RewardsNavigation: Hashable {

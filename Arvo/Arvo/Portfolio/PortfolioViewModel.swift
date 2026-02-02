@@ -86,30 +86,14 @@ class PortfolioViewModel: ObservableObject {
     // MARK: - Methods
     func loadPortfolio() {
         // TODO: Load from API
-        // For now, using empty state
-        investments = []
-        portfolioValue = 0
-        principalInvested = 0
-        expectedAnnualReturn = 0
-        monthlyRentReceived = 0
-        totalRentReceived = 0
-        totalValueGrowth = 0
-        bricksPoints = 0
-        propertiesCount = 0
-        occupancyRate = 0
-        annualInvestmentLimit = 100000
-    }
-    
-    func loadSampleData() {
-        // Sample property image URLs (Dubai properties)
+        // For now, using mocked data
         let sampleImageURLs = [
             "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400",
             "https://images.unsplash.com/photo-1518684079-3c830dcef090?w=400",
             "https://images.unsplash.com/photo-1582672060674-bc2bd808a8b5?w=400",
             "https://images.unsplash.com/photo-1546412414-e1885259563a?w=400"
         ]
-        
-        // Sample data matching the screenshot
+
         investments = [
             PortfolioInvestment(
                 id: UUID(),
@@ -144,7 +128,7 @@ class PortfolioViewModel: ObservableObject {
                 investmentStrategy: .capitalAppreciation
             )
         ]
-        
+
         portfolioValue = 1140000
         principalInvested = 1000000
         expectedAnnualReturn = 5.54
@@ -154,6 +138,21 @@ class PortfolioViewModel: ObservableObject {
         bricksPoints = 0
         propertiesCount = 12
         occupancyRate = 92
+        annualInvestmentLimit = 100000
+    }
+
+    func loadEmptyState() {
+        // Empty state for when user has no investments
+        investments = []
+        portfolioValue = 0
+        principalInvested = 0
+        expectedAnnualReturn = 0
+        monthlyRentReceived = 0
+        totalRentReceived = 0
+        totalValueGrowth = 0
+        bricksPoints = 0
+        propertiesCount = 0
+        occupancyRate = 0
         annualInvestmentLimit = 100000
     }
     
@@ -190,7 +189,7 @@ class PortfolioViewModel: ObservableObject {
 }
 
 // MARK: - Portfolio Investment Model
-struct PortfolioInvestment: Identifiable {
+struct PortfolioInvestment: Identifiable, Hashable {
     let id: UUID
     let status: InvestmentStatus
     let description: String

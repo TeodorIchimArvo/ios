@@ -120,53 +120,38 @@ struct PropertiesView: View {
 
     // MARK: - Filter Tabs View
     private var filterTabsView: some View {
-        ZStack {
-            // Main content with buttons
-            HStack(alignment: .center, spacing: 0) {
-                ForEach(PropertyStatus.allCases, id: \.self) { status in
-                    Button(action: {
-                        viewModel.selectedStatus = status
-                    }) {
-                        Text(status.rawValue)
-                            .font(.system(size: 16, weight: .medium))
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(
-                                viewModel.selectedStatus == status
-                                    ? Color.primaryOrange : Color.darkGray
-                            )
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.plain)
+        HStack(alignment: .center, spacing: 0) {
+            ForEach(Array(PropertyStatus.allCases.enumerated()), id: \.element) { index, status in
+                Button {
+                    viewModel.selectedStatus = status
+                } label: {
+                    Text(status.rawValue)
+                        .font(.system(size: 16, weight: .medium))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(
+                            viewModel.selectedStatus == status
+                                ? Color.primaryOrange : Color.darkGray
+                        )
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .contentShape(Rectangle())
                 }
-            }
-            .background(Color.white)
-            .overlay(
-                RoundedRectangle(cornerRadius: 20)
-                    .stroke(Color.filterLightGray, lineWidth: 1)
-            )
-            .cornerRadius(20)
+                .buttonStyle(.plain)
 
-            // Overlay separators positioned exactly between buttons
-            GeometryReader { geometry in
-                let buttonWidth = geometry.size.width / CGFloat(PropertyStatus.allCases.count)
-
-                HStack(spacing: 0) {
-                    ForEach(Array(PropertyStatus.allCases.enumerated()), id: \.element) {
-                        index, status in
-                        if index < PropertyStatus.allCases.count - 1 {
-                            Spacer()
-                                .frame(width: buttonWidth)
-
-                            Rectangle()
-                                .fill(Color.filterLightGray)
-                                .frame(width: 1)
-                                .frame(height: geometry.size.height)
-                        }
-                    }
+                // Add separator between items (not after last)
+                if index < PropertyStatus.allCases.count - 1 {
+                    Rectangle()
+                        .fill(Color.filterLightGray)
+                        .frame(width: 1)
                 }
             }
         }
+        .frame(height: 44)
+        .background(Color.white)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(Color.filterLightGray, lineWidth: 1)
+        )
+        .cornerRadius(20)
         .padding(.bottom, 16)
     }
 
@@ -174,19 +159,18 @@ struct PropertiesView: View {
     private var filterChipsView: some View {
         HStack(alignment: .center, spacing: 8) {
             ForEach(InvestmentStrategy.allCases, id: \.self) { strategy in
-                PrimaryButton(
+                FilterChip(
                     title: strategy.rawValue,
-                    style: .secondary,
-                    state: viewModel.selectedStrategy == strategy ? .pressed : .normal,
                     iconName: strategy.iconName,
-                    fontSize: 12,
-                    borderMode: .rounded,
+                    isSelected: viewModel.selectedStrategy == strategy,
                     action: {
-                        viewModel.selectedStrategy = strategy
+                        if viewModel.selectedStrategy == strategy {
+                            viewModel.selectedStrategy = nil
+                        } else {
+                            viewModel.selectedStrategy = strategy
+                        }
                     }
                 )
-                .frame(minWidth: 0, maxWidth: .infinity)
-                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .padding(.bottom, 20)
@@ -195,19 +179,41 @@ struct PropertiesView: View {
     // MARK: - Properties List Content
     private var propertiesListContent: some View {
         VStack(spacing: 16) {
-            ForEach(viewModel.filteredProperties, id: \.id) { property in
-                PropertyCard(
-                    model: property,
-                    action: PropertyCardAction(
-                        onCardTapped: {
-                            viewModel.selectProperty(propertyId: property.id)
-                            path.append(.propertyDetails(propertyCard: property))
-                        },
-                        onLikeTapped: {
-                            viewModel.togglePropertyLike(propertyId: property.id)
-                        }
+            if viewModel.filteredProperties.isEmpty {
+                // Empty state
+                VStack(spacing: 16) {
+                    Image.noProperities
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 120, height: 120)
+
+                    Text("There are currently no \(viewModel.selectedStatus.rawValue) properties")
+                        .font(.blinkerBold(size: 18))
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+
+                    Text("Check in later or watch for notifications!")
+                        .font(.blinker(size: 14))
+                        .foregroundColor(.buttonDarkGray)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 80)
+            } else {
+                ForEach(viewModel.filteredProperties, id: \.id) { property in
+                    PropertyCard(
+                        model: property,
+                        action: PropertyCardAction(
+                            onCardTapped: {
+                                viewModel.selectProperty(propertyId: property.id)
+                                path.append(.propertyDetails(propertyCard: property))
+                            },
+                            onLikeTapped: {
+                                viewModel.togglePropertyLike(propertyId: property.id)
+                            }
+                        )
                     )
-                )
+                }
             }
         }
         .padding(.bottom, 80)

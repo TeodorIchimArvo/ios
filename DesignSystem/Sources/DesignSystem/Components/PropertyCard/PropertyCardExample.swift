@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+#if DEBUG
 // MARK: - Property Card Example
 struct PropertyCardExample: View {
     var body: some View {
@@ -77,3 +78,4 @@ struct PropertyCardExample_Previews: PreviewProvider {
             .previewLayout(.sizeThatFits)
     }
 }
+#endif
