@@ -206,11 +206,30 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         print("⚠️ Main map style not loaded after \(maxAttempts) attempts")
     }
 
-    /// Reset camera to default position
+    /// Reset camera to show all properties, or default position if none loaded
     func resetCamera() {
         Task {
-            let options = MTFlyToOptions()
-            await mapView.flyTo(defaultCenter, options: options, animationOptions: nil)
+            guard !properties.isEmpty else {
+                await mapView.easeTo(
+                    defaultCenter,
+                    options: MTCameraOptions(zoom: defaultZoom),
+                    animationOptions: MTAnimationOptions(shouldAnimate: true)
+                )
+                return
+            }
+
+            let bounds = calculateBoundingBox(of: properties)
+            let center = CLLocationCoordinate2D(
+                latitude: (bounds.minLatitude + bounds.maxLatitude) / 2.0,
+                longitude: (bounds.minLongitude + bounds.maxLongitude) / 2.0
+            )
+            let zoom = calculateZoomToFit(bounds: bounds, viewSize: mapView.frame.size, padding: 60.0)
+
+            await mapView.easeTo(
+                center,
+                options: MTCameraOptions(zoom: zoom),
+                animationOptions: MTAnimationOptions(shouldAnimate: true)
+            )
         }
     }
 
@@ -466,6 +485,71 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         let latDiff = coord1.latitude - coord2.latitude
         let lonDiff = coord1.longitude - coord2.longitude
         return sqrt(latDiff * latDiff + lonDiff * lonDiff)
+    }
+
+    // MARK: - Bounding Box
+
+    /// Coordinate bounds enclosing a set of points
+    private struct CoordinateBounds {
+        let minLatitude: Double
+        let maxLatitude: Double
+        let minLongitude: Double
+        let maxLongitude: Double
+    }
+
+    /// Calculate the bounding box enclosing all property coordinates
+    private func calculateBoundingBox(of properties: [PropertyCardModel]) -> CoordinateBounds {
+        var minLatitude = Double.greatestFiniteMagnitude
+        var maxLatitude = -Double.greatestFiniteMagnitude
+        var minLongitude = Double.greatestFiniteMagnitude
+        var maxLongitude = -Double.greatestFiniteMagnitude
+
+        for property in properties {
+            let latitude = property.coordinate.latitude
+            let longitude = property.coordinate.longitude
+            minLatitude = min(minLatitude, latitude)
+            maxLatitude = max(maxLatitude, latitude)
+            minLongitude = min(minLongitude, longitude)
+            maxLongitude = max(maxLongitude, longitude)
+        }
+
+        return CoordinateBounds(
+            minLatitude: minLatitude,
+            maxLatitude: maxLatitude,
+            minLongitude: minLongitude,
+            maxLongitude: maxLongitude
+        )
+    }
+
+    /// Calculate the zoom level that fits the given bounds within the viewport
+    private func calculateZoomToFit(
+        bounds: CoordinateBounds,
+        viewSize: CGSize,
+        padding: Double
+    ) -> Double {
+        let latitudeSpan = bounds.maxLatitude - bounds.minLatitude
+        let longitudeSpan = bounds.maxLongitude - bounds.minLongitude
+
+        let effectiveWidth = Double(viewSize.width) - (padding * 2)
+        let effectiveHeight = Double(viewSize.height) - (padding * 2)
+
+        guard latitudeSpan > 0, longitudeSpan > 0,
+              effectiveWidth > 0, effectiveHeight > 0 else {
+            return defaultZoom
+        }
+
+        // Web Mercator: at zoom z the world is 256 * 2^z pixels wide
+        let longitudeZoom = log2(effectiveWidth * 360.0 / (longitudeSpan * 256.0))
+
+        // Use Mercator projection to account for latitude distortion
+        let minLatitudeRadians = bounds.minLatitude * .pi / 180.0
+        let maxLatitudeRadians = bounds.maxLatitude * .pi / 180.0
+        let mercatorSpan = log(tan(.pi / 4 + maxLatitudeRadians / 2))
+            - log(tan(.pi / 4 + minLatitudeRadians / 2))
+        let latitudeZoom = log2(effectiveHeight * 2.0 * .pi / (mercatorSpan * 256.0))
+
+        let zoom = min(latitudeZoom, longitudeZoom)
+        return max(1.0, min(zoom, 18.0))
     }
 
     // MARK: - Popup Management
