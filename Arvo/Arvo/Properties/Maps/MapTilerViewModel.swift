@@ -58,6 +58,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
     private(set) var mapView: MTMapView
     private let defaultCenter = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)  // Burj Khalifa
     private let defaultZoom: Double = 10.0
+    private let densityRadius: Double = 0.02  // ~2.2 km at 25°N, used for finding densest property cluster
 
     // Cluster manager for handling clustering logic (OCP - Open/Closed Principle)
     // Internal so subclasses can access
@@ -206,7 +207,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         print("⚠️ Main map style not loaded after \(maxAttempts) attempts")
     }
 
-    /// Reset camera to show all properties, or default position if none loaded
+    /// Reset camera to focus on the densest concentration of properties
     func resetCamera() {
         Task {
             guard !properties.isEmpty else {
@@ -218,12 +219,18 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
                 return
             }
 
-            let bounds = calculateBoundingBox(of: properties)
+            let concentratedProperties = findDensestGroup(of: properties, radius: densityRadius)
+            let bounds = calculateBoundingBox(of: concentratedProperties)
             let center = CLLocationCoordinate2D(
                 latitude: (bounds.minLatitude + bounds.maxLatitude) / 2.0,
                 longitude: (bounds.minLongitude + bounds.maxLongitude) / 2.0
             )
-            let zoom = calculateZoomToFit(bounds: bounds, viewSize: mapView.frame.size, padding: 60.0)
+            let fittedZoom = calculateZoomToFit(bounds: bounds, viewSize: mapView.frame.size, padding: 60.0)
+
+            // Ensure zoom is at or above the cluster threshold so properties
+            // appear as individual annotations, not cluster badges
+            let annotationMinZoom = clusterManager?.getClusterThreshold() ?? 18.0
+            let zoom = max(fittedZoom, annotationMinZoom)
 
             await mapView.easeTo(
                 center,
@@ -487,6 +494,53 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         return sqrt(latDiff * latDiff + lonDiff * lonDiff)
     }
 
+    // MARK: - Density Analysis
+
+    /// Find the group of properties around the densest point
+    ///
+    /// For each property, counts how many neighbors fall within the given radius.
+    /// The property with the most neighbors is the density peak.
+    /// Returns that property plus all its neighbors.
+    private func findDensestGroup(
+        of properties: [PropertyCardModel],
+        radius: Double
+    ) -> [PropertyCardModel] {
+        guard properties.count > 1 else { return properties }
+
+        let count = properties.count
+        var neighborIndices: [[Int]] = Array(repeating: [], count: count)
+
+        // Single pass: compute all pairwise distances, store neighbor indices
+        for i in 0..<count {
+            for j in (i + 1)..<count {
+                let distance = calculateDistance(
+                    from: properties[i].coordinate,
+                    to: properties[j].coordinate
+                )
+                if distance <= radius {
+                    neighborIndices[i].append(j)
+                    neighborIndices[j].append(i)
+                }
+            }
+        }
+
+        // Find the property with the most neighbors
+        var bestIndex = 0
+        for i in 1..<count {
+            if neighborIndices[i].count > neighborIndices[bestIndex].count {
+                bestIndex = i
+            }
+        }
+
+        // Collect the peak and its precomputed neighbors
+        var group = [properties[bestIndex]]
+        for neighborIndex in neighborIndices[bestIndex] {
+            group.append(properties[neighborIndex])
+        }
+
+        return group
+    }
+
     // MARK: - Bounding Box
 
     /// Coordinate bounds enclosing a set of points
@@ -549,7 +603,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
         let latitudeZoom = log2(effectiveHeight * 2.0 * .pi / (mercatorSpan * 256.0))
 
         let zoom = min(latitudeZoom, longitudeZoom)
-        return max(1.0, min(zoom, 18.0))
+        return max(1.0, min(zoom, 22.0))
     }
 
     // MARK: - Popup Management
