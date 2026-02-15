@@ -24,16 +24,16 @@ struct EarnMoreSheet: View {
     // Mock data for Areas
     private let areasData: [DistributionItem] = [
         DistributionItem(name: "Downtown Dubai", percentage: 40, value: 473000, color: .primaryOrange),
-        DistributionItem(name: "Dubai Marina", percentage: 30, value: 373500, color: .secondaryGreen2),
-        DistributionItem(name: "Business Bay", percentage: 20, value: 249000, color: Color(red: 0.2, green: 0.4, blue: 0.5)),
+        DistributionItem(name: "Dubai Marina", percentage: 30, value: 373500, color: Color(red: 0.55, green: 0.64, blue: 0.2)),
+        DistributionItem(name: "Business Bay", percentage: 20, value: 249000, color: Color(red: 0.45, green: 0.55, blue: 0.45)),
         DistributionItem(name: "Palm Jumeirah", percentage: 10, value: 124000, color: Color.gray)
     ]
 
     // Mock data for Strategy
     private let strategyData: [DistributionItem] = [
         DistributionItem(name: "High Yield", percentage: 45, value: 473000, color: .primaryOrange),
-        DistributionItem(name: "Value Growth", percentage: 35, value: 273000, color: .secondaryGreen2),
-        DistributionItem(name: "Balanced", percentage: 20, value: 173000, color: Color(red: 0.2, green: 0.4, blue: 0.5))
+        DistributionItem(name: "Value Growth", percentage: 35, value: 273000, color: Color(red: 0.55, green: 0.64, blue: 0.2)),
+        DistributionItem(name: "Balanced", percentage: 20, value: 173000, color: Color(red: 0.45, green: 0.55, blue: 0.45))
     ]
 
     private var currentData: [DistributionItem] {
@@ -72,15 +72,21 @@ struct EarnMoreSheet: View {
 
             Spacer()
         }
-        .presentationDetents([.height(550)])
+        .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
     }
 
     // MARK: - Tab Selector
     private var tabSelector: some View {
-        HStack(spacing: 0) {
-            tabButton(title: "Areas", index: 0)
-            tabButton(title: "Strategy", index: 1)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                tabButton(title: "Areas", index: 0)
+                tabButton(title: "Strategy", index: 1)
+            }
+
+            Rectangle()
+                .fill(Color.gray.opacity(0.2))
+                .frame(height: 1)
         }
         .padding(.horizontal, 24)
     }
@@ -123,8 +129,8 @@ struct EarnMoreSheet: View {
         VStack(spacing: 16) {
             ForEach(currentData) { item in
                 HStack {
-                    // Color indicator
-                    Circle()
+                    // Color indicator (rounded square)
+                    RoundedRectangle(cornerRadius: 2)
                         .fill(item.color)
                         .frame(width: 8, height: 8)
 
@@ -142,25 +148,14 @@ struct EarnMoreSheet: View {
                         .frame(width: 50, alignment: .trailing)
 
                     // Value
-                    Text(formatCurrency(item.value))
-                        .font(.blinkerSemiBold(size: 16))
-                        .foregroundColor(.black)
-                        .frame(width: 100, alignment: .trailing)
+                    CurrencyText.semiBold(value: item.value, size: 16, color: .black)
+                        .frame(width: 110, alignment: .trailing)
                 }
             }
         }
-        .padding(20)
-        .background(Color.backgroundLightGray)
-        .cornerRadius(12)
+        .padding(.vertical, 16)
     }
 
-    private func formatCurrency(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        let formatted = formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
-        return "Đ \(formatted)"
-    }
 }
 
 #Preview {

@@ -24,6 +24,11 @@ public class OnboardingViewModel: ObservableObject {
     @Published public var errorMessage: String?
     @Published public var isRestoringProgress: Bool = false
 
+    // MARK: - Resend Timer Properties (for unified flow)
+    @Published public var resendCountdown: Int = 0
+    @Published public var isNewUser: Bool = false
+    private var resendTimer: Timer?
+
     // MARK: - Social Auth Data
     private var appleNameData: (givenName: String?, familyName: String?)? = nil
 
@@ -635,6 +640,8 @@ public class OnboardingViewModel: ObservableObject {
         switch currentStep {
         case .welcome:
             return true // Welcome step doesn't require validation
+        case .emailEntry:
+            return !userData.email.isEmpty && isValidEmail(userData.email)
         case .signIn:
             return !userData.email.isEmpty && !userData.password.isEmpty
         case .signUp:
@@ -665,6 +672,8 @@ public class OnboardingViewModel: ObservableObject {
             }
             
             return true
+        case .phoneNumber:
+            return true // Optional - can skip with "Do this later"
         case .employmentStatus:
             return !userData.employmentStatus.isEmpty
         case .employmentDetails:
@@ -729,7 +738,10 @@ public class OnboardingViewModel: ObservableObject {
         }
 
         // Handle authentication for sign-in and sign-up steps
-        if currentStep == .signIn {
+        if currentStep == .emailEntry {
+            print("   - Handling email entry (unified flow)")
+            handleEmailEntry()
+        } else if currentStep == .signIn {
             print("   - Handling sign in")
             handleSignIn()
         } else if currentStep == .signUp {
@@ -864,9 +876,9 @@ public class OnboardingViewModel: ObservableObject {
                     emailToPreFill = response.user.email
                 }
 
-                // Check profile completion for social auth sign-up flows
+                // Check profile completion for social auth flows
                 var profileComplete = false
-                if self.configuration.flowType == .signUp {
+                if self.configuration.flowType == .unified {
                     do {
                         let profileCheck = try await self.edgeFunctionsService.checkProfileInitData()
                         profileComplete = profileCheck.isProfileComplete
@@ -914,30 +926,22 @@ public class OnboardingViewModel: ObservableObject {
                     print("   - Profile complete: \(profileComplete)")
                     self.state = .success
 
-                    // Check if user has already completed onboarding
-                    if OnboardingManager.shared.onboardingCompleted {
-                        // User has completed onboarding before, so this is a login
-                        print("🔄 OnboardingViewModel - User already completed onboarding, completing login")
-                        self.completeOnboarding()
-                    } else if self.configuration.flowType == .logIn {
-                        // Login flow - complete onboarding immediately
-                        print("🔄 OnboardingViewModel - Completing onboarding (login flow)")
-                        self.completeOnboarding()
-                    } else if profileComplete {
-                        // Profile is complete - finish onboarding
-                        print("✅ OnboardingViewModel - Profile is complete, finishing onboarding")
+                    // Check if user has already completed onboarding or profile is complete
+                    if OnboardingManager.shared.onboardingCompleted || profileComplete {
+                        // User has completed onboarding before or profile is complete - finish
+                        print("🔄 OnboardingViewModel - User already completed or profile complete, completing onboarding")
                         self.completeOnboarding()
                     } else {
-                        // Sign-up flow - profile incomplete, show createAccount step
-                        print("🔄 OnboardingViewModel - Profile incomplete, showing createAccount step")
+                        // Profile incomplete - show T&C step
+                        print("🔄 OnboardingViewModel - Profile incomplete, showing termsAndConditions step")
 
-                        // Store Apple name data for pre-filling createAccount step
+                        // Store Apple name data for pre-filling
                         if provider == .apple, let appleName = capturedAppleName {
                             self.appleNameData = appleName
-                            print("🍎 OnboardingViewModel - Stored Apple name data for pre-filling")
+                            print("🍎 OnboardingViewModel - Stored Apple name data")
                         }
 
-                        // Pre-fill user data with Apple name if available (only if not already filled from profile)
+                        // Pre-fill user data with Apple name if available
                         if let appleName = capturedAppleName {
                             if let givenName = appleName.givenName, !givenName.isEmpty, self.userData.firstName.isEmpty {
                                 self.userData.firstName = givenName
@@ -956,23 +960,23 @@ public class OnboardingViewModel: ObservableObject {
                         }
 
                         // Create new configuration without confirmCode
-                        let socialAuthSteps = OnboardingConfiguration.socialAuthSteps(for: self.configuration.flowType)
+                        let socialAuthSteps = OnboardingConfiguration.socialAuthSteps()
                         self.configuration = OnboardingConfiguration(
-                            flowType: self.configuration.flowType,
+                            flowType: .unified,
                             steps: socialAuthSteps,
                             allowBackNavigation: self.configuration.allowBackNavigation,
                             allowSkipSteps: self.configuration.allowSkipSteps,
                             autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
                         )
 
-                        // Find the index of createAccount step in the new configuration
-                        if let createAccountIndex = self.configuration.steps.firstIndex(of: .createAccount) {
-                            print("🔄 OnboardingViewModel - Updated configuration, jumping to createAccount at index \(createAccountIndex)")
-                            self.currentStepIndex = createAccountIndex
+                        // Find the index of notifications step in the new configuration
+                        if let notifIndex = self.configuration.steps.firstIndex(of: .notifications) {
+                            print("🔄 OnboardingViewModel - Updated configuration, jumping to notifications at index \(notifIndex)")
+                            self.currentStepIndex = notifIndex
                             self.state = .idle
                         } else {
                             // Fallback: just move to next step
-                            print("🔄 OnboardingViewModel - createAccount not found, moving to next step")
+                            print("🔄 OnboardingViewModel - notifications not found, moving to next step")
                             self.moveToNextStep()
                         }
                     }
@@ -998,6 +1002,45 @@ public class OnboardingViewModel: ObservableObject {
         }
     }
 
+    /// Check notification permission and either show the notifications step or complete onboarding
+    private func checkNotificationPermissionAndProceed(isNewUser: Bool) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                if settings.authorizationStatus == .authorized {
+                    // Already have permission - skip notifications step
+                    print("🔔 Notifications already authorized, skipping notifications step")
+                    if isNewUser {
+                        self.moveToNextStep()
+                    } else {
+                        self.completeOnboarding()
+                    }
+                } else {
+                    // No permission yet - show notifications step
+                    print("🔔 Notifications not authorized, showing notifications step")
+                    if isNewUser {
+                        // Already at notifications step from the jump above
+                    } else {
+                        // Existing user - update config to include notifications step
+                        let existingUserSteps = OnboardingConfiguration.unifiedExistingUserSteps()
+                        self.configuration = OnboardingConfiguration(
+                            flowType: .unified,
+                            steps: existingUserSteps,
+                            allowBackNavigation: self.configuration.allowBackNavigation,
+                            allowSkipSteps: self.configuration.allowSkipSteps,
+                            autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
+                        )
+                        if let notifIndex = self.configuration.steps.firstIndex(of: .notifications) {
+                            print("🔄 Jumping to notifications at index \(notifIndex)")
+                            self.currentStepIndex = notifIndex
+                        } else {
+                            self.completeOnboarding()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private func handleAllowNotifications() {
         // Request notification permissions
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
@@ -1017,8 +1060,12 @@ public class OnboardingViewModel: ObservableObject {
         if currentStep == .notifications {
             print("   - Notifications step: moving to next step")
             moveToNextStep()
+        } else if currentStep == .phoneNumber || currentStep == .investmentAmount {
+            // For skippable verification steps, just move to next step
+            print("   - Skippable verification step: moving to next step")
+            moveToNextStep()
         } else if configuration.flowType == .verification {
-            // For verification flow, dismiss the view (allows skipping verification steps)
+            // For verification flow (identity/address), dismiss the view
             print("   - Verification flow: completing onboarding and dismissing")
             completeOnboarding()
         } else {
@@ -1155,6 +1202,21 @@ public class OnboardingViewModel: ObservableObject {
     private func handleEnterManually() {
         // Handle manual entry for address
         moveToNextStep()
+    }
+
+    /// Reset onboarding back to the first step (e.g. when user denies T&C)
+    func resetToFirstStep() {
+        print("🔄 OnboardingViewModel - resetToFirstStep called")
+        dismissKeyboard()
+        errorMessage = nil
+        state = .idle
+
+        // Reset to default unified flow configuration
+        configuration = OnboardingConfiguration(flowType: .unified)
+        currentStepIndex = 0
+
+        // Clear user data
+        userData = OnboardingUserData()
     }
 
     func moveToNextStep() {
@@ -1519,7 +1581,7 @@ public class OnboardingViewModel: ObservableObject {
 
     private func handleBackToLogin() {
         // Switch back to sign-in flow
-        configuration = OnboardingConfiguration(flowType: .logIn)
+        configuration = OnboardingConfiguration(flowType: .unified)
         currentStepIndex = 0
         errorMessage = nil
         state = .idle
@@ -1562,12 +1624,7 @@ public class OnboardingViewModel: ObservableObject {
 
                 await MainActor.run {
                     self.state = .success
-                    // For sign-in flow, complete onboarding after successful authentication
-                    if self.configuration.flowType == .logIn {
-                        self.completeOnboarding()
-                    } else {
-                        self.moveToNextStep()
-                    }
+                    self.moveToNextStep()
                 }
             } catch {
                 let errorMessage = authService.extractErrorMessage(from: error)
@@ -1601,11 +1658,10 @@ public class OnboardingViewModel: ObservableObject {
                 print("   - Email confirmed at: \(signInResponse.user.emailConfirmedAt?.description ?? "nil")")
                 print("   - User is already authenticated, no email confirmation needed")
 
-                // User is already authenticated, change flow to login and complete onboarding
+                // User is already authenticated, complete onboarding
                 await MainActor.run {
                     self.state = .success
-                    print("✅ User is authenticated, changing flow to login and completing onboarding")
-                    OnboardingManager.shared.startOnboarding(flow: .logIn)
+                    print("✅ User is authenticated, completing onboarding")
                     OnboardingManager.shared.completeOnboarding()
                 }
 
@@ -1654,8 +1710,16 @@ public class OnboardingViewModel: ObservableObject {
         print("🔐 OnboardingViewModel - handleConfirmCode called")
         print("   - Current step index: \(currentStepIndex)")
         print("   - Verification code: \(userData.verificationCode)")
+        print("   - Flow type: \(configuration.flowType)")
         state = .loading
 
+        // For unified flow, use passwordless OTP verification
+        if configuration.flowType == .unified {
+            handleUnifiedConfirmCode()
+            return
+        }
+
+        // Legacy flow handling
         Task {
             do {
                 let response = try await authService.verifyOTP(
@@ -1680,23 +1744,184 @@ public class OnboardingViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Flow Switching Methods
-    public func switchToSignUpFlow() {
-        // Switch to sign-up flow
-        configuration = OnboardingConfiguration(flowType: .signUp)
-        currentStepIndex = 0
-        errorMessage = nil
-        state = .idle
+    // MARK: - Unified Flow Methods
+
+    /// Handle email entry step - send OTP to email
+    private func handleEmailEntry() {
+        print("📧 OnboardingViewModel - handleEmailEntry called")
+        print("   - Email: \(userData.email)")
+        state = .loading
+
+        Task {
+            do {
+                // Send OTP to email using passwordless auth
+                try await authService.sendOTP(email: userData.email)
+                print("✅ OTP sent successfully to: \(userData.email)")
+
+                await MainActor.run {
+                    self.state = .success
+                    // Start resend countdown timer
+                    self.startResendTimer()
+                    // Move to confirm code step
+                    self.moveToNextStep()
+                }
+            } catch {
+                print("❌ Failed to send OTP: \(error.localizedDescription)")
+                let errorMessage = authService.extractErrorMessage(from: error)
+                await MainActor.run {
+                    self.state = .error(errorMessage)
+                    self.showError(errorMessage)
+                }
+            }
+        }
     }
 
-    public func switchToSignInFlow() {
-        // Switch to sign-in flow
-        configuration = OnboardingConfiguration(flowType: .logIn)
-        currentStepIndex = 0
-        errorMessage = nil
-        state = .idle
+    /// Handle confirm code step for unified flow - verify OTP and detect new vs existing user
+    private func handleUnifiedConfirmCode() {
+        print("🔐 OnboardingViewModel - handleUnifiedConfirmCode called")
+
+        Task {
+            do {
+                // Verify OTP using passwordless auth
+                let response = try await authService.verifyPasswordlessOTP(
+                    email: userData.email,
+                    token: userData.verificationCode
+                )
+
+                print("✅ Passwordless OTP verification successful: \(response.user.email ?? "No email")")
+
+                // Check if user profile exists to determine if new or existing user
+                do {
+                    let profileCheck = try await edgeFunctionsService.checkProfileInitData()
+                    let profileComplete = profileCheck.isProfileComplete
+                    print("📋 OnboardingViewModel - Profile check result: isComplete=\(profileComplete)")
+
+                    await MainActor.run {
+                        self.isNewUser = !profileComplete
+                        self.state = .success
+                        // Stop resend timer
+                        self.stopResendTimer()
+
+                        if profileComplete {
+                            // Existing user with complete profile - complete onboarding
+                            print("✅ Existing user detected, completing onboarding")
+                            self.completeOnboarding()
+                        } else {
+                            // New user or incomplete profile - show T&C
+                            print("🆕 New user detected, updating steps for new user flow")
+
+                            // Update configuration with new user steps
+                            let newUserSteps = OnboardingConfiguration.unifiedNewUserSteps()
+                            self.configuration = OnboardingConfiguration(
+                                flowType: .unified,
+                                steps: newUserSteps,
+                                allowBackNavigation: self.configuration.allowBackNavigation,
+                                allowSkipSteps: self.configuration.allowSkipSteps,
+                                autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
+                            )
+
+                            // Find and jump to notifications step
+                            if let notifIndex = self.configuration.steps.firstIndex(of: .notifications) {
+                                print("🔄 Jumping to notifications at index \(notifIndex)")
+                                self.currentStepIndex = notifIndex
+                            } else {
+                                self.moveToNextStep()
+                            }
+                        }
+                    }
+                } catch {
+                    // If profile check fails, assume new user
+                    print("⚠️ Profile check failed, assuming new user: \(error.localizedDescription)")
+                    await MainActor.run {
+                        self.isNewUser = true
+                        self.state = .success
+                        self.stopResendTimer()
+
+                        // Update configuration with new user steps
+                        let newUserSteps = OnboardingConfiguration.unifiedNewUserSteps()
+                        self.configuration = OnboardingConfiguration(
+                            flowType: .unified,
+                            steps: newUserSteps,
+                            allowBackNavigation: self.configuration.allowBackNavigation,
+                            allowSkipSteps: self.configuration.allowSkipSteps,
+                            autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
+                        )
+
+                        // Find and jump to notifications step
+                        if let notifIndex = self.configuration.steps.firstIndex(of: .notifications) {
+                            print("🔄 Jumping to notifications at index \(notifIndex)")
+                            self.currentStepIndex = notifIndex
+                        } else {
+                            self.moveToNextStep()
+                        }
+                    }
+                }
+            } catch {
+                print("❌ Passwordless OTP verification failed: \(error.localizedDescription)")
+                let errorMessage = authService.extractErrorMessage(from: error)
+                await MainActor.run {
+                    self.state = .error(errorMessage)
+                    self.showError(errorMessage)
+                }
+            }
+        }
     }
-    
+
+    // MARK: - Resend Timer Methods
+
+    /// Start the 60-second resend countdown timer
+    private func startResendTimer() {
+        resendCountdown = 60
+        resendTimer?.invalidate()
+        resendTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self = self else { return }
+                if self.resendCountdown > 0 {
+                    self.resendCountdown -= 1
+                } else {
+                    self.stopResendTimer()
+                }
+            }
+        }
+    }
+
+    /// Stop the resend timer
+    private func stopResendTimer() {
+        resendTimer?.invalidate()
+        resendTimer = nil
+    }
+
+    /// Resend OTP code (for unified flow)
+    public func resendOTP() {
+        guard resendCountdown == 0 else {
+            print("⏳ Resend timer still active: \(resendCountdown)s remaining")
+            return
+        }
+
+        print("📧 OnboardingViewModel - resendOTP called")
+        state = .loading
+
+        Task {
+            do {
+                try await authService.sendOTP(email: userData.email)
+                print("✅ OTP resent successfully to: \(userData.email)")
+
+                await MainActor.run {
+                    self.state = .idle
+                    self.startResendTimer()
+                    self.showError("Verification code sent successfully")
+                }
+            } catch {
+                print("❌ Failed to resend OTP: \(error.localizedDescription)")
+                let errorMessage = authService.extractErrorMessage(from: error)
+                await MainActor.run {
+                    self.state = .error(errorMessage)
+                    self.showError(errorMessage)
+                }
+            }
+        }
+    }
+
     // MARK: - Keyboard Dismissal
     
     /// Dismiss the keyboard by resigning first responder

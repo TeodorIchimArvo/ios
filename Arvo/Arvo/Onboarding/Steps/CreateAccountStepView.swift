@@ -78,6 +78,7 @@ struct CreateAccountStepView: View {
                     doneButtonText: "Done",
                     defaultCountry: Country.sampleCountries.first ?? Country(name: "UAE", code: "AE", flag: "🇦🇪", phoneCode: "+971")
                 )
+                .frame(height: 44)
             }
             
             // Date of Birth

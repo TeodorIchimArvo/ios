@@ -15,11 +15,8 @@ public class FontRegistration {
 
     /// Registers all custom fonts from the Design System
     public static func registerFonts() {
-        // Check if fonts are actually accessible
+        // Check if fonts are actually accessible - silent return if already done
         if areFontsAccessible() && registrationAttempted {
-            #if DEBUG
-            print("✅ Fonts already registered and accessible")
-            #endif
             return
         }
 

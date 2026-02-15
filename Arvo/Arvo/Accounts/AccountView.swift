@@ -116,6 +116,10 @@ struct AccountView: View {
                     onDismiss: {
                         showingDeleteAccountSheet = false
                     },
+                    onGoToWallet: {
+                        showingDeleteAccountSheet = false
+                        generalSelectedTab = .wallet
+                    },
                     canDeleteAccount: true // Set to false when user has active investments
                 )
                 .presentationDetents([.height(308)])
@@ -240,6 +244,24 @@ struct AccountView: View {
                     )
                 )
                 
+                // Complete KYC Option (temp)
+                settingsRow(
+                    icon: iconBox {
+                        Image(systemName: "checkmark.shield")
+                            .font(.system(size: 16))
+                            .foregroundColor(Color.darkGray)
+                    },
+                    title: "Complete Account Verification",
+                    trailing: {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Color.outline1)
+                    },
+                    action: {
+                        OnboardingManager.shared.startOnboarding(flow: .verification)
+                    }
+                )
+
                 // Blog and FAQ Option
                 settingsRow(
                     icon: blogIcon,
@@ -352,7 +374,7 @@ struct AccountView: View {
                     icon: Image(systemName: "person.badge.plus"),
                     title: "Run SignUp",
                     action: {
-                        OnboardingManager.shared.startOnboarding(flow: .signUp)
+                        OnboardingManager.shared.startOnboarding(flow: .unified)
                     }
                 )
                 
@@ -360,7 +382,7 @@ struct AccountView: View {
                     icon: Image(systemName: "person.fill.checkmark"),
                     title: "Run LogIn",
                     action: {
-                        OnboardingManager.shared.startOnboarding(flow: .logIn)
+                        OnboardingManager.shared.startOnboarding(flow: .unified)
                     }
                 )
                 
@@ -372,6 +394,15 @@ struct AccountView: View {
                     }
                 )
                 
+                // Run KYC Verification
+                developmentRow(
+                    icon: Image(systemName: "checkmark.shield.fill"),
+                    title: "Run KYC Verification",
+                    action: {
+                        OnboardingManager.shared.startOnboarding(flow: .verification)
+                    }
+                )
+
                 // Clear All Data
                 developmentRow(
                     icon: Image(systemName: "trash.fill"),
@@ -634,25 +665,23 @@ struct CurrencySelectionView: View {
             .padding(.top, 12)
             
             // About Currencies Info Box
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
                 // Info icon row
                 HStack(spacing: 8) {
-                    Image(systemName: "info.circle.fill")
+                    Text("About Currencies")
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundColor(Color.textDarkBrownGray)
+
+                    Image(systemName: "info.circle")
                         .font(.system(size: 14))
                         .foregroundColor(Color.outline1)
-
-                    Text("About currencies")
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundColor(Color.textDarkBrownGray)
                 }
-                
-                Text("Funds shared are properties bought, sold and currently held in AED.")
-                    .font(.blinker(size: 14))
-                    .foregroundColor(Color.textVeryDarkGray)
 
-                Text("Currency conversions are approximate, bought and sold shared are approximations.")
-                    .font(.blinker(size: 14))
-                    .foregroundColor(Color.textVeryDarkGray)
+                VStack(alignment: .leading, spacing: 8) {
+                    currencyInfoBullet("Funds are held in AED.")
+                    currencyInfoBullet("Currency conversions are approximations.")
+                    currencyInfoBullet("All properties are priced, bought and sold in AED.")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -664,7 +693,7 @@ struct CurrencySelectionView: View {
             Spacer()
         }
         .background(Color.uiBackground)
-        .navigationTitle("Currency")
+        .navigationTitle("Choose Currency")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
@@ -679,6 +708,19 @@ struct CurrencySelectionView: View {
                     .foregroundColor(Color.textVeryDarkGray)
                 }
             }
+        }
+    }
+
+    private func currencyInfoBullet(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Circle()
+                .fill(Color.primaryOrange)
+                .frame(width: 6, height: 6)
+                .padding(.top, 6)
+
+            Text(text)
+                .font(.blinker(size: 14))
+                .foregroundColor(Color.textVeryDarkGray)
         }
     }
 }
@@ -725,7 +767,8 @@ struct CurrencyOptionRow: View {
 struct AccountDeleteSheet: View {
     let onDelete: () -> Void
     let onDismiss: () -> Void
-    
+    var onGoToWallet: () -> Void = {}
+
     // For now, we assume user can always delete account (no backend to check portfolio)
     // Set to false to show the "has active investment" state
     var canDeleteAccount: Bool = true
@@ -769,7 +812,7 @@ struct AccountDeleteSheet: View {
                         .foregroundColor(Color.textVeryDarkGray)
                 } else {
                     // Has active investment - cannot delete
-                    Text("You currently hafve an active investment.")
+                    Text("You currently have an active investment.")
                         .font(.blinker(size: 15))
                         .foregroundColor(Color.textVeryDarkGray)
                         .lineSpacing(4)
@@ -810,9 +853,9 @@ struct AccountDeleteSheet: View {
                     }
                 }
                 
-                // Cancel Button
-                Button(action: onDismiss) {
-                    Text("Cancel")
+                // Cancel / Go to Wallet Button
+                Button(action: canDeleteAccount ? onDismiss : onGoToWallet) {
+                    Text(canDeleteAccount ? "Cancel" : "Go to Wallet")
                         .font(.blinkerSemiBold(size: 14))
                         .foregroundColor(Color.textVeryDark)
                         .frame(maxWidth: .infinity)

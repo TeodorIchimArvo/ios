@@ -54,6 +54,7 @@ struct PortfolioView: View {
                             isExpanded: $isBottomSheetExpanded,
                             collapsedHeight: 138,
                             expandedHeight: geometry.size.height * 1.1,
+                            backgroundColor: Color(red: 244/255, green: 244/255, blue: 241/255), // #F4F4F1
                             includeTabBarHeight: true // Extend over tab bar
                         ) {
                             VStack(spacing: 0) {
@@ -68,6 +69,7 @@ struct PortfolioView: View {
                             isExpanded: $isBottomSheetExpanded,
                             collapsedHeight: 138,
                             expandedHeight: geometry.size.height * 1.1,
+                            backgroundColor: Color(red: 244/255, green: 244/255, blue: 241/255), // #F4F4F1
                             includeTabBarHeight: true, // Extend over tab bar
                             background: {
                                 portfolioEmptyStateBackground
@@ -273,7 +275,7 @@ struct PortfolioView: View {
 
             // Action Buttons
             actionButtonsView
-                .padding(.vertical, 20)
+                .padding(.vertical, 18)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 20)
@@ -292,12 +294,11 @@ struct PortfolioView: View {
                 title: "Invest",
                 iconName: "refresh",
                 isPrimary: true,
-                useDesignSystemIcon: true,
-                showBorder: true
+                useDesignSystemIcon: true
             ) {
                 generalSelectedTab = .properties
             }
-            
+
             actionButton(
                 title: "Deposit",
                 iconName: "plus",
@@ -305,13 +306,13 @@ struct PortfolioView: View {
             ) {
                 // Handle deposit
             }
-            
+
             actionButton(
                 title: "Calculate",
                 iconName: "calculator",
                 isPrimary: false,
                 useDesignSystemIcon: true,
-                showBorder: true
+                cornerRadius: 8
             ) {
                 showCalculator = true
             }
@@ -320,8 +321,7 @@ struct PortfolioView: View {
                 title: "View Map",
                 iconName: "location-pin",
                 isPrimary: false,
-                useDesignSystemIcon: true,
-                showBorder: true
+                useDesignSystemIcon: true
             ) {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                     isBottomSheetExpanded = false
@@ -335,36 +335,36 @@ struct PortfolioView: View {
         iconName: String,
         isPrimary: Bool,
         useDesignSystemIcon: Bool = false,
-        showBorder: Bool = false,
+        cornerRadius: CGFloat = 12,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: cornerRadius)
                         .fill(isPrimary ? Color.primaryOrange : Color.secondaryGray)
-                        .frame(width: 56, height: 56)
+                        .frame(width: 44, height: 44)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.gray.opacity(0.3), lineWidth: showBorder ? 1 : 0)
+                            RoundedRectangle(cornerRadius: cornerRadius)
+                                .stroke(isPrimary ? Color.clear : Color.outline1.opacity(0.4), lineWidth: 1)
                         )
 
                     if useDesignSystemIcon {
                         Image(designSystem: iconName)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 24, height: 24)
+                            .frame(width: 20, height: 20)
                             .foregroundColor(isPrimary ? .white : .buttonDarkGray)
                     } else {
                         Image(systemName: iconName)
-                            .font(.system(size: 22, weight: .semibold))
+                            .font(.system(size: 18, weight: .semibold))
                             .foregroundColor(isPrimary ? .white : .buttonDarkGray)
                     }
                 }
 
                 Text(title)
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundColor(.black)
+                    .font(.blinker(size: 14))
+                    .foregroundColor(Color.textVeryDarkGray)
                     .multilineTextAlignment(.center)
             }
         }
@@ -437,60 +437,79 @@ struct PortfolioView: View {
     
     // MARK: - Bricks Points Section
     private var bricksPointsSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 0) {
             // Header row with title on left, points value and icon on right
             HStack {
                 Text("Bricks Points")
-                    .font(.blinkerBold(size: 18))
-                    .foregroundColor(.black)
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(Color.textVeryDarkGray)
 
                 Spacer()
 
-                HStack(alignment: .center, spacing: 8) {
+                HStack(alignment: .center, spacing: 6) {
                     Text("\(viewModel.bricksPoints)")
-                        .font(.blinkerBold(size: 24))
-                        .foregroundColor(.black)
+                        .font(.blinkerSemiBold(size: 18))
+                        .foregroundColor(Color.textVeryDarkGray)
 
                     Image.arvoLogo
                         .resizable()
-                        .frame(width: 24, height: 24)
+                        .frame(width: 16, height: 16)
                 }
             }
+            .padding(12)
 
             // Buttons row - equal width
             HStack(spacing: 12) {
-                PrimaryButton(
+                bricksPointsButton(
                     title: "Earn More",
-                    style: .secondary,
                     iconName: "chart-line",
-                    fontSize: 14,
-                    borderMode: .rounded,
-                    widthMode: .fullWidth,
-                    action: {
-                        showEarnMore = true
-                    }
-                )
+                    isEnabled: true
+                ) {
+                    showEarnMore = true
+                }
 
-                PrimaryButton(
+                bricksPointsButton(
                     title: "Spend Points",
-                    style: .secondary,
                     iconName: "award",
-                    fontSize: 14,
-                    borderMode: .rounded,
-                    widthMode: .fullWidth,
-                    action: {
-                        // Handle spend points
-                    }
-                )
+                    isEnabled: false
+                ) {
+                    // Handle spend points
+                }
             }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
         }
-        .padding(20)
         .background(Color.white)
-        .cornerRadius(16)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-        )
+        .cornerRadius(12)
+    }
+
+    private func bricksPointsButton(
+        title: String,
+        iconName: String,
+        isEnabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(designSystem: iconName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
+                    .foregroundColor(Color.textVeryDark)
+
+                Text(title)
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(Color.textVeryDark)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 36)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.mortar3, lineWidth: 1)
+            )
+        }
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1.0 : 0.5)
     }
 
     // MARK: - Investments Summary Section
@@ -505,8 +524,8 @@ struct PortfolioView: View {
                 Spacer()
                 
                 Button(action: {
-                    // Navigate to charts
-                    showChart = true
+                    // Navigate to distribution charts
+                    showEarnMore = true
                 }) {
                     HStack(spacing: 4) {
                         Text("View Charts")

@@ -146,7 +146,7 @@ public class AuthService: ObservableObject {
     public func verifyOTP(email: String, token: String, type: EmailOTPType) async throws -> AuthResponse {
         isLoading = true
         errorMessage = nil
-        
+
         do {
             let response = try await auth.verifyOTP(
                 email: email,
@@ -156,6 +156,49 @@ public class AuthService: ObservableObject {
             isLoading = false
             return response
         } catch {
+            isLoading = false
+            errorMessage = error.localizedDescription
+            throw error
+        }
+    }
+
+    /// Send OTP to email for passwordless authentication
+    /// Works for both new and existing users - Supabase determines which after verification
+    public func sendOTP(email: String) async throws {
+        print("📧 AuthService - Sending OTP to: \(email)")
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            try await auth.signInWithOTP(email: email)
+            print("✅ AuthService - OTP sent successfully")
+            isLoading = false
+        } catch {
+            print("❌ AuthService - Failed to send OTP: \(error.localizedDescription)")
+            isLoading = false
+            errorMessage = error.localizedDescription
+            throw error
+        }
+    }
+
+    /// Verify OTP for passwordless authentication (unified flow)
+    /// Returns the session and whether the user is new (profile incomplete)
+    public func verifyPasswordlessOTP(email: String, token: String) async throws -> AuthResponse {
+        print("🔐 AuthService - Verifying passwordless OTP for: \(email)")
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            let response = try await auth.verifyOTP(
+                email: email,
+                token: token,
+                type: .email
+            )
+            print("✅ AuthService - Passwordless OTP verification successful")
+            isLoading = false
+            return response
+        } catch {
+            print("❌ AuthService - Passwordless OTP verification failed: \(error.localizedDescription)")
             isLoading = false
             errorMessage = error.localizedDescription
             throw error

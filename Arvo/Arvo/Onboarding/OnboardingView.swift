@@ -20,9 +20,9 @@ public struct OnboardingView: View {
         ZStack {
             // Main content
             VStack(spacing: 0) {
-                // Progress indicator (optional) - hide on sign-in and sign-up first screens
-                if viewModel.configuration.steps.count > 1 && 
-                   !((viewModel.currentStep == .signIn || viewModel.currentStep == .signUp) && viewModel.currentStepIndex == 0) {
+                // Progress indicator (optional) - hide on email entry, sign-in and sign-up first screens
+                if viewModel.configuration.steps.count > 1 &&
+                   !((viewModel.currentStep == .emailEntry || viewModel.currentStep == .signIn || viewModel.currentStep == .signUp) && viewModel.currentStepIndex == 0) {
                     progressIndicator
                         .padding(.top, 20)
                         .padding(.horizontal, 20)
@@ -148,7 +148,7 @@ public struct OnboardingView: View {
         var body: some View {
             VStack(spacing: 0) {
                 // Top bar with icon/step counter and close button
-                let shouldUseCenterAlignment = step == .welcome || step == .signIn || step == .signUp || step == .confirmCode
+                let shouldUseCenterAlignment = step == .welcome || step == .emailEntry || step == .signIn || step == .signUp || step == .confirmCode || step == .verified
                 
                 HStack(alignment: .top) {
                     // Icon and step counter (left-aligned for non-center steps)
@@ -161,10 +161,25 @@ public struct OnboardingView: View {
                             
                             // Step counter (for all flows with multiple steps)
                             if viewModel.configuration.steps.count > 1 {
-                                Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
-                                    .font(.blinkerSemiBold(size: 12))
-                                    .foregroundColor(.gray)
-                                    .tracking(0.5)
+                                HStack(spacing: 8) {
+                                    (Text("STEP \(viewModel.currentStepIndex + 1)")
+                                        .font(.blinkerBold(size: 12))
+                                        .foregroundColor(.textVeryDarkGray)
+                                    + Text(" / \(viewModel.configuration.steps.count)")
+                                        .font(.blinkerSemiBold(size: 12))
+                                        .foregroundColor(.gray))
+
+                                    // Time estimate on first step of verification flow
+                                    if viewModel.currentStepIndex == 0 && viewModel.configuration.flowType == .verification {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "clock")
+                                                .font(.system(size: 11))
+                                            Text("5 min")
+                                                .font(.blinker(size: 12))
+                                        }
+                                        .foregroundColor(.gray)
+                                    }
+                                }
                             }
                         }
                         .padding(.top, 16)
@@ -388,7 +403,7 @@ public struct OnboardingView: View {
     private func stepHeader(for step: OnboardingStep) -> some View {
         VStack(spacing: 16) {
             // Logo centered (only for center-aligned steps)
-            let shouldUseCenterAlignment = step == .welcome || step == .signIn || step == .signUp || step == .confirmCode
+            let shouldUseCenterAlignment = step == .welcome || step == .emailEntry || step == .signIn || step == .signUp || step == .confirmCode || step == .verified
             
             if shouldUseCenterAlignment {
             Image.arvoLogo
@@ -398,10 +413,12 @@ public struct OnboardingView: View {
             
                 // Step counter (for verification flow with center alignment)
             if viewModel.configuration.flowType == .verification && viewModel.configuration.steps.count > 1 {
-                Text("STEP \(viewModel.currentStepIndex + 1) / \(viewModel.configuration.steps.count)")
-                        .font(.blinkerSemiBold(size: 12))
-                    .foregroundColor(.gray)
-                    .tracking(0.5)
+                (Text("STEP \(viewModel.currentStepIndex + 1)")
+                    .font(.blinkerBold(size: 12))
+                    .foregroundColor(.textVeryDarkGray)
+                + Text(" / \(viewModel.configuration.steps.count)")
+                    .font(.blinkerSemiBold(size: 12))
+                    .foregroundColor(.gray))
                 }
             }
             
@@ -435,6 +452,8 @@ public struct OnboardingView: View {
         switch step {
         case .welcome:
             WelcomeStepView(viewModel: viewModel)
+        case .emailEntry:
+            EmailEntryStepView(viewModel: viewModel)
         case .signIn:
             SignInStepView(viewModel: viewModel)
         case .signUp:
@@ -443,6 +462,8 @@ public struct OnboardingView: View {
             ConfirmCodeStepView(viewModel: viewModel)
         case .createAccount:
             CreateAccountStepView(viewModel: viewModel)
+        case .phoneNumber:
+            PhoneNumberStepView(viewModel: viewModel)
         case .employmentStatus:
             EmploymentStatusStepView(viewModel: viewModel)
         case .employmentDetails:
@@ -552,62 +573,23 @@ public struct OnboardingView: View {
     @ViewBuilder
     private func secondaryAction(for step: OnboardingStep) -> some View {
         switch step {
-        case .signIn:
-            VStack(spacing: 16) {
-                // Social sign-in buttons
-                socialSignInButtons
-                
-                // No account yet? Sign Up link
-                HStack {
-                    Text("No account yet?")
-                        .font(.blinker(size: 14))
-                        .foregroundColor(.gray)
-                    
-                    Button("Sign Up") {
-                        viewModel.switchToSignUpFlow()
-                    }
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundColor(.black)
-                }
-                .padding(.horizontal, 20)
-            }
-        case .signUp:
-            VStack(spacing: 16) {
-                // Social sign-in buttons
-                socialSignInButtons
-                
-                // Already have account? Sign In link
-                HStack {
-                    Text("Already have an account?")
-                        .font(.blinker(size: 14))
-                        .foregroundColor(.gray)
-                    
-                    Button("Sign In") {
-                        viewModel.switchToSignInFlow()
-                    }
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundColor(.black)
-                }
-                .padding(.horizontal, 20)
-            }
+        case .emailEntry:
+            // Social sign-in buttons for unified flow
+            socialSignInButtons
         case .confirmCode:
-            HStack {
-                Button("< Back to Login") {
-                    viewModel.handleAction(.back)
-                }
-                .font(.blinkerSemiBold(size: 14))
-                .foregroundColor(.gray)
-                
-                Spacer()
-                
-                Button("Resend Code") {
-                    viewModel.handleAction(.resendCode)
-                }
-                .font(.blinkerSemiBold(size: 14))
-                .foregroundColor(.gray)
-            }
-            .padding(.horizontal, 20)
+            // Resend timer is shown in the ConfirmCodeStepView itself
+            // Back button is handled by default back navigation at bottom
+            EmptyView()
         case .notifications:
+            PrimaryButton(
+                title: "Do this later",
+                style: .secondary,
+                widthMode: .fullWidth,
+                action: {
+                    viewModel.handleAction(.doThisLater)
+                }
+            )
+        case .phoneNumber:
             PrimaryButton(
                 title: "Do this later",
                 style: .secondary,
@@ -650,6 +632,15 @@ public struct OnboardingView: View {
                 widthMode: .fullWidth,
                 action: {
                     viewModel.handleAction(.doThisLater)
+                }
+            )
+        case .termsAndConditions:
+            PrimaryButton(
+                title: "Deny",
+                style: .secondary,
+                widthMode: .fullWidth,
+                action: {
+                    viewModel.resetToFirstStep()
                 }
             )
         case .forgotPassword:
@@ -710,7 +701,7 @@ public struct OnboardingView: View {
             
             // Google Sign-in
             PrimaryButton(
-                title: viewModel.configuration.flowType == .signUp ? "Sign Up with Google" : "Sign in with Google",
+                title: "Sign in with Google",
                 style: .secondary,
                 iconName: "google",
                 widthMode: .fullWidth,
@@ -718,10 +709,10 @@ public struct OnboardingView: View {
                     viewModel.handleAction(.signInWithGoogle)
                 }
             )
-            
+
             // Apple Sign-in
             PrimaryButton(
-                title: viewModel.configuration.flowType == .signUp ? "Sign Up with Apple" : "Sign in with Apple",
+                title: "Sign in with Apple",
                 style: .secondary,
                 iconName: "apple",
                 widthMode: .fullWidth,
@@ -755,6 +746,8 @@ public struct OnboardingView: View {
         switch step {
         case .welcome:
             return ("Sign In", { viewModel.handleAction(.next) })
+        case .emailEntry:
+            return ("Continue", { viewModel.handleAction(.next) })
         case .signIn:
             return ("Sign In", { viewModel.handleAction(.next) })
         case .signUp:
@@ -763,12 +756,12 @@ public struct OnboardingView: View {
             return ("Confirm Code", { viewModel.handleAction(.next) })
         case .createAccount:
             return ("Continue", { viewModel.handleAction(.next) })
-        case .employmentStatus, .employmentDetails, .employerAddress, .workDetails, .wealthSource:
+        case .phoneNumber, .employmentStatus, .employmentDetails, .employerAddress, .workDetails, .wealthSource:
             return ("Next step", { viewModel.handleAction(.next) })
         case .investmentAmount:
             return ("Next step", { viewModel.handleAction(.next) })
         case .verifyAccount:
-            return ("Upload Photos", { viewModel.handleAction(.startVerification) })
+            return ("Start Verification", { viewModel.handleAction(.startVerification) })
         case .verifyIdentity:
             return ("Start Verification", { viewModel.handleAction(.startVerification) })
         case .notifications:
@@ -776,7 +769,7 @@ public struct OnboardingView: View {
         case .loading:
             return ("Loading...", {})
         case .verified:
-            return ("Start Building Your Wealth", { viewModel.handleAction(.next) })
+            return ("Proceed To Checkout", { viewModel.handleAction(.next) })
         case .forgotPassword:
             return ("Request reset link", { viewModel.handleAction(.requestResetLink) })
         case .resetLinkSent:
@@ -796,6 +789,6 @@ public struct OnboardingView: View {
 // MARK: - Preview
 struct OnboardingView_Previews: PreviewProvider {
     static var previews: some View {
-        OnboardingView(configuration: OnboardingConfiguration(flowType: .signUp))
+        OnboardingView(configuration: OnboardingConfiguration(flowType: .unified))
     }
 }

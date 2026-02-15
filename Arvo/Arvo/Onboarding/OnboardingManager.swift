@@ -13,7 +13,7 @@ import Networking
 public class OnboardingManager: ObservableObject {
     // MARK: - Published Properties
     @Published public var isOnboardingPresented: Bool = false
-    @Published public var currentFlow: OnboardingFlowType = .signUp
+    @Published public var currentFlow: OnboardingFlowType = .unified  // Default to unified email-first flow
     @Published public var onboardingCompleted: Bool = false
     
     // MARK: - Private Properties
@@ -39,18 +39,10 @@ public class OnboardingManager: ObservableObject {
     // MARK: - Private Methods
     
     private func handleAuthenticationChange(_ isAuthenticated: Bool) {
-        // If user becomes authenticated, mark onboarding as completed
-        // BUT only if this is a login flow, not a sign-up flow
+        // If user becomes authenticated via unified flow, let them continue through steps
         if isAuthenticated && !onboardingCompleted {
-            // Only auto-complete onboarding for login flows
-            // For sign-up flows, let the user continue through all steps
-            if currentFlow == .logIn {
-                print("✅ User authenticated via login, completing onboarding")
-                completeOnboarding()
-            } else {
-                print("✅ User authenticated via sign-up, continuing onboarding flow")
-                // Don't complete onboarding yet - let them continue through the steps
-            }
+            print("✅ User authenticated via \(currentFlow), continuing onboarding flow")
+            // Don't complete onboarding yet - let them continue through the steps
         }
         // If user becomes unauthenticated, handle sign out
         if !isAuthenticated {
@@ -60,7 +52,7 @@ public class OnboardingManager: ObservableObject {
     }
     
     // MARK: - Public Methods
-    public func startOnboarding(flow: OnboardingFlowType = .signUp) {
+    public func startOnboarding(flow: OnboardingFlowType = .unified) {
         currentFlow = flow
         isOnboardingPresented = true
     }
@@ -107,8 +99,8 @@ public class OnboardingManager: ObservableObject {
         resetOnboarding()
         // Also dismiss any active onboarding flow and reset to default flow
         isOnboardingPresented = false
-        // Reset to signUp flow for new users after sign out
-        currentFlow = .signUp
+        // Reset to unified flow for new users after sign out
+        currentFlow = .unified
         print("   - isOnboardingPresented set to: \(isOnboardingPresented)")
         print("   - currentFlow reset to: \(currentFlow)")
         

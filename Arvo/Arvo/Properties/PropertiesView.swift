@@ -13,7 +13,6 @@ struct PropertiesView: View {
     @Binding var generalSelectedTab: AppTab
     @StateObject private var viewModel: PropertiesViewModel
     @StateObject private var mapViewModel = MapTilerViewModel()
-    @StateObject private var verificationBannerManager = VerificationBannerManager.shared
     @StateObject private var onboardingManager = OnboardingManager.shared
     @State private var isBottomSheetExpanded: Bool = true // Expanded by default after login/signup
     @State private var showBottomSheet: Bool = false
@@ -49,23 +48,11 @@ struct PropertiesView: View {
                         propertiesListContent
                     }
                     .padding(.horizontal, 16)
-                    }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                  }
+                  .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-
-                // Verification Banner (appears above bottom sheet)
-                VStack {
-                    Spacer()
-
-                    VerificationBannerView(
-                        isVisible: $verificationBannerManager.shouldShowBanner,
-                        onGetVerifiedTapped: {
-                            verificationBannerManager.startVerification()
-                        }
-                    )
-                }
-                .ignoresSafeArea(.keyboard)
             }
+            .padding(.bottom, -16)
             .navigationDestination(for: PropertiesNavigation.self) { destination in
                 switch destination {
                 case .propertyDetails(let propertyCard):
@@ -87,10 +74,6 @@ struct PropertiesView: View {
             }
             .onAppear {
                 viewModel.loadProperties()
-                // Check verification status when view appears
-                Task {
-                    await verificationBannerManager.checkVerificationStatus()
-                }
             }
             .onChange(of: viewModel.isLoading) { _, isLoading in
                 if !isLoading && !viewModel.properties.isEmpty && !showBottomSheet {

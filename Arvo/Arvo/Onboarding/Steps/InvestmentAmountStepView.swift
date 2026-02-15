@@ -20,18 +20,23 @@ struct InvestmentAmountStepView: View {
             VStack(alignment: .leading, spacing: 16) {
                 // Question text
                 Text("How much do you plan to invest per month?")
-                    .font(.blinkerSemiBold(size: 16))
-                    .foregroundColor(.darkGray)
-                
-                // Investment amount display with dirham symbol
-                CurrencyText(
-                    value: Int(investmentAmount),
-                    font: .blinkerBold(size: 20),
-                    fontSize: 20,
-                    color: .black,
-                    iconPosition: .leading,
-                    spacing: 2
-                )
+                    .font(.blinkerSemiBold(size: 14))
+                    .foregroundColor(.textDarkBrown)
+
+                // Investment amount display with "Up to" prefix
+                HStack(spacing: 4) {
+                    Text("Up to")
+                        .font(.blinkerBold(size: 20))
+                        .foregroundColor(.textVeryDarkGray)
+                    CurrencyText(
+                        value: Int(investmentAmount),
+                        font: .blinkerBold(size: 20),
+                        fontSize: 20,
+                        color: .textVeryDarkGray,
+                        iconPosition: .leading,
+                        spacing: 2
+                    )
+                }
                 
                 // Slider using DesignSystem component - range 500 to 50,000
                 InvestmentSlider(
@@ -76,11 +81,11 @@ struct InvestmentAmountStepView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("After 10 years, you could have a portfolio worth")
                 .font(.blinker(size: 14))
-                .foregroundColor(.darkGray)
+                .foregroundColor(.textDarkBrownGray)
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
-            
+
             CurrencyText(
                 value: projectedPortfolioValue,
                 font: .blinkerBold(size: 24),
@@ -89,7 +94,7 @@ struct InvestmentAmountStepView: View {
                 iconPosition: .leading,
                 spacing: 2
             )
-            
+
             HStack(spacing: 2) {
                 Text("with a monthly income of ")
                     .font(.blinker(size: 14))
@@ -97,19 +102,19 @@ struct InvestmentAmountStepView: View {
                     value: projectedMonthlyIncome,
                     font: .blinker(size: 14),
                     fontSize: 14,
-                    color: .darkGray,
+                    color: .textDarkBrownGray,
                     iconPosition: .leading,
                     spacing: 2
                 )
             }
-            .foregroundColor(.darkGray)
+            .foregroundColor(.textDarkBrownGray)
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.cardBackgroundLight)
+        .background(Color.secondaryGreen4)
         .cornerRadius(12)
     }
     

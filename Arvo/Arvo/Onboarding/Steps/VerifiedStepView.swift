@@ -10,48 +10,32 @@ import DesignSystem
 
 struct VerifiedStepView: View {
     @ObservedObject var viewModel: OnboardingViewModel
-    @State private var checkmarkScale: CGFloat = 0
-    @State private var checkmarkOpacity: Double = 0
-    
+    @State private var badgeScale: CGFloat = 0
+    @State private var badgeOpacity: Double = 0
+
     var body: some View {
-        VStack(spacing: 0) {}
-            .onAppear {
-                startSuccessAnimation()
+        VStack(spacing: 0) {
+            // Verification badge icon
+            ZStack {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 64))
+                    .foregroundColor(.secondaryGreen2)
             }
-    }
-    
-    private func successDetail(icon: String, title: String, description: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.blinkerSemiBold(size: 20))
-                .foregroundColor(.green)
-                .frame(width: 24, height: 24)
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundColor(.black)
-                
-                Text(description)
-                    .font(.blinker(size: 12))
-                    .foregroundColor(.gray)
-            }
-            
-            Spacer()
+            .scaleEffect(badgeScale)
+            .opacity(badgeOpacity)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Color.green.opacity(0.05))
-        .cornerRadius(8)
+        .onAppear {
+            startSuccessAnimation()
+        }
     }
-    
+
     private func startSuccessAnimation() {
-        withAnimation(.easeOut(duration: 0.5).delay(0.2)) {
-            checkmarkScale = 1.0
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.6).delay(0.2)) {
+            badgeScale = 1.0
         }
-        
+
         withAnimation(.easeOut(duration: 0.3).delay(0.2)) {
-            checkmarkOpacity = 1.0
+            badgeOpacity = 1.0
         }
     }
 }

@@ -10,8 +10,7 @@ import DesignSystem
 
 // MARK: - Onboarding Flow Type
 public enum OnboardingFlowType {
-    case signUp
-    case logIn
+    case unified        // Email-first OTP flow for both sign-in and sign-up
     case forgotPassword
     case verification
 }
@@ -19,10 +18,12 @@ public enum OnboardingFlowType {
 // MARK: - Onboarding Step
 public enum OnboardingStep: CaseIterable, Identifiable {
     case welcome
+    case emailEntry     // NEW: Email-only input for unified flow
     case signIn
     case signUp
     case confirmCode
     case createAccount
+    case phoneNumber    // KYC: Phone number for added security
     case employmentStatus
     case employmentDetails
     case employerAddress
@@ -40,14 +41,16 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     case termsAndConditions
     case residentialSituation
     case finalCheck
-    
+
     public var id: String {
         switch self {
         case .welcome: return "welcome"
+        case .emailEntry: return "emailEntry"
         case .signIn: return "signIn"
         case .signUp: return "signUp"
         case .confirmCode: return "confirmCode"
         case .createAccount: return "createAccount"
+        case .phoneNumber: return "phoneNumber"
         case .employmentStatus: return "employmentStatus"
         case .employmentDetails: return "employmentDetails"
         case .employerAddress: return "employerAddress"
@@ -71,21 +74,23 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     public var title: String {
         switch self {
         case .welcome: return "Welcome to Arvo"
+        case .emailEntry: return "Welcome to Bricks"
         case .signIn: return "Welcome to Arvo"
         case .signUp: return "Welcome to Arvo"
         case .confirmCode: return "Confirm Code"
         case .createAccount: return "Create an Account"
+        case .phoneNumber: return "Phone Number for Added Security"
         case .employmentStatus: return "Tell us about your employment"
         case .employmentDetails: return "Where are you employed?"
         case .employerAddress: return "Confirm your employer's address"
         case .workDetails: return "Tell us about your work"
         case .wealthSource: return "What's your main source of funds?"
         case .investmentAmount: return "How much do you plan to invest in the next 12 months?"
-        case .verifyAccount: return "Verify Account"
+        case .verifyAccount: return "Verify Address"
         case .verifyIdentity: return "Verify Account"
         case .notifications: return "Turn on notifications"
         case .loading: return ""
-        case .verified: return "Verified"
+        case .verified: return "Verification complete"
         case .forgotPassword: return "Forgot Password"
         case .resetLinkSent: return "Reset link sent"
         case .createPassword: return "Create password"
@@ -98,21 +103,23 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     public var subtitle: String {
         switch self {
         case .welcome: return "Please sign in to continue"
+        case .emailEntry: return ""
         case .signIn: return "Please sign in to continue"
         case .signUp: return "Create an Account"
         case .confirmCode: return ""
         case .createAccount: return ""
+        case .phoneNumber: return "Your phone number will be used as an additional security measure to protect your account"
         case .employmentStatus: return "In order to open accounts for you, we're required to ask about your employment."
         case .employmentDetails: return "Please enter current employment details."
         case .employerAddress: return "Please confirm the address details of your employer to ensure we have accurate information."
         case .workDetails: return "Select your industry and enter your job title to help us understand your role."
         case .wealthSource: return "Please select the most relevant option."
         case .investmentAmount: return "Help us understand your investment goals by sharing your planned investment amount."
-        case .verifyAccount: return ""
-        case .verifyIdentity: return "Financial regulations require us to verify your identity before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in."
+        case .verifyAccount: return "Financial regulations require us to verify your address before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in."
+        case .verifyIdentity: return "Upload your passport\n\nFinancial regulations require us to verify your identity before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in."
         case .notifications: return "Get the most out of Arvo by staying up to date with what's happening."
         case .loading: return ""
-        case .verified: return "You have successfully verified your account"
+        case .verified: return "Your identity has been successfully verified"
         case .forgotPassword: return "Please enter the email address you'd like your password reset information sent to"
         case .resetLinkSent: return "Please check email viktoria@plx.wtf and follow the instructions"
         case .createPassword: return ""
@@ -125,10 +132,12 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     public var backgroundImage: String? {
         switch self {
         case .welcome: return "background"
+        case .emailEntry: return "background"
         case .signIn: return "background"
         case .signUp: return "background"
         case .confirmCode: return "background"
         case .createAccount: return "background"
+        case .phoneNumber: return "background"
         case .employmentStatus: return "background"
         case .employmentDetails: return "background"
         case .employerAddress: return "background"
@@ -215,20 +224,12 @@ public struct OnboardingConfiguration {
     
     public static func defaultSteps(for flowType: OnboardingFlowType) -> [OnboardingStep] {
         switch flowType {
-        case .signUp:
+        case .unified:
             return [
-                .signUp,
+                .emailEntry,
                 .confirmCode,
-                .createAccount,
-                .notifications,
-                .termsAndConditions
-            ]
-        case .logIn:
-            return [
-                .signIn,
-                .confirmCode,
-                .notifications,
-                .termsAndConditions
+                // After OTP verification, dynamically add .termsAndConditions if new user
+                .notifications
             ]
         case .forgotPassword:
             return [
@@ -238,6 +239,7 @@ public struct OnboardingConfiguration {
             ]
         case .verification:
             return [
+                .phoneNumber,
                 .investmentAmount,
                 .employmentStatus,
                 .workDetails,
@@ -245,33 +247,37 @@ public struct OnboardingConfiguration {
                 .employerAddress,
                 .wealthSource,
                 .verifyIdentity,
-                .residentialSituation,
-                .verifyAccount,
-                .finalCheck,
-                .verified
+                .verifyAccount
             ]
         }
     }
     
     /// Get steps for social authentication (Apple/Google) - excludes confirmCode
-    public static func socialAuthSteps(for flowType: OnboardingFlowType) -> [OnboardingStep] {
-        switch flowType {
-        case .signUp:
-            return [
-                .signUp,
-                .createAccount,
-                .notifications,
-                .termsAndConditions
-            ]
-        case .logIn:
-            return [
-                .signIn,
-                .notifications,
-                .termsAndConditions
-            ]
-        default:
-            return defaultSteps(for: flowType)
-        }
+    public static func socialAuthSteps() -> [OnboardingStep] {
+        return [
+            .emailEntry,
+            .notifications,
+            .termsAndConditions
+        ]
+    }
+
+    /// Get steps for unified flow when user is new (after OTP verification)
+    public static func unifiedNewUserSteps() -> [OnboardingStep] {
+        return [
+            .emailEntry,
+            .confirmCode,
+            .notifications,
+            .termsAndConditions
+        ]
+    }
+
+    /// Get steps for unified flow when user already exists (after OTP verification)
+    public static func unifiedExistingUserSteps() -> [OnboardingStep] {
+        return [
+            .emailEntry,
+            .confirmCode,
+            .notifications
+        ]
     }
 }
 

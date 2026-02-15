@@ -24,14 +24,14 @@ struct OnboardingExampleView: View {
             VStack(spacing: 16) {
                 // Sign Up Flow
                 Button("Start Sign Up Flow") {
-                    onboardingManager.startOnboarding(flow: .signUp)
+                    onboardingManager.startOnboarding(flow: .unified)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 
                 // Log In Flow
                 Button("Start Log In Flow") {
-                    onboardingManager.startOnboarding(flow: .logIn)
+                    onboardingManager.startOnboarding(flow: .unified)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -46,7 +46,7 @@ struct OnboardingExampleView: View {
                     ]
                     
                     let customConfig = onboardingManager.getCustomConfiguration(
-                        for: .logIn,
+                        for: .unified,
                         steps: customSteps,
                         allowBackNavigation: true,
                         allowSkipSteps: true,
@@ -54,7 +54,7 @@ struct OnboardingExampleView: View {
                     )
                     
                     // You would use this with the custom configuration
-                    onboardingManager.startOnboarding(flow: .logIn)
+                    onboardingManager.startOnboarding(flow: .unified)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)

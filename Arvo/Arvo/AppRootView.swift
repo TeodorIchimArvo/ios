@@ -96,36 +96,26 @@ struct AppRootView: View {
             print("   - currentUser: \(self.authService.currentUser?.email ?? "None")")
             print("   - onboardingCompleted: \(self.onboardingManager.onboardingCompleted)")
             print("   - shouldShowOnboarding: \(self.shouldShowOnboarding)")
-            
-            // Determine the correct flow based on onboarding completion
+
+            // Use unified flow for all new authentication scenarios
+            // The unified flow handles both new and existing users
             if self.authService.isAuthenticated {
                 if self.onboardingManager.onboardingCompleted {
-                    // User is authenticated and has completed onboarding - should be login flow
-                    if self.onboardingManager.currentFlow != .logIn {
-                        print("🔍 AppRootView - User authenticated with completed onboarding, switching to login flow")
-                        self.onboardingManager.currentFlow = .logIn
-                    }
+                    // User is authenticated and has completed onboarding - already logged in
+                    print("🔍 AppRootView - User authenticated with completed onboarding")
+                    // Keep current flow, no need to change
                 } else {
-                    // User is authenticated but hasn't completed onboarding - should be sign-up flow
-                    if self.onboardingManager.currentFlow != .signUp {
-                        print("🔍 AppRootView - User authenticated but onboarding not completed, switching to sign-up flow")
-                        self.onboardingManager.currentFlow = .signUp
+                    // User is authenticated but hasn't completed onboarding - use unified flow
+                    if self.onboardingManager.currentFlow != .unified && self.onboardingManager.currentFlow != .verification {
+                        print("🔍 AppRootView - User authenticated but onboarding not completed, using unified flow")
+                        self.onboardingManager.currentFlow = .unified
                     }
                 }
             } else {
-                // User is not authenticated - determine flow based on onboarding completion
-                if self.onboardingManager.onboardingCompleted {
-                    // User has completed onboarding before - show login flow
-                    if self.onboardingManager.currentFlow != .logIn {
-                        print("🔍 AppRootView - User not authenticated but onboarding completed, switching to login flow")
-                        self.onboardingManager.currentFlow = .logIn
-                    }
-                } else {
-                    // New user - show sign-up flow
-                    if self.onboardingManager.currentFlow != .signUp {
-                        print("🔍 AppRootView - New user, switching to sign-up flow")
-                        self.onboardingManager.currentFlow = .signUp
-                    }
+                // User is not authenticated - use unified flow for all cases
+                if self.onboardingManager.currentFlow != .unified && self.onboardingManager.currentFlow != .verification {
+                    print("🔍 AppRootView - User not authenticated, using unified flow")
+                    self.onboardingManager.currentFlow = .unified
                 }
             }
             
@@ -138,10 +128,16 @@ struct AppRootView: View {
                     // Update initialized state after auth check
                     await MainActor.run {
                         self.isInitialized = true
-                        
-                        // If user is not authenticated and onboarding is completed,
-                        // reset onboarding to show it again
-                        if !self.authService.isAuthenticated && self.onboardingManager.onboardingCompleted {
+
+                        if self.authService.isAuthenticated && !self.onboardingManager.onboardingCompleted {
+                            // User is already authenticated but onboarding flag not set
+                            // (e.g. logged in before onboarding system or flag was lost)
+                            // Mark as completed so the overlay doesn't show
+                            print("   - User already authenticated, marking onboarding as completed")
+                            self.onboardingManager.completeOnboarding()
+                        } else if !self.authService.isAuthenticated && self.onboardingManager.onboardingCompleted {
+                            // If user is not authenticated and onboarding is completed,
+                            // reset onboarding to show it again
                             print("   - Resetting onboarding (user not authenticated)")
                             self.onboardingManager.resetOnboarding()
                         }

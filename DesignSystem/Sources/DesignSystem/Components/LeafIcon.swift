@@ -13,9 +13,19 @@ struct LeafShape: Shape {
         var path = Path()
         let scaleX = rect.width / 38.7656
         let scaleY = rect.height / 36.2422
+        let r: CGFloat = 8 * min(scaleX, scaleY)
 
-        // Start at top-left (square corner)
-        path.move(to: CGPoint(x: 0, y: 0))
+        // Start below top-left rounded corner
+        path.move(to: CGPoint(x: 0, y: r))
+
+        // Top-left rounded corner using arc
+        path.addArc(
+            center: CGPoint(x: r, y: r),
+            radius: r,
+            startAngle: .degrees(180),
+            endAngle: .degrees(270),
+            clockwise: false
+        )
 
         // Top edge (flat)
         path.addLine(to: CGPoint(x: 38.2656 * scaleX, y: 0))
@@ -40,8 +50,8 @@ struct LeafShape: Shape {
             control2: CGPoint(x: 4.27169 * scaleX, y: 31.0382 * scaleY)
         )
 
-        // Left edge (flat, back to top-left)
-        path.addLine(to: CGPoint(x: 0, y: 0))
+        // Left edge (flat, back to top-left rounded corner)
+        path.addLine(to: CGPoint(x: 0, y: r))
         path.closeSubpath()
         return path
     }
