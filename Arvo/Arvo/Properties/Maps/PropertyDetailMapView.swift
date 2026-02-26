@@ -297,15 +297,13 @@ class PropertyDetailMapViewModel: ObservableObject {
     func flyToProperty() {
         isLoading = true
 
-        // Fly to the selected property location
-        // Building polygons and annotations are already present from main map
+        // Instantly position the camera at the property so the map opens
+        // already centred on it — no jarring fly-from-overview animation.
         Task { @MainActor in
-            var options = MTFlyToOptions()
-            options.minZoom = 18.5
-            await mapView.flyTo(
+            await mapView.easeTo(
                 propertyCard.coordinate,
-                options: options,
-                animationOptions: nil
+                options: MTCameraOptions(center: propertyCard.coordinate, zoom: 15.0),
+                animationOptions: MTAnimationOptions(shouldAnimate: false)
             )
 
             await MainActor.run {
@@ -313,7 +311,7 @@ class PropertyDetailMapViewModel: ObservableObject {
             }
 
             print(
-                "✅ Flew to property at: \(propertyCard.coordinate.latitude), \(propertyCard.coordinate.longitude)"
+                "✅ Positioned map at property: \(propertyCard.coordinate.latitude), \(propertyCard.coordinate.longitude)"
             )
         }
     }

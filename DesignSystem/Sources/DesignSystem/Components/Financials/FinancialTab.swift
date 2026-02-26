@@ -1,0 +1,30 @@
+//
+//  FinancialTab.swift
+//  DesignSystem
+//
+//  Created by Farid Shabonov on 21.02.2026.
+//
+
+import Foundation
+
+/// A named tab containing a list of financial rows for `FinancialsCard`.
+public struct FinancialTab: Identifiable {
+
+    // MARK: - Properties
+
+    public let id: UUID
+    public let title: String
+    public let rows: [FinancialRowItem]
+
+    // MARK: - Initialization
+
+    public init(
+        id: UUID = UUID(),
+        title: String,
+        rows: [FinancialRowItem]
+    ) {
+        self.id = id
+        self.title = title
+        self.rows = rows
+    }
+}

@@ -46,6 +46,9 @@ extension Color {
     /// Sand5 color from the design system
     public static let sand5 = Color(.sand5)
 
+    /// Sand 7 color from the design system (#AFA7A2)
+    public static let sand7 = Color(.sand7)
+
     /// Secondary green2 color from the design system
     public static let secondaryGreen2 = Color(.secondaryGreen2)
 
@@ -62,6 +65,12 @@ extension Color {
     public static let uiBackground = Color(.uiBackground)
 
     // MARK: - Text Colors
+
+    /// CoolGray/90 color from the design system (#21272A)
+    public static let coolGray90 = Color(hex: "21272A")
+
+    /// CoolGray/70 color from the design system (#4D5358)
+    public static let coolGray70 = Color(hex: "4D5358")
 
     /// Very dark gray text color from the design system (#333333)
     public static let textDarkGray = Color(hex: "333333")
@@ -114,6 +123,12 @@ extension Color {
     /// Green color for success status alternative (#87A533)
     public static let statusSuccessGreenAlt = Color(hex: "87A533")
 
+    /// Light green background for the "Guaranteed" badge (#CDE49E)
+    public static let guaranteedBadgeBackground = Color(hex: "cde49e")
+
+    /// Olive green text color for the "Guaranteed" badge and date label (#617539)
+    public static let guaranteedTextGreen = Color(hex: "617539")
+
     // MARK: - Tab Colors
 
     /// Light blue color for tabs (#C1DEE9)
@@ -125,6 +140,17 @@ extension Color {
     /// Light green color for tabs (#D5E9C1)
     public static let tabGreen = Color(hex: "D5E9C1")
 
+    // MARK: - Info Card Icon Colors
+
+    /// Blue icon color for the Investment Strategy info card (#6DA4B9)
+    public static let infoCardIconBlue = Color(hex: "6DA4B9")
+
+    /// Gold icon color for the Financials info card (#A09D75)
+    public static let infoCardIconGold = Color(hex: "A09D75")
+
+    /// Green icon color for the Next Steps info card (#879D70)
+    public static let infoCardIconGreen = Color(hex: "879D70")
+
     // MARK: - Cart Colors
 
     /// Investment amount background color from the design system (#827B7766)
@@ -135,8 +161,14 @@ extension Color {
     /// Outline1 color from the design system (#827B77)
     public static let outline1 = Color(.outline1)
 
+    /// Mortar2 color from the design system (#888886) — step badge background
+    public static let mortar2 = Color(hex: "888886")
+
     /// Mortar3 color from the design system (#BFBFBA)
     public static let mortar3 = Color(.mortar3)
+
+    /// Mortar4 color from the design system (#EFEFEF) — progress bar track
+    public static let mortar4 = Color(hex: "EFEFEF")
 
     /// Sand8 color from the design system (#D6CFCC)
     public static let sand8 = Color(.sand8)

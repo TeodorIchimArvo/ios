@@ -30,8 +30,8 @@ struct MapTilerView: View {
             MTMapViewContainer(
                 map: viewModel.mapView, onMapReady: nil,
                 onMapInitialized: {
-                    // Map is ready, load properties and markers
-                    viewModel.loadProperties()
+                    // Map is ready - properties will be synced from PropertiesView
+                    // Do NOT call loadProperties() here to avoid race condition with filtered properties
 
                     // Set up annotation tap handler
                     viewModel.onAnnotationTapped = { [weak viewModel] property in

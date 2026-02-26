@@ -195,6 +195,38 @@ extension Image {
     // MARK: - Empty State Icons
     /// No properties empty state image from the design system
     public static let noProperities = Image("no-properities", bundle: Bundle.module)
+
+    // MARK: - Exit Strategy Icons
+    /// Exit sale icon — used for the "Early Property Sale" exit option
+    public static let exitSale = Image("exit-sale", bundle: Bundle.module)
+
+    /// Exit windows icon — used for the "Bi-Annual Exit Windows" exit option
+    public static let exitWindows = Image("exit-windows", bundle: Bundle.module)
+
+    // MARK: - Property Overview Icons
+
+    /// High yield bricks illustration — used in the Property Overview Investment Strategy section
+    public static let highYieldBricks = Image("high-yield-bricks", bundle: Bundle.module)
+
+    // MARK: - Next Steps Illustrations
+
+    /// Illustration for the "Receive Property Documents" next step
+    public static let nextStepsDocument = Image("nextSteps-document", bundle: Bundle.module)
+
+    /// Illustration for the "Automatic Rent Payments" next step
+    public static let nextStepsRentPayment = Image("nextSteps-rent-payment", bundle: Bundle.module)
+
+    /// Illustration for the "Transparency throughout" next step
+    public static let nextStepsTransparency = Image("nextSteps-transparency", bundle: Bundle.module)
+
+    /// Illustration for the "Be an owner, without the hassle" next step
+    public static let nextStepsOwnership = Image("nextSteps-ownership", bundle: Bundle.module)
+    
+    public static let financialsPricePerSqFt = Image("financials-price-per-sq-ft", bundle: Bundle.module)
+
+    public static let financialsHighOccupancy = Image("financials-high-occupancy", bundle: Bundle.module)
+
+    public static let financialsLowMaintenance = Image("financials-low-maintenance", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

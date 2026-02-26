@@ -6,190 +6,141 @@
 //
 
 import SwiftUI
-import SwiftUITooltip
 
-// MARK: - Step Card Component
+// MARK: - StepCard
+
+/// A single step card for the "How it Works" pager.
+///
+/// Displays a step badge, title, description, illustration, and an animated
+/// progress bar at the bottom. Intended to be embedded in `StepCardCarousel`.
+///
+/// Usage:
+/// ```swift
+/// StepCard(model: StepCardModel(
+///     stepNumber: 1,
+///     totalSteps: 4,
+///     title: "Make an Investment",
+///     description: "Credit Card or Bank Wire",
+///     illustration: Image.stepCardSteps
+/// ))
+/// ```
 public struct StepCard: View {
-    @State private var showTooltip: Bool = false
-    
+
+    // MARK: - Properties
+
     private let model: StepCardModel
-    private let action: StepCardAction?
 
-    private var tooltipConfig = DefaultTooltipConfig()
+    // MARK: - Initialization
 
-    public init(
-        model: StepCardModel,
-        action: StepCardAction? = nil
-    ) {
+    public init(model: StepCardModel) {
         self.model = model
-        self.action = action
-
-        tooltipConfig.backgroundColor = .white
-        tooltipConfig.shadowColor = .gray
-        tooltipConfig.shadowRadius = 0.5
-        tooltipConfig.borderColor = .gray
-        tooltipConfig.borderWidth = 0.5
     }
-    
+
+    // MARK: - Body
+
     public var body: some View {
-        ZStack {
-            VStack(alignment: .leading, spacing: 12) {
-            // Step indicator
-            HStack {
-                Text(model.stepIndicatorText)
-                    .font(.blinkerSemiBold(size: 12))
-                    .foregroundStyle(Color(.darkGray))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color(.filterLightGray))
-                    .cornerRadius(12)
-                
-                Spacer()
-            }
-            
-            // Description
+        VStack(alignment: .leading, spacing: 16) {
+            contentRow
+            progressBar
+        }
+        .padding(12)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    // MARK: - Content Row
+
+    private var contentRow: some View {
+        HStack(alignment: .top, spacing: 0) {
+            stepDetails
+            Spacer(minLength: 12)
+            illustrationView
+        }
+    }
+
+    // MARK: - Step Details
+
+    private var stepDetails: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            stepBadge
+            titleAndDescription
+        }
+    }
+
+    private var stepBadge: some View {
+        Text("Step \(model.stepNumber)/\(model.totalSteps)")
+            .font(.blinkerSemiBold(size: 12))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .background(Color.mortar2)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var titleAndDescription: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.title)
+                .font(.blinkerSemiBold(size: 18))
+                .foregroundStyle(Color.textVeryDarkGray)
+                .fixedSize(horizontal: false, vertical: true)
+
             Text(model.description)
                 .font(.blinker(size: 14))
-                .foregroundStyle(Color(.darkGray))
-                .multilineTextAlignment(.leading)
+                .foregroundStyle(Color.coolGray90)
                 .fixedSize(horizontal: false, vertical: true)
-            
-            // Button and image in HStack
-            HStack {
-                // Action button with tooltip
-                PrimaryButton(
-                    title: model.actionButtonText,
-                    style: .secondary,
-                    state: model.isActionEnabled ? .normal : .disabled,
-                    action: {
-                        action?.onActionTapped()
-                    },
-                    disabledAction: {
-                        // Show tooltip when tapping disabled button
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            showTooltip.toggle()
-                        }
-                    }
-                )
-                .tooltip(
-                  showTooltip,
-                  side: .top,
-                  config: tooltipConfig,
-                  content: {
-                  Text(model.tipText ?? "")
-                    .font(.blinkerBold(size: 14))
-                    .foregroundColor(Color(.darkGray))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color.white)
-                })
-
-                Spacer()
-                
-                // Illustration - right-bottom aligned
-                Image(model.illustration, bundle: Bundle.module)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: 100, maxHeight: 90)
-            }
-            
-            // Progress bar with smooth animation
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    // Background track
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color(.filterLightGray))
-                        .frame(height: 4)
-                    
-                    // Progress fill with gradient and animation
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(.primaryOrange),
-                                    Color(.primaryOrange).opacity(0.8),
-                                    Color(.primaryOrange)
-                                ],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(
-                            width: geometry.size.width * CGFloat(model.stepNumber) / CGFloat(model.totalSteps),
-                            height: 4
-                        )
-                        .animation(.easeInOut(duration: 0.6), value: model.stepNumber)
-                        .overlay(
-                            // Shimmer effect
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            Color.clear,
-                                            Color.white.opacity(0.3),
-                                            Color.clear
-                                        ],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(height: 4)
-                                .offset(x: -geometry.size.width)
-                                .animation(
-                                    Animation.linear(duration: 1.5)
-                                        .repeatForever(autoreverses: false),
-                                    value: model.stepNumber
-                                )
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 2))
-                }
-            }
-            .frame(height: 4)
-            }
-            .padding(16)
-            .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         }
+    }
+
+    // MARK: - Illustration
+
+    private var illustrationView: some View {
+        model.illustration
+            .resizable()
+            .scaledToFit()
+            .frame(width: 80, height: 84)
+    }
+
+    // MARK: - Progress Bar
+
+    private var progressBar: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.mortar4)
+                    .frame(height: 7)
+
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.primaryOrange)
+                    .frame(
+                        width: geo.size.width * CGFloat(model.stepNumber) / CGFloat(model.totalSteps),
+                        height: 7
+                    )
+                    .animation(.easeInOut(duration: 0.4), value: model.stepNumber)
+            }
+        }
+        .frame(height: 7)
     }
 }
 
 // MARK: - Preview
-struct StepCard_Previews: PreviewProvider {
-    static var previews: some View {
-        VStack(spacing: 16) {
-            // Enabled step card
-            StepCard(
-                model: StepCardModel(
-                    stepNumber: 2,
-                    totalSteps: 4,
-                    stepIndicatorText: "Step 2/4",
-                    description: "Track your SPV's financials— including cash balance and rental collections— at any time. Total transparency guaranteed.",
-                    actionButtonText: "Track Here",
-                    isActionEnabled: true,
-                    illustration: "step-card-growth"
-                ),
-                action: StepCardAction {
-                    print("Track Here tapped")
-                }
-            )
-            
-            // Disabled step card with tip
-            StepCard(
-                model: StepCardModel(
-                    stepNumber: 4,
-                    totalSteps: 4,
-                    stepIndicatorText: "Step 4/4",
-                    description: "Collaborate with your partners to assess the market and property valuation before deciding on your exit strategy.",
-                    actionButtonText: "Property Forum",
-                    isActionEnabled: false,
-                    tipText: "Available 1 Year\nafter property\nfunding",
-                    illustration: "step-card-agreement"
-                )
-            )
-        }
-        .padding()
-        .background(Color(.secondaryGray))
-        .previewLayout(.sizeThatFits)
+
+#Preview("Step Card") {
+    VStack(spacing: 16) {
+        StepCard(model: StepCardModel(
+            stepNumber: 1,
+            totalSteps: 4,
+            title: "Make an Investment",
+            description: "Credit Card or Bank Wire",
+            illustration: Image.stepCardSteps
+        ))
+        StepCard(model: StepCardModel(
+            stepNumber: 3,
+            totalSteps: 4,
+            title: "Earn a Monthly Rental Return",
+            description: "Effortless income - rental payments land directly in your Arvo Wallet.",
+            illustration: Image.stepCardCalendar
+        ))
     }
+    .padding(16)
+    .background(Color.uiBackground)
 }

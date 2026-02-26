@@ -7,43 +7,32 @@
 
 import SwiftUI
 
-// MARK: - Step Card Model
+// MARK: - StepCardModel
+
+/// Data model for a single "How it Works" step displayed in `StepCard` and `StepCardCarousel`.
 public struct StepCardModel {
+
+    // MARK: - Properties
+
     public let stepNumber: Int
     public let totalSteps: Int
-    public let stepIndicatorText: String
+    public let title: String
     public let description: String
-    public let actionButtonText: String
-    public let isActionEnabled: Bool
-    public let tipText: String?
-    public let illustration: String
-    
+    public let illustration: Image
+
+    // MARK: - Initialization
+
     public init(
         stepNumber: Int,
         totalSteps: Int,
-        stepIndicatorText: String,
+        title: String,
         description: String,
-        actionButtonText: String,
-        isActionEnabled: Bool = true,
-        tipText: String? = nil,
-        illustration: String
+        illustration: Image
     ) {
         self.stepNumber = stepNumber
         self.totalSteps = totalSteps
-        self.stepIndicatorText = stepIndicatorText
+        self.title = title
         self.description = description
-        self.actionButtonText = actionButtonText
-        self.isActionEnabled = isActionEnabled
-        self.tipText = tipText
         self.illustration = illustration
-    }
-}
-
-// MARK: - Step Card Action
-public struct StepCardAction {
-    public let onActionTapped: () -> Void
-    
-    public init(onActionTapped: @escaping () -> Void) {
-        self.onActionTapped = onActionTapped
     }
 }

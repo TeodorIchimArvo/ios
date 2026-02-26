@@ -360,10 +360,16 @@ extension PropertyCardModel {
         }
 
         // Map distance from landmark
+        // Use API-provided distance if available, otherwise calculate from coordinates
         let distanceFromBurjKhalifa: String
         if apiModel.landmark.distance > 0 {
             let distanceKm = String(format: "%.2f", apiModel.landmark.distance)
             distanceFromBurjKhalifa = "\(distanceKm) km away from \(apiModel.landmark.name)"
+        } else if apiModel.hasValidPolygon {
+            let burjKhalifa = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)
+            let distance = Self.calculateDistance(from: burjKhalifa, to: apiModel.centerCoordinate)
+            let distanceKm = String(format: "%.2f", distance)
+            distanceFromBurjKhalifa = "\(distanceKm) km away from Burj Khalifa"
         } else {
             distanceFromBurjKhalifa = "Distance not available"
         }

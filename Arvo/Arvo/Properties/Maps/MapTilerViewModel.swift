@@ -31,6 +31,7 @@ protocol MapTilerViewModelProtocol: ObservableObject {
     func findClosestProperty(to coordinate: CLLocationCoordinate2D) async -> PropertyCardModel?
     func addMarkers()
     func removeAllMarkers()
+    func updateFilteredProperties(_ filteredProperties: [PropertyCardModel])
 }
 
 // MARK: - MapTilerViewModel Implementation
@@ -238,6 +239,51 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
                 animationOptions: MTAnimationOptions(shouldAnimate: true)
             )
         }
+    }
+
+    /// Update properties displayed on the map based on filtered results
+    /// Call this when filters change to sync the map with the property list
+    func updateFilteredProperties(_ filteredProperties: [PropertyCardModel]) {
+        // Update internal properties array
+        self.properties = filteredProperties
+
+        // Initialize or update the data source and cluster manager
+        if let existingDataSource = dataSource {
+            // Update existing data source
+            existingDataSource.updateProperties(filteredProperties)
+        } else {
+            // First time - initialize data source and cluster manager
+            self.dataSource = DefaultPropertyDataSource(properties: filteredProperties)
+            if let newDataSource = self.dataSource {
+                self.clusterManager = ClusterManager(mapView: self.mapView, dataSource: newDataSource)
+
+                // Wire up property tap callback
+                self.clusterManager?.onPropertyTapped = { [weak self] property in
+                    guard UUID(uuidString: property.id.uuidString) != nil else { return }
+                    self?.onAnnotationTapped?(property)
+                }
+
+                self.clusterManager?.onClusterTapped = { cluster in
+                    print("Cluster tapped with \(cluster.count) properties")
+                }
+                print("🗺️ ClusterManager initialized with \(filteredProperties.count) filtered properties")
+            }
+        }
+
+        // Refresh the markers on the map
+        removeAllMarkers()
+        addMarkers()
+
+        // Load polygon areas and building overlays on first update
+        if polygonAreas.isEmpty {
+            Task {
+                await waitForStyleLoaded()
+                await MapTilerManager.shared.addBuildingPolygonsToMap(mapView)
+                await loadPolygonAreas()
+            }
+        }
+
+        print("🗺️ Map updated with \(filteredProperties.count) filtered properties")
     }
 
     /// Select property at a given coordinate (for marker tap handling)

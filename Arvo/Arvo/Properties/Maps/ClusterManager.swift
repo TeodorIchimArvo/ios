@@ -447,14 +447,19 @@ class ClusterManager: ClusterManagerProtocol {
 // MARK: - Default Data Source Implementation
 /// Default implementation of PropertyClusterDataSource
 class DefaultPropertyDataSource: PropertyClusterDataSource {
-    private let properties: [PropertyCardModel]
-    
+    private var properties: [PropertyCardModel]
+
     init(properties: [PropertyCardModel]) {
         self.properties = properties
     }
-    
+
     func getProperties() -> [PropertyCardModel] {
         return properties
+    }
+
+    /// Update the properties in the data source
+    func updateProperties(_ newProperties: [PropertyCardModel]) {
+        self.properties = newProperties
     }
 }
 

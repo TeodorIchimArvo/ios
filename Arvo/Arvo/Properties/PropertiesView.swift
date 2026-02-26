@@ -85,11 +85,23 @@ struct PropertiesView: View {
             }
             .onChange(of: onboardingManager.onboardingCompleted) { oldValue, newValue in
                 // Reload properties data when onboarding completes
+                // Map will be synced via onChange(of: viewModel.properties)
                 if newValue && !oldValue {
                     print("🔄 PropertiesView - Onboarding completed, reloading properties...")
                     viewModel.refreshProperties()
-                    mapViewModel.loadProperties()
                 }
+            }
+            .onChange(of: viewModel.selectedStatus) { _, _ in
+                // Sync map with filtered properties when status filter changes
+                mapViewModel.updateFilteredProperties(viewModel.filteredProperties)
+            }
+            .onChange(of: viewModel.selectedStrategy) { _, _ in
+                // Sync map with filtered properties when strategy filter changes
+                mapViewModel.updateFilteredProperties(viewModel.filteredProperties)
+            }
+            .onChange(of: viewModel.properties) { _, _ in
+                // Sync map when properties are initially loaded
+                mapViewModel.updateFilteredProperties(viewModel.filteredProperties)
             }
         }
     }
