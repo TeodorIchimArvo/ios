@@ -75,8 +75,8 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
                     self.isLoading = false
                 }
                 
-                // Load investment data if property is funded_closed
-                if propertyModel.status.lowercased().contains("funded_closed") {
+                // Load investment data if property is fully funded
+                if propertyModel.fundingStatus.isFunded {
                     await loadInvestmentData()
                 }
             } catch {
@@ -105,9 +105,9 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
                     self.selectedImageIndex = 0
                     self.isLoading = false
                 }
-                
-                // Load investment data if property is funded_closed
-                if propertyModel.status.lowercased().contains("funded_closed") {
+
+                // Load investment data if property is fully funded
+                if propertyModel.fundingStatus.isFunded {
                     await loadInvestmentData()
                 }
             } catch {
@@ -136,7 +136,7 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
     /// Only loads if property status is funded_closed
     func loadInvestmentData() async {
         guard let propertyId = propertyId else { return }
-        guard let property = property, property.status.lowercased().contains("funded_closed") else { return }
+        guard let property = property, property.fundingStatus.isFunded else { return }
         
         await MainActor.run {
             self.isLoadingInvestment = true

@@ -55,6 +55,9 @@ extension Color {
     /// Secondary green4 color from the design system
     public static let secondaryGreen4 = Color(.secondaryGreen4)
 
+    /// Secondary green5 color from the design system (#E7EDDD)
+    public static let secondaryGreen5 = Color(.secondaryGreen5)
+
     /// Card outline color from the design system
     public static let cardOutline = Color(.cardOutline)
 

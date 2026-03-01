@@ -16,6 +16,12 @@ struct PropertyDetailPriceSection: View {
     let isFundedClosed: Bool
     let fundingProgress: Double
     let timelineItems: [TimelineItem]
+    @Binding var initialInvestment: Double
+    let onOpenCalculator: () -> Void
+    let onAddToCart: () -> Void
+    let onGoToPortfolio: () -> Void
+
+    @FocusState private var isInvestmentFieldFocused: Bool
 
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -24,12 +30,25 @@ struct PropertyDetailPriceSection: View {
     }()
 
     var body: some View {
+        if isFundedClosed, let data = investmentData, data.hasInvestments {
+            fundedInvestedCard(data: data)
+        } else {
+            defaultCard
+        }
+    }
+
+    // MARK: - Default Card
+
+    private var defaultCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             headerRow
             priceDisplay
             fundingProgressBar
             metricsSection
             timelineSection
+            if !isFundedClosed {
+                investmentActionsSection
+            }
         }
         .padding(16)
         .background(Color.cardBackgroundLight)
@@ -38,6 +57,146 @@ struct PropertyDetailPriceSection: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
         )
+    }
+
+    // MARK: - Funded Invested Card
+
+    private func fundedInvestedCard(data: PropertyInvestmentResponse) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                headerRow
+                priceDisplay
+                fundingProgressBar
+            }
+            .padding(12)
+
+            fundedInvestedGeneralMetrics
+                .padding(12)
+
+            investmentBanner(data: data)
+
+            investmentBreakdown(data: data)
+                .padding(12)
+        }
+        .background(Color.cardBackgroundLight)
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+        )
+    }
+
+    private var fundedInvestedGeneralMetrics: some View {
+        VStack(spacing: 8) {
+            infoRow(
+                title: "Investors",
+                value: "\(property?.fundingStatus.totalInvestors ?? property?.fundingStatus.currentInvestors ?? 0)"
+            )
+
+            HStack {
+                Text("Average Investment")
+                    .font(.blinker(size: 14))
+                    .foregroundStyle(Color.outline1)
+
+                Spacer()
+
+                CurrencyText.semiBold(
+                    value: property?.averageInvestment ?? 0,
+                    size: 18
+                )
+            }
+
+            infoRow(
+                title: "Ann. Rental Return",
+                value: "\(String(format: "%.2f", property?.annualGrossYield ?? 0))%"
+            )
+
+            infoRow(
+                title: "Value Growth",
+                value: "\(String(format: "%.2f", property?.estimatedCapitalAppreciation ?? 0))%"
+            )
+
+            HStack {
+                Text("Current Valuation")
+                    .font(.blinker(size: 14))
+                    .foregroundStyle(Color.outline1)
+
+                Spacer()
+
+                CurrencyText.semiBold(
+                    value: property?.currentValuation ?? 0,
+                    size: 18
+                )
+            }
+
+            HStack {
+                Text("Above return values are approximates")
+                    .font(.blinkerSemiBold(size: 12))
+                    .foregroundStyle(Color.sand5)
+                Spacer()
+            }
+        }
+    }
+
+    private func investmentBanner(data: PropertyInvestmentResponse) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Your Investment Value")
+                    .font(.blinkerSemiBold(size: 14))
+                    .foregroundStyle(Color.statusSuccessGreenAlt)
+
+                CurrencyText.semiBold(
+                    value: data.userInvestmentAmount ?? 0,
+                    size: 20
+                )
+            }
+
+            Spacer()
+
+            Button(action: onGoToPortfolio) {
+                Text("Go To Portfolio")
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundStyle(Color.textVeryDarkGray)
+                    .padding(.horizontal, 16)
+                    .frame(height: 36)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color.secondaryGreen5)
+    }
+
+    private func investmentBreakdown(data: PropertyInvestmentResponse) -> some View {
+        VStack(spacing: 8) {
+            infoRow(
+                title: "Rent Earned Total",
+                value: formatCurrency(data.totalRentEarned, currency: "AED")
+            )
+
+            if let share = data.yourShare {
+                infoRow(
+                    title: "Your Share",
+                    value: formatCurrency(share.rentEarned, currency: "AED")
+                )
+            }
+
+            infoRow(
+                title: "Total Value Growth",
+                value: formatCurrency(data.totalValueGrowth, currency: "AED")
+            )
+
+            if let share = data.yourShare {
+                infoRow(
+                    title: "Your Share",
+                    value: formatCurrency(share.valueGrowth, currency: "AED")
+                )
+            }
+        }
     }
 
     // MARK: - Header
@@ -113,8 +272,8 @@ struct PropertyDetailPriceSection: View {
     @ViewBuilder
     private var fundingStatusText: some View {
         if isFundedClosed, let data = investmentData {
-            if data.hasInvestments, let amount = data.userInvestmentAmount {
-                Text("Your Investment: \(formatCurrency(amount, currency: "AED"))")
+            if data.hasInvestments {
+                Text("100% funded")
                     .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.darkGray)
             } else {
@@ -234,6 +393,109 @@ struct PropertyDetailPriceSection: View {
 
             TimeLine(items: timelineItems)
         }
+    }
+
+    // MARK: - Investment Actions
+
+    private var investmentActionsSection: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                calculatorButton
+                investmentTextField
+            }
+            addToCartButton
+        }
+    }
+
+    private var calculatorButton: some View {
+        Button(action: onOpenCalculator) {
+            Image.calculator
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 20, height: 20)
+                .foregroundStyle(Color.darkGray)
+                .frame(width: 44, height: 44)
+                .background(Color.cardBackgroundLight)
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var investmentTextField: some View {
+        HStack(spacing: 4) {
+            Image.dirhamSign
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 16, height: 16)
+                .foregroundStyle(Color.sand5)
+
+            TextField(
+                "",
+                text: Binding(
+                    get: {
+                        if isInvestmentFieldFocused {
+                            return String(format: "%.0f", initialInvestment)
+                        }
+                        let formatter = NumberFormatter()
+                        formatter.numberStyle = .decimal
+                        formatter.maximumFractionDigits = 0
+                        return formatter.string(from: NSNumber(value: initialInvestment)) ?? ""
+                    },
+                    set: { newValue in
+                        let digits = newValue.filter { "0123456789".contains($0) }
+                        if digits.isEmpty {
+                            initialInvestment = 0
+                        } else if let value = Double(digits) {
+                            initialInvestment = max(0, min(value, 100_000_000))
+                        }
+                    }
+                )
+            )
+            .keyboardType(.numberPad)
+            .focused($isInvestmentFieldFocused)
+            .font(.blinkerSemiBold(size: 16))
+            .foregroundStyle(Color.sand5)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 10)
+        .background(Color.cardBackgroundLight)
+        .cornerRadius(8)
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(
+                    isInvestmentFieldFocused ? Color.primaryOrange : Color.outline1.opacity(0.4),
+                    lineWidth: isInvestmentFieldFocused ? 2 : 1
+                )
+        )
+        .animation(.easeInOut(duration: 0.2), value: isInvestmentFieldFocused)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { isInvestmentFieldFocused = false }
+            }
+        }
+    }
+
+    private var addToCartButton: some View {
+        Button(action: onAddToCart) {
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .semibold))
+                Text("Add To Cart")
+                    .font(.blinkerSemiBold(size: 16))
+            }
+            .foregroundStyle(Color.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(Color.primaryOrange)
+            .cornerRadius(12)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Helpers

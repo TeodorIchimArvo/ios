@@ -16,6 +16,61 @@ public class PropertiesService: ObservableObject {
     /// Enable verbose logging to see request/response details for successful requests
     public static var verboseLogging: Bool = false
 
+    // MARK: - Mock Data Configuration
+
+    /// When true, 4 mock scenario properties are appended to the real API response
+    /// Set to false when done testing
+    public var appendMockData: Bool = true
+
+    /// Fixed UUIDs for the 4 mock properties — each maps to a different scenario
+    private let mockPropertyScenarios: [(id: String, scenario: MockScenario)] = [
+        ("00000000-0000-0000-0000-000000000001", .notFundedNotInvested),
+        ("00000000-0000-0000-0000-000000000002", .notFundedInvested),
+        ("00000000-0000-0000-0000-000000000003", .fundedNotInvested),
+        ("00000000-0000-0000-0000-000000000004", .fundedInvested),
+    ]
+
+    /// 4 scenarios covering funded/not-funded x invested/not-invested
+    public enum MockScenario {
+        case notFundedInvested
+        case notFundedNotInvested
+        case fundedInvested
+        case fundedNotInvested
+
+        var isFundedClosed: Bool {
+            switch self {
+            case .fundedInvested, .fundedNotInvested: return true
+            case .notFundedInvested, .notFundedNotInvested: return false
+            }
+        }
+
+        var hasInvestments: Bool {
+            switch self {
+            case .fundedInvested, .notFundedInvested: return true
+            case .fundedNotInvested, .notFundedNotInvested: return false
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .notFundedNotInvested: return "Not Funded / Not Invested"
+            case .notFundedInvested: return "Not Funded / Invested"
+            case .fundedNotInvested: return "Funded / Not Invested"
+            case .fundedInvested: return "Funded / Invested"
+            }
+        }
+    }
+
+    /// Look up the scenario for a given property ID
+    private func scenarioForProperty(id: String) -> MockScenario {
+        mockPropertyScenarios.first(where: { $0.id == id })?.scenario ?? .notFundedNotInvested
+    }
+
+    /// Returns true if the ID belongs to one of the 4 mock properties
+    private func isMockPropertyId(_ id: String) -> Bool {
+        mockPropertyScenarios.contains(where: { $0.id == id })
+    }
+
     private let supabaseManager = SupabaseClientManager.shared
 
     @Published public var isLoading: Bool = false
@@ -192,7 +247,14 @@ public class PropertiesService: ObservableObject {
             }
 
             // Use unified handler to detect format and decode
-            let result = try await handlePropertiesResponse(data: data, request: request, httpResponse: httpResponse)
+            var result = try await handlePropertiesResponse(data: data, request: request, httpResponse: httpResponse)
+
+            // Append mock scenario properties to real API data when flag is on
+            if appendMockData {
+                let mockItems = mockPropertiesList().data
+                result = PropertiesListResponseV2(data: result.data + mockItems)
+            }
+
             isLoading = false
             return result
 
@@ -290,6 +352,10 @@ public class PropertiesService: ObservableObject {
     /// - Returns: PropertyDetailsAPI containing full property details
     /// - Throws: PropertiesAPIError for various error conditions
     public func fetchPropertyDetails(id: String) async throws -> PropertyDetailsAPI {
+        if appendMockData, isMockPropertyId(id) {
+            return try mockPropertyDetails(id: id)
+        }
+
         isLoading = true
         errorMessage = nil
 
@@ -398,6 +464,10 @@ public class PropertiesService: ObservableObject {
     /// - Returns: PropertyInvestmentResponse containing investment data
     /// - Throws: PropertiesAPIError for various error conditions
     public func fetchPropertyInvestment(id: String) async throws -> PropertyInvestmentResponse {
+        if appendMockData, isMockPropertyId(id) {
+            return mockInvestmentResponse(id: id)
+        }
+
         isLoading = true
         errorMessage = nil
 
@@ -486,6 +556,141 @@ public class PropertiesService: ObservableObject {
             errorMessage = errorMsg
             throw PropertiesAPIError.networkError(errorMsg, statusCode: nil, responseBody: nil)
         }
+    }
+
+    // MARK: - Mock Data
+
+    /// Returns a list of 4 mock properties, one per scenario
+    /// All use status "available" so they appear in the default tab;
+    /// the real scenario status is applied in fetchPropertyDetails
+    private func mockPropertiesList() -> PropertiesListResponseV2 {
+        let items = mockPropertyScenarios.enumerated().map { index, entry in
+            let scenario = entry.scenario
+
+            return PropertyDetailsAPIResponse(
+                id: entry.id,
+                title: "[\(scenario.label)] Mock Property \(index + 1), Dubai",
+                description: "Mock property for scenario: \(scenario.label)",
+                status: "available",
+                objectStatus: "rented",
+                bedrooms: index,
+                bathrooms: 1,
+                area: 800 + Double(index) * 200,
+                landmark: LandmarkInfo(name: "Burj Khalifa", distance: 1.45),
+                price: 400_000 + Double(index) * 100_000,
+                expFiveYearReturn: 0.426,
+                funded: 0.65,
+                coordinates: [
+                    [55.2744, 25.1972],
+                    [55.2754, 25.1972],
+                    [55.2754, 25.1982],
+                    [55.2744, 25.1982],
+                    [55.2744, 25.1972],
+                ],
+                viewed: false,
+                images: nil,
+                propertyCost: nil,
+                date: nil,
+                propertySalesPrice: nil,
+                salesDate: nil,
+                rentPaid: nil,
+                totalReturn: nil,
+                investors: 250
+            )
+        }
+        return PropertiesListResponseV2(data: items)
+    }
+
+    /// Returns mock PropertyDetailsAPI for a specific property, keyed by ID
+    private func mockPropertyDetails(id: String) throws -> PropertyDetailsAPI {
+        let scenario = scenarioForProperty(id: id)
+        let status = scenario.isFundedClosed ? "funded_closed" : "active"
+        let fundedAmount = scenario.isFundedClosed ? 500_000 : 325_000
+        let totalAmount = 500_000
+        let investors = scenario.isFundedClosed ? 420 : 250
+
+        let json = """
+        {
+            "id": "\(id)",
+            "title": "[\(scenario.label)] Mock Property, Dubai",
+            "status": "\(status)",
+            "bedrooms": 0,
+            "sizeSqFt": 1002,
+            "descriptions": {
+                "short": "Mock property for scenario: \(scenario.label)",
+                "long": "Mock property for testing. Scenario: \(scenario.label)."
+            },
+            "badges": {},
+            "media": {"images": []},
+            "location": {"city": "Dubai", "landmark": "Burj Khalifa", "distanceToLandmarkKm": 1.45},
+            "funding": {
+                "fundedAmount": \(fundedAmount),
+                "totalAmount": \(totalAmount),
+                "investors": \(investors),
+                "averageInvestment": 14900,
+                "netRentalReturn": 7.32,
+                "valueGrowth": 9.86,
+                "fiveYearReturn": 42.6,
+                "timeline": {
+                    "status": "\(scenario.isFundedClosed ? "funded-closed" : "funding-timeline")",
+                    "events": [
+                        {"label": "Establishing an SPV", "date": "2025-04-15", "status": "completed"},
+                        {"label": "Fund Transfer", "date": "2025-04-15", "status": "completed"},
+                        {"label": "Title Deed Transfer", "date": "2025-04-15", "status": "in_progress"},
+                        {"label": "First Rental Payment", "date": "2025-06-30", "status": "pending"},
+                        {"label": "Second Rental Payment", "date": "2025-09-30", "status": "pending"}
+                    ]
+                }
+            },
+            "financials": {
+                "annualRentalReturn": 7.32,
+                "annualValueGrowth": 9.86,
+                "est5YearReturn": 42.6
+            },
+            "yield": {"currentValuation": 400000},
+            "popularity": {"peopleViewedLifetime": 69420},
+            "documentsGrouped": []
+        }
+        """
+
+        guard let data = json.data(using: .utf8) else {
+            throw PropertiesAPIError.decodingError("Failed to create mock JSON data", responseBody: nil)
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(PropertyDetailsAPI.self, from: data)
+    }
+
+    /// Returns mock PropertyInvestmentResponse keyed by property ID
+    private func mockInvestmentResponse(id: String) -> PropertyInvestmentResponse {
+        let scenario = scenarioForProperty(id: id)
+
+        if scenario.hasInvestments {
+            return PropertyInvestmentResponse(
+                hasInvestments: true,
+                userInvestmentAmount: 5_000,
+                totalRentEarned: 55_000,
+                totalValueGrowth: 100_000,
+                rentEarnedTotal: 55_000,
+                netRentalReturn: 7.32,
+                yourShare: YourShareData(
+                    rentEarned: 5_000,
+                    valueGrowth: 15_123,
+                    netRentalReturn: 7.32
+                )
+            )
+        }
+
+        return PropertyInvestmentResponse(
+            hasInvestments: false,
+            userInvestmentAmount: nil,
+            totalRentEarned: 55_000,
+            totalValueGrowth: 100_000,
+            rentEarnedTotal: nil,
+            netRentalReturn: 7.32,
+            yourShare: nil
+        )
     }
 
     // MARK: - Debug Logging Helpers

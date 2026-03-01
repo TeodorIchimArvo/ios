@@ -10,6 +10,8 @@ import DesignSystem
 import MapTilerSDK
 import SwiftUI
 
+// MARK: - PropertyDetailView
+
 struct PropertyDetailView: View {
 
     @StateObject private var viewModel: PropertyDetailViewModel
@@ -17,6 +19,9 @@ struct PropertyDetailView: View {
     @Binding var generalSelectedTab: AppTab
     @State private var isBottomSheetExpanded: Bool = false
     @State private var isDocumentsExpanded: Bool = false
+
+    // Price section visibility — drives floating overlay show/hide
+    @State private var isPriceSectionVisible: Bool = true
 
     // Calculator state
     @State private var showCalculator: Bool = false
@@ -100,19 +105,22 @@ struct PropertyDetailView: View {
                     .zIndex(10)
                 }
                 .safeAreaInset(edge: .bottom) {
-                    PropertyDetailCalculatorOverlayView(
-                        propertyName: viewModel.property?.name ?? "",
-                        property: viewModel.property,
-                        propertyCard: propertyCard,
-                        initialInvestment: $initialInvestment,
-                        cartManager: cartManager,
-                        onOpenCalculator: {
-                            calculateInvestmentReturns()
-                            showCalculator = true
-                        }
-                    )
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
+                    if !isPriceSectionVisible && !isFundedClosed {
+                        PropertyDetailCalculatorOverlayView(
+                            propertyName: viewModel.property?.name ?? "",
+                            property: viewModel.property,
+                            propertyCard: propertyCard,
+                            initialInvestment: $initialInvestment,
+                            cartManager: cartManager,
+                            onOpenCalculator: {
+                                calculateInvestmentReturns()
+                                showCalculator = true
+                            }
+                        )
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
             } else {
                 Text("Property not found")
@@ -241,9 +249,8 @@ struct PropertyDetailView: View {
                 calculateInvestmentReturns()
             }
         }
-        .onChange(of: viewModel.property?.status) { _, newStatus in
-            guard let status = newStatus,
-                  status.lowercased().contains("funded_closed"),
+        .onChange(of: viewModel.property?.fundingStatus.isFunded) { _, isFunded in
+            guard isFunded == true,
                   viewModel.investmentData == nil && !viewModel.isLoadingInvestment else { return }
             Task {
                 await viewModel.loadInvestmentData()
@@ -276,8 +283,26 @@ struct PropertyDetailView: View {
                     isLoadingInvestment: viewModel.isLoadingInvestment,
                     isFundedClosed: isFundedClosed,
                     fundingProgress: fundingProgress,
-                    timelineItems: timelineItems
+                    timelineItems: timelineItems,
+                    initialInvestment: $initialInvestment,
+                    onOpenCalculator: {
+                        calculateInvestmentReturns()
+                        showCalculator = true
+                    },
+                    onAddToCart: addToCart,
+                    onGoToPortfolio: { generalSelectedTab = .portfolio }
                 )
+                .onGeometryChange(for: Bool.self) { proxy in
+                    let maxY = proxy.frame(in: .global).maxY
+                    let screenHeight = UIScreen.main.bounds.height
+                    let sheetTopFraction: CGFloat = isBottomSheetExpanded ? 0.1 : 0.3
+                    let contentTopThreshold = screenHeight * sheetTopFraction + 60
+                    return maxY > contentTopThreshold
+                } action: { isVisible in
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isPriceSectionVisible = isVisible
+                    }
+                }
 
                 PropertyDetailHighlightsSection(property: viewModel.property)
                 
@@ -322,8 +347,7 @@ struct PropertyDetailView: View {
     // MARK: - Helpers
 
     private var isFundedClosed: Bool {
-        guard let status = viewModel.property?.status else { return false }
-        return status.lowercased().contains("funded_closed")
+        viewModel.property?.fundingStatus.isFunded ?? false
     }
 
     private var fundingProgress: Double {
@@ -342,6 +366,23 @@ struct PropertyDetailView: View {
             }
             return TimelineItem(title: item.title, date: item.date, status: status)
         }
+    }
+
+    // MARK: - Cart Helpers
+
+    private func addToCart() {
+        guard let property = viewModel.property else { return }
+        let imageURL = property.images.first
+        let imageName = propertyCard.imageURLs.first ?? propertyCard.imageNames.first
+        cartManager.addItem(
+            propertyId: property.id,
+            propertyName: property.name,
+            propertyImageURL: imageURL,
+            propertyImageName: imageName,
+            investmentAmount: initialInvestment,
+            annualYield: property.annualGrossYield,
+            investmentStrategy: propertyCard.investmentStrategy
+        )
     }
 
     // MARK: - Calculator Helpers

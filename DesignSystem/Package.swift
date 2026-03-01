@@ -1,11 +1,11 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
     name: "DesignSystem",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v18)],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
@@ -27,6 +27,9 @@ let package = Package(
             resources: [
                 .process("Resources"),
                 .process("Assets.xcassets")
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5)
             ]),
 
     ]

@@ -32,6 +32,26 @@ public struct PropertyInvestmentResponse: Codable {
     /// User's share breakdown (only present if hasInvestments is true)
     public let yourShare: YourShareData?
     
+    // MARK: - Initialization
+
+    public init(
+        hasInvestments: Bool,
+        userInvestmentAmount: Double?,
+        totalRentEarned: Double,
+        totalValueGrowth: Double,
+        rentEarnedTotal: Double?,
+        netRentalReturn: Double?,
+        yourShare: YourShareData?
+    ) {
+        self.hasInvestments = hasInvestments
+        self.userInvestmentAmount = userInvestmentAmount
+        self.totalRentEarned = totalRentEarned
+        self.totalValueGrowth = totalValueGrowth
+        self.rentEarnedTotal = rentEarnedTotal
+        self.netRentalReturn = netRentalReturn
+        self.yourShare = yourShare
+    }
+
     enum CodingKeys: String, CodingKey {
         case hasInvestments
         case userInvestmentAmount
@@ -55,6 +75,18 @@ public struct YourShareData: Codable {
     /// User's share of net rental return percentage
     public let netRentalReturn: Double?
     
+    // MARK: - Initialization
+
+    public init(
+        rentEarned: Double,
+        valueGrowth: Double,
+        netRentalReturn: Double?
+    ) {
+        self.rentEarned = rentEarned
+        self.valueGrowth = valueGrowth
+        self.netRentalReturn = netRentalReturn
+    }
+
     enum CodingKeys: String, CodingKey {
         case rentEarned
         case valueGrowth
