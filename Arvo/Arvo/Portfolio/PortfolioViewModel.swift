@@ -135,7 +135,7 @@ class PortfolioViewModel: ObservableObject {
         monthlyRentReceived = 5265
         totalRentReceived = 63180
         totalValueGrowth = 220000
-        bricksPoints = 0
+        bricksPoints = 500
         propertiesCount = 12
         occupancyRate = 92
         annualInvestmentLimit = 100000

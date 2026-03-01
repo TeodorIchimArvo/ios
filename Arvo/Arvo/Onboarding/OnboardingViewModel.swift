@@ -1478,14 +1478,12 @@ public class OnboardingViewModel: ObservableObject {
         // Clear saved progress since onboarding is complete
         clearOnboardingProgress()
 
-        // If this is verification flow, just dismiss and check banner status
+        // If this is verification flow, dismiss onboarding and show progress popup
         if configuration.flowType == .verification {
             OnboardingManager.shared.dismissOnboarding()
 
-            // Re-check verification status after completion
-            Task {
-                await VerificationBannerManager.shared.checkVerificationStatus()
-            }
+            // Show the "Verification in Progress" popup (polling starts automatically)
+            VerificationBannerManager.shared.showVerificationProgressPopup()
         } else {
             // Complete onboarding and dismiss the view
             OnboardingManager.shared.completeOnboarding()

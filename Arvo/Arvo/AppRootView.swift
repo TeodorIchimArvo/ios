@@ -11,6 +11,7 @@ import Networking
 struct AppRootView: View {
     @EnvironmentObject private var authService: AuthService
     @EnvironmentObject private var onboardingManager: OnboardingManager
+    @StateObject private var verificationManager = VerificationBannerManager.shared
     @State private var isInitialized = false
     
     var body: some View {
@@ -59,6 +60,21 @@ struct AppRootView: View {
                     .onDisappear {
                         handleOnboardingCompletion()
                     }
+                }
+
+                // Verification progress popup overlay
+                if verificationManager.showProgressPopup {
+                    VerificationProgressPopup(
+                        state: verificationManager.popupState,
+                        onClose: {
+                            verificationManager.closePopupShowToast()
+                        },
+                        onProceed: {
+                            verificationManager.dismissPopup()
+                        }
+                    )
+                    .transition(.opacity)
+                    .zIndex(100)
                 }
             }
         }

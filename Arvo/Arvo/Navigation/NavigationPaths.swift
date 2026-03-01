@@ -79,10 +79,6 @@ enum PortfolioNavigation: Hashable {
     }
 }
 
-enum RewardsNavigation: Hashable {
-    // here have to be described children of rewards tab view
-}
-
 enum AccountNavigation: Hashable {
     case logIn
     case signUp

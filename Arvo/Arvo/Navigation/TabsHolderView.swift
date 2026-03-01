@@ -9,14 +9,13 @@ import SwiftUI
 import DesignSystem
 
 struct TabsHolderView: View {
-    
+
+    @ObservedObject private var verificationManager = VerificationBannerManager.shared
     @State private var selectedTab: AppTab = .properties
     @State private var propertiesNavigationStack: [PropertiesNavigation] = []
     @State private var walletNavigationStack: [WalletNavigation] = []
     @State private var portfolioNavigationStack: [PortfolioNavigation] = []
     @State private var accountNavigationStack: [AccountNavigation] = []
-    @State private var rewardsNavigationStack: [RewardsNavigation] = []
-    
     var body: some View {
         TabView(selection: $selectedTab) {
             PropertiesView(path: $propertiesNavigationStack, generalSelectedTab: $selectedTab)
@@ -34,11 +33,6 @@ struct TabsHolderView: View {
                     TabLabel(tab: .portfolio)
                 }
                 .tag(AppTab.portfolio)
-            RewardsView(path: $rewardsNavigationStack)
-                .tabItem {
-                    TabLabel(tab: .rewards)
-                }
-                .tag(AppTab.rewards)
             AccountView(path: $accountNavigationStack, generalSelectedTab: $selectedTab)
                 .tabItem {
                     TabLabel(tab: .account)
@@ -76,6 +70,22 @@ struct TabsHolderView: View {
         }
         // Note: Onboarding/verification flow is handled by AppRootView with blurred background
         // No need for fullScreenCover here as it would create duplicate presentations
+        .overlay(alignment: .bottom) {
+            if let toastType = verificationManager.activeToast {
+                VerificationToastView(
+                    type: toastType,
+                    onDismiss: {
+                        verificationManager.dismissToast()
+                    },
+                    onRetry: {
+                        verificationManager.startVerification()
+                    }
+                )
+                .padding(.bottom, 60) // Above the tab bar
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: verificationManager.activeToast != nil)
     }
 }
 

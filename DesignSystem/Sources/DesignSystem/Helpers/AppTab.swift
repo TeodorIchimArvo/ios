@@ -9,7 +9,6 @@ public enum AppTab: String, CaseIterable, Hashable {
     case properties = "Properties"
     case wallet = "Wallet"
     case portfolio = "Portfolio"
-    case rewards = "Rewards"
     case account = "Account"
 
     var iconName: String {
@@ -17,7 +16,6 @@ public enum AppTab: String, CaseIterable, Hashable {
         case .properties: return "home"
         case .wallet: return "wallet"
         case .portfolio: return "chart"
-        case .rewards: return "award"
         case .account: return "user"
         }
     }

@@ -41,22 +41,25 @@ struct InvestmentDetailView: View {
     private let nextPaymentAmount: Double = 120.43
 
     var body: some View {
-        ScrollableBottomSheet(
-            isExpanded: $isBottomSheetExpanded,
-            collapsedHeight: 0.7,
-            expandedHeight: 0.9,
-            backgroundColor: .uiBackground,
-            includeTabBarHeight: true
-        ) {
-            contentCard
-                .padding(.bottom, 140)
-        }
-        .background(alignment: .top) {
-            imageCarousel
-                .frame(height: 375)
-                .padding(.horizontal, 16)
-                .padding(.top, 60)
-                .ignoresSafeArea(edges: .top)
+        GeometryReader { geo in
+            ZStack(alignment: .top) {
+                imageCarousel
+                    .frame(height: geo.size.height * 0.45 + geo.safeAreaInsets.top)
+                    .clipped()
+
+                ScrollableBottomSheet(
+                    isExpanded: $isBottomSheetExpanded,
+                    collapsedHeight: 0.7,
+                    expandedHeight: 0.9,
+                    backgroundColor: .uiBackground,
+                    includeTabBarHeight: true
+                ) {
+                    contentCard
+                        .padding(.bottom, 140)
+                }
+                .padding(.top, geo.safeAreaInsets.top)
+            }
+            .ignoresSafeArea(edges: .top)
         }
         .overlay(alignment: .top) {
             topNavigationBar
@@ -65,6 +68,7 @@ struct InvestmentDetailView: View {
                 .zIndex(10)
         }
         .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     // MARK: - Top Navigation Bar
@@ -133,7 +137,6 @@ struct InvestmentDetailView: View {
                 .padding(.bottom, 60)
                 .padding(.leading, 16)
         }
-        .cornerRadius(24)
         .clipped()
     }
 
@@ -160,12 +163,15 @@ struct InvestmentDetailView: View {
 
             // Property Title
             Text(investment.description)
-                .font(.blinkerBold(size: 22))
-                .foregroundColor(.black)
+                .font(.blinkerSemiBold(size: 20))
+                .foregroundColor(.textVeryDarkGray)
                 .multilineTextAlignment(.leading)
 
             // Property details
             propertyDetails
+
+            // Withdraw Investment button (countdown)
+            withdrawInvestmentButton
 
             // Go to Property button
             goToPropertyButton
@@ -201,10 +207,10 @@ struct InvestmentDetailView: View {
                     .font(.blinkerSemiBold(size: 12))
             }
             .foregroundColor(.secondaryGreen2)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
             .background(Color.secondaryGreen4)
-            .cornerRadius(16)
+            .cornerRadius(8)
 
             // Status badge
             HStack(spacing: 4) {
@@ -214,10 +220,10 @@ struct InvestmentDetailView: View {
                     .font(.blinkerSemiBold(size: 12))
             }
             .foregroundColor(investment.status.foregroundColor)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
             .background(investment.status.backgroundColor)
-            .cornerRadius(16)
+            .cornerRadius(8)
         }
     }
 
@@ -230,10 +236,10 @@ struct InvestmentDetailView: View {
                 Text("1 Bed")
                     .font(.blinker(size: 14))
             }
-            .foregroundColor(.buttonDarkGray)
+            .foregroundColor(.textDarkBrownGray)
 
             Text("|")
-                .foregroundColor(.gray)
+                .foregroundColor(.textDarkBrownGray)
 
             HStack(spacing: 4) {
                 Image(systemName: "chart.bar.fill")
@@ -241,14 +247,33 @@ struct InvestmentDetailView: View {
                 Text("Stat #2")
                     .font(.blinker(size: 14))
             }
-            .foregroundColor(.buttonDarkGray)
+            .foregroundColor(.textDarkBrownGray)
 
             Text("|")
-                .foregroundColor(.gray)
+                .foregroundColor(.textDarkBrownGray)
 
             Text("Downtown")
                 .font(.blinker(size: 14))
-                .foregroundColor(.buttonDarkGray)
+                .foregroundColor(.textDarkBrownGray)
+        }
+    }
+
+    // MARK: - Withdraw Investment Button
+    private var withdrawInvestmentButton: some View {
+        Button {
+            // Handle withdraw investment
+        } label: {
+            HStack(spacing: 8) {
+                Text("Withdraw Investment")
+                    .font(.blinkerSemiBold(size: 16))
+                Text("47:59:12")
+                    .font(.blinkerSemiBold(size: 16))
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 36)
+            .background(Color.primaryOrange)
+            .cornerRadius(12)
         }
     }
 
@@ -264,14 +289,14 @@ struct InvestmentDetailView: View {
                 Image(systemName: "arrow.right")
                     .font(.system(size: 14, weight: .semibold))
             }
-            .foregroundColor(.black)
+            .foregroundColor(.textVeryDarkGray)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
+            .frame(height: 36)
             .background(Color.white)
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                    .stroke(Color.mortar3, lineWidth: 1)
             )
         }
     }
@@ -281,10 +306,10 @@ struct InvestmentDetailView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Initial Property Value")
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(.textDarkBrownGray)
 
-                CurrencyText.semiBold(value: initialPropertyValue, size: 18, color: .black)
+                CurrencyText.semiBold(value: initialPropertyValue, size: 18, color: .textVeryDarkGray)
             }
 
             Spacer()
@@ -292,16 +317,16 @@ struct InvestmentDetailView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 HStack(spacing: 4) {
                     Text("Current Property Value")
-                        .font(.blinker(size: 14))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.blinker(size: 16))
+                        .foregroundColor(.textDarkBrownGray)
 
                     Image(systemName: "questionmark.circle")
                         .font(.system(size: 12))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.textDarkBrownGray)
                 }
 
                 HStack(spacing: 8) {
-                    CurrencyText.semiBold(value: currentPropertyValue, size: 18, color: .black)
+                    CurrencyText.semiBold(value: currentPropertyValue, size: 18, color: .textVeryDarkGray)
 
                     Text("+\(String(format: "%.2f", valueGrowthPercentage))%")
                         .font(.blinkerSemiBold(size: 12))
@@ -318,7 +343,7 @@ struct InvestmentDetailView: View {
         .cornerRadius(12)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                .stroke(Color.sand8, lineWidth: 1)
         )
     }
 
@@ -386,7 +411,14 @@ struct InvestmentDetailView: View {
     // MARK: - Investment Amount Card
     private var investmentAmountCard: some View {
         VStack(spacing: 12) {
-            metricRow(label: "Investment Amount", value: formatCurrency(investmentAmount), isBold: true)
+            // Header
+            HStack {
+                Text("Investment Amount")
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(.textDarkBrownGray)
+                Spacer()
+                CurrencyText.semiBold(value: investmentAmount, size: 18, color: .textVeryDarkGray)
+            }
 
             Divider()
 
@@ -399,14 +431,21 @@ struct InvestmentDetailView: View {
         .cornerRadius(12)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                .stroke(Color.sand8, lineWidth: 1)
         )
     }
 
     // MARK: - Rent Earned Card
     private var rentEarnedCard: some View {
         VStack(spacing: 12) {
-            metricRow(label: "Rent Earned", value: formatCurrency(rentEarned), isBold: true)
+            // Header
+            HStack {
+                Text("Rent Earned")
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(.textDarkBrownGray)
+                Spacer()
+                CurrencyText.semiBold(value: rentEarned, size: 18, color: .textVeryDarkGray)
+            }
 
             Divider()
 
@@ -415,24 +454,24 @@ struct InvestmentDetailView: View {
 
             HStack {
                 Text("Last Payment")
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(.textDarkBrownGray)
                 Spacer()
                 Text(lastPaymentDate)
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.buttonDarkGray)
-                CurrencyText.semiBold(value: lastPaymentAmount, size: 14, color: .black)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(.textDarkBrownGray)
+                CurrencyText.semiBold(value: lastPaymentAmount, size: 16, color: .textVeryDarkGray)
             }
 
             HStack {
                 Text("Next Payment")
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(.textDarkBrownGray)
                 Spacer()
                 Text(nextPaymentDate)
-                    .font(.blinker(size: 14))
-                    .foregroundColor(.buttonDarkGray)
-                CurrencyText.semiBold(value: nextPaymentAmount, size: 14, color: .black)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(.textDarkBrownGray)
+                CurrencyText.semiBold(value: nextPaymentAmount, size: 16, color: .textVeryDarkGray)
             }
         }
         .padding(16)
@@ -440,7 +479,7 @@ struct InvestmentDetailView: View {
         .cornerRadius(12)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                .stroke(Color.sand8, lineWidth: 1)
         )
     }
 
@@ -455,7 +494,7 @@ struct InvestmentDetailView: View {
                 HStack(spacing: 12) {
                     documentCard(title: "Investment Memo")
                     documentCard(title: "Projections")
-                    documentCard(title: "Valuation")
+                    documentCard(title: "Valuation Report")
                 }
             }
         }
@@ -465,34 +504,34 @@ struct InvestmentDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.blinker(size: 14))
-                .foregroundColor(.black)
+                .foregroundColor(.textVeryDarkGray)
 
             Image(systemName: "arrow.up.right.square")
                 .font(.system(size: 16))
-                .foregroundColor(.buttonDarkGray)
+                .foregroundColor(.textDarkBrownGray)
         }
         .frame(width: 140)
         .padding(16)
-        .background(Color.white)
-        .cornerRadius(12)
+        .background(Color.cardFillMedium)
+        .cornerRadius(8)
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(Color.cardOutline, lineWidth: 1)
         )
     }
 
     // MARK: - Helper Views
-    private func metricRow(label: String, value: String, isBold: Bool = false) -> some View {
+    private func metricRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .font(isBold ? .blinkerSemiBold(size: 14) : .blinker(size: 14))
-                .foregroundColor(.buttonDarkGray)
+                .font(.blinker(size: 16))
+                .foregroundColor(.textDarkBrownGray)
 
             Spacer()
 
             Text(value)
-                .font(isBold ? .blinkerBold(size: 16) : .blinkerSemiBold(size: 14))
-                .foregroundColor(.black)
+                .font(.blinkerSemiBold(size: 16))
+                .foregroundColor(.textVeryDarkGray)
         }
     }
 

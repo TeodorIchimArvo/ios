@@ -85,23 +85,23 @@ struct PendingInvestmentDetailView: View {
 
     // MARK: - Summary Card
     private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             // Investment Amount and Bricks Points
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Investment Amount")
-                        .font(.blinker(size: 14))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.blinker(size: 16))
+                        .foregroundColor(.textDarkBrownGray)
 
-                    CurrencyText.bold(value: totalInvestmentAmount, size: 24, color: .black)
+                    CurrencyText.semiBold(value: totalInvestmentAmount, size: 24, color: .textVeryDarkGray)
                 }
 
                 Spacer()
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Bricks Points")
-                        .font(.blinker(size: 14))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.blinker(size: 16))
+                        .foregroundColor(.textDarkBrownGray)
 
                     HStack(spacing: 4) {
                         Image.arvoLogo
@@ -109,22 +109,22 @@ struct PendingInvestmentDetailView: View {
                             .frame(width: 20, height: 20)
 
                         Text("\(bricksPoints)")
-                            .font(.blinkerBold(size: 24))
-                            .foregroundColor(.black)
+                            .font(.blinkerSemiBold(size: 24))
+                            .foregroundColor(.textVeryDarkGray)
                     }
                 }
             }
 
             // Info message
             Text("If you have already transferred the outstanding amount then allow up to ")
-                .font(.blinker(size: 14))
-                .foregroundColor(.black)
+                .font(.blinker(size: 16))
+                .foregroundColor(.textVeryDarkGray)
             + Text("3 business days")
-                .font(.blinkerBold(size: 14))
-                .foregroundColor(.black)
+                .font(.blinkerBold(size: 16))
+                .foregroundColor(.textVeryDarkGray)
             + Text(" for the funds to be received and the investment to be confirmed!")
-                .font(.blinker(size: 14))
-                .foregroundColor(.black)
+                .font(.blinker(size: 16))
+                .foregroundColor(.textVeryDarkGray)
 
             // Buttons
             VStack(spacing: 12) {
@@ -148,12 +148,12 @@ struct PendingInvestmentDetailView: View {
                 )
             }
         }
-        .padding(20)
+        .padding(12)
         .background(Color.white)
-        .cornerRadius(16)
+        .cornerRadius(12)
         .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
         )
     }
 
@@ -188,21 +188,21 @@ struct PendingInvestmentDetailView: View {
                             .fill(Color.gray.opacity(0.2))
                     }
                 }
-                .frame(width: 80, height: 80)
-                .cornerRadius(8)
+                .frame(width: 72, height: 72)
+                .cornerRadius(12)
 
                 // Property details
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title)
-                        .font(.blinkerBold(size: 16))
-                        .foregroundColor(.black)
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundColor(.textVeryDarkGray)
                         .lineLimit(1)
 
                     Text("Investment Amount")
-                        .font(.blinker(size: 14))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.blinker(size: 16))
+                        .foregroundColor(.textDarkBrownGray)
 
-                    CurrencyText.bold(value: item.investmentAmount, size: 16, color: .black)
+                    CurrencyText.semiBold(value: item.investmentAmount, size: 16, color: .textVeryDarkGray)
                 }
 
                 Spacer()
@@ -213,10 +213,10 @@ struct PendingInvestmentDetailView: View {
         }
         .padding(16)
         .background(Color.white)
-        .cornerRadius(16)
+        .cornerRadius(12)
         .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
         )
     }
 
@@ -297,8 +297,8 @@ struct PendingInvestmentDetailView: View {
 
             // Title
             Text(title)
-                .font(.blinker(size: 12))
-                .foregroundColor(.buttonDarkGray)
+                .font(.blinkerSemiBold(size: 12))
+                .foregroundColor(.textVeryDarkGray)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -306,7 +306,7 @@ struct PendingInvestmentDetailView: View {
             // Date
             Text(formatDate(date))
                 .font(.blinker(size: 12))
-                .foregroundColor(.buttonDarkGray)
+                .foregroundColor(.outline1)
         }
         .frame(maxWidth: .infinity)
     }
