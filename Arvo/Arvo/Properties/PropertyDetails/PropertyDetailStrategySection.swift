@@ -139,17 +139,21 @@ struct PropertyDetailInvestmentStrategySection: View {
             tabs: tabs,
             selectedIndex: $selectedTab
         ) {
-            VStack(alignment: .leading, spacing: 12) {
-                switch selectedTab {
-                case 0:
+            ZStack(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 12) {
                     investmentStrategyContent
-                case 1:
-                    financialsContent
-                case 2:
-                    nextStepsContent
-                default:
-                    EmptyView()
                 }
+                .opacity(selectedTab == 0 ? 1 : 0)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    financialsContent
+                }
+                .opacity(selectedTab == 1 ? 1 : 0)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    nextStepsContent
+                }
+                .opacity(selectedTab == 2 ? 1 : 0)
             }
         }
     }
@@ -339,15 +343,13 @@ struct PropertyDetailOverviewSection: View {
     let onCalculateReturns: () -> Void
 
     var body: some View {
-        switch selectedTab {
-        case 0:
+        ZStack(alignment: .topLeading) {
             investmentStrategyCard
-        case 1:
+                .opacity(selectedTab == 0 ? 1 : 0)
             financialsCard
-        case 2:
+                .opacity(selectedTab == 1 ? 1 : 0)
             nextStepsCard
-        default:
-            EmptyView()
+                .opacity(selectedTab == 2 ? 1 : 0)
         }
     }
 

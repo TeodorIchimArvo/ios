@@ -28,6 +28,7 @@ private struct SheetScrollView<Content: View>: UIViewControllerRepresentable {
 
         let hostingController = UIHostingController(rootView: content)
         hostingController.view.backgroundColor = .clear
+        hostingController.safeAreaRegions = []
         vc.setHostedContent(hostingController, minHeight: contentHeight)
 
         coordinator.hostingController = hostingController

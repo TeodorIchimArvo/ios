@@ -206,7 +206,7 @@ public struct AdditionalInfoTabsView<ContentView: View>: View {
             .background(Color.white)
             .clipShape(contentCornerShape)
             .overlay(contentBorder)
-            .animation(.easeInOut(duration: 0.3), value: selectedIndex)
+            .animation(nil, value: selectedIndex)
     }
 
     private var contentCornerShape: UnevenRoundedRectangle {
