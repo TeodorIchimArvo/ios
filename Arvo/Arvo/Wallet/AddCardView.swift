@@ -11,6 +11,7 @@ import SwiftUI
 
 struct AddCardView: View {
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var focusedField: Field?
     
     // Form State
     @State private var cardholderName: String = ""
@@ -28,27 +29,25 @@ struct AddCardView: View {
     
     @StateObject private var countryService = CountryService.shared
     private let repository = WalletRepository.shared
+
+    private enum Field: Hashable {
+        case cardholderName
+        case cardNumber
+        case expiryDate
+        case cvv
+    }
     
     var body: some View {
-        VStack {
-            VStack {
-                ZStack {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            formCardSection
-                            Spacer(minLength: 150) // Space for buttons and keyboard
-                        }
-                    }
-                    //.background(Color(hex: "#F4F4F1"))
-                    
-                    bottomButtonsSection
-                }
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                formCardSection
+                Spacer()
+                bottomButtonsSection
             }
-           
             .background(Color.white)
-           
             .cornerRadius(20)
             .padding(12)
+            
         }
         .background(Color(hex: "#F4F4F1"))
         .navigationBarTitleDisplayMode(.inline)
@@ -70,204 +69,253 @@ struct AddCardView: View {
         }
     }
     
+    private var bottomButtonsSection: some View {
+        VStack(spacing: 12) {
+            PrimaryButton(
+                title: "Add Card",
+                style: .primary,
+                state: isFormValid ? .normal : .disabled,
+                widthMode: .fullWidth
+            ) {
+                handleAddCard()
+            }
+            PrimaryButton(
+                title: "Cancel",
+                style: .secondary,
+                widthMode: .fullWidth
+            ) {
+                dismiss()
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 16)
+    }
+    
     // MARK: - UI Sections
     
     private var formCardSection: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 0) {
             cardholderNameField
             cardNumberField
-            countryRegionField
-            expiryAndCvvRow
+            countryExpiryAndCvvField
         }
-
-       // .background(Color(hex: "#F4F4F1"))
-        .padding(.horizontal, 12)
-        .padding(.top, 24)
-    }
-    
-    private var bottomButtonsSection: some View {
-        VStack(spacing: 12) {
-            Spacer()
-            VStack(spacing: 12) {
-                PrimaryButton(
-                    title: "Add Card",
-                    style: .primary,
-                    state: isFormValid ? .normal : .disabled,
-                    widthMode: .fullWidth,
-                    action: {
-                    handleAddCard()
-                })
-                PrimaryButton(
-                    title: "Cancel",
-                    style: .secondary,
-                    widthMode: .fullWidth,
-                    action: {
-                    dismiss()
-                })
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-           // .background(Color(hex: "#F4F4F1"))
-        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 20)
     }
     
     // MARK: - Fields
     
     private var cardholderNameField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Cardholder Name")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.gray)
-            
-            TextInput(
-                text: $cardholderName,
-                placeholder: "",
-                validationType: .text,
-                errorMessage: cardholderNameError
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Cardholder Name")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(.sand6)
+
+                TextField("", text: $cardholderName)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(Color.sand5)
+                    .focused($focusedField, equals: .cardholderName)
+                    .onChange(of: cardholderName) { _, newValue in
+                        if newValue.count > 50 {
+                            cardholderName = String(newValue.prefix(50))
+                        }
+                    }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color(hex: "#F4F4F1"))
+            .cornerRadius(14)
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(cardholderNameBorderColor, lineWidth: 1)
             )
+
+            Text("Cardholder Name needs to be the same as Name in KYC. Max 50 characters")
+                .font(.system(size: 14, weight: .regular))
+                .foregroundColor(.sand6)
+
+            if let cardholderNameError = cardholderNameError {
+                errorRow(message: cardholderNameError)
+            }
         }
+        .padding(.top, 16)
     }
     
     private var cardNumberField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Card Number")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.gray)
             HStack(spacing: 0) {
-                TextField("XXXX XXXX XXXX XXXX", text: $cardNumber)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(.black)
-                    .keyboardType(.numberPad)
-                    .onChange(of: cardNumber) { _, newValue in
-                        cardNumber = formatCardNumber(newValue)
-                    }
-                
-                HStack(spacing: 8) {
-                    Image(systemName: "circlebadge.fill")
-                        .font(.system(size: 24))
-                        .foregroundColor(.orange)
-                        .overlay(
-                            Image(systemName: "circlebadge.fill")
-                                .font(.system(size: 24))
-                                .foregroundColor(.red)
-                                .offset(x: -8)
-                        )
-                    
-                    Text("VISA")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 4)
-                                .stroke(.blue, lineWidth: 2)
-                        )
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Card Number")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.sand6)
+
+                    TextField("XXXX XXXX XXXX XXXX", text: $cardNumber)
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(Color.sand5)
+                        .focused($focusedField, equals: .cardNumber)
+                        .keyboardType(.numberPad)
+                        .onChange(of: cardNumber) { _, newValue in
+                            cardNumber = formatCardNumber(newValue)
+                        }
                 }
+                Spacer(minLength: 6)
+                cardBrandBadges
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(Color(hex: "#FBFBF9"))
-            .cornerRadius(8)
+            .background(Color(hex: "#F4F4F1"))
+            .cornerRadius(14)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(cardNumberError != nil ? Color.primaryOrange : Color.filterBorderGray, lineWidth: cardNumberError != nil ? 2 : 1)
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(cardNumberBorderColor, lineWidth: 1)
             )
             if let cardNumberError = cardNumberError {
                 errorRow(message: cardNumberError)
             }
         }
+        .padding(.top, 16)
     }
     
-    private var countryRegionField: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Country/ Region")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.gray)
-            
+    private var countryExpiryAndCvvField: some View {
+        VStack(spacing: 0) {
             Button(action: {
                 showCountryPicker = true
             }) {
-                HStack {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Country/ Region")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.sand6)
+
                     Text(getCountryName())
                         .font(.system(size: 16, weight: .regular))
-                        .foregroundColor(.black)
-                    Spacer()
+                        .foregroundColor(.buttonDarkGray)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(Color(hex: "#FBFBF9"))
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.filterBorderGray, lineWidth: 1)
-                )
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .buttonStyle(.plain)
+
+            Divider()
+                .background(countryExpiryAndCvvBorderColor)
+
+            HStack(spacing: 0) {
+                expiryDateField
+
+                Divider()
+                    .background(countryExpiryAndCvvBorderColor)
+
+                cvvField
+            }
+            .frame(maxHeight: 60)
         }
-    }
-    
-    private var expiryAndCvvRow: some View {
-        HStack(spacing: 12) {
-            expiryDateField
-            cvvField
-        }
+        .background(Color(hex: "#F4F4F1"))
+        .cornerRadius(14)
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(countryExpiryAndCvvBorderColor, lineWidth: 1)
+        )
+        .padding(.top, 16)
     }
     
     private var expiryDateField: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Expiry date")
                 .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.gray)
+                .foregroundColor(.sand6)
             
             TextField("MM/YY", text: $expiryDate)
                 .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(.black)
+                .foregroundStyle(Color.sand5)
+                .focused($focusedField, equals: .expiryDate)
                 .keyboardType(.numberPad)
                 .onChange(of: expiryDate) { _, newValue in
                     expiryDate = formatExpiryDate(newValue)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(Color(hex: "#FBFBF9"))
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(expiryDateError != nil ? Color.primaryOrange : Color.filterBorderGray, lineWidth: expiryDateError != nil ? 2 : 1)
-                )
-            
-            if let expiryDateError = expiryDateError {
-                errorRow(message: expiryDateError)
-            }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private var cvvField: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("CVV")
                 .font(.system(size: 14, weight: .regular))
-                .foregroundColor(.gray)
+                .foregroundColor(.sand6)
             
             TextField("XXX", text: $cvv)
                 .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(.black)
+                .foregroundStyle(Color.sand5)
+                .focused($focusedField, equals: .cvv)
                 .keyboardType(.numberPad)
                 .onChange(of: cvv) { _, newValue in
                     if newValue.count > 3 {
                         cvv = String(newValue.prefix(3))
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(Color(hex: "#FBFBF9"))
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(cvvError != nil ? Color.primaryOrange : Color.filterBorderGray, lineWidth: cvvError != nil ? 2 : 1)
-                )
-            
-            if let cvvError = cvvError {
-                errorRow(message: cvvError)
-            }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var cardBrandBadges: some View {
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.white.opacity(0.8))
+                .frame(width: 48, height: 36)
+                .overlay(
+                    ZStack {
+                        Circle()
+                            .fill(Color.red)
+                            .frame(width: 18, height: 18)
+                            .offset(x: -6)
+                        Circle()
+                            .fill(Color.orange)
+                            .frame(width: 18, height: 18)
+                            .offset(x: 6)
+                    }
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(Color(hex: "#D5D3D0"), lineWidth: 1)
+                )
+
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.white.opacity(0.8))
+                .frame(width: 64, height: 36)
+                .overlay(
+                    Text("VISA")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(Color(hex: "#1A3DAA"))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(Color(hex: "#D5D3D0"), lineWidth: 1)
+                )
+        }
+    }
+
+    private var cardholderNameBorderColor: Color {
+        let isFilled = !cardholderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return (focusedField == .cardholderName || isFilled) ? .sand6 : Color(hex: "#D5D3D0")
+    }
+
+    private var cardNumberBorderColor: Color {
+        let isFilled = !cardNumber.filter({ $0.isNumber }).isEmpty
+        return (focusedField == .cardNumber || isFilled) ? .sand6 : Color(hex: "#D5D3D0")
+    }
+
+    private var countryExpiryAndCvvBorderColor: Color {
+        let hasCountry = !selectedCountry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasExpiry = !expiryDate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasCvv = !cvv.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let isFocused = focusedField == .expiryDate || focusedField == .cvv
+        return (hasCountry || hasExpiry || hasCvv || isFocused) ? .sand6 : Color(hex: "#D5D3D0")
     }
     
     @ViewBuilder

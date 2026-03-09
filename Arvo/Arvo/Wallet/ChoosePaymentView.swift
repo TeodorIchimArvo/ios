@@ -97,8 +97,8 @@ struct ChoosePaymentView: View {
                         
                     }
                     Text(title)
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.sand2)
                 }
                 
                 Spacer()
@@ -108,20 +108,20 @@ struct ChoosePaymentView: View {
                     if isStrikethrough {
                         Text("Fee: ")
                             .font(.system(size: 14, weight: .regular))
-                            .foregroundColor(.buttonDarkGray)
+                            .foregroundColor(Color(hex: "#827B77"))
                         
                         Text("2,5%")
                             .font(.system(size: 14, weight: .regular))
-                            .foregroundColor(.buttonDarkGray)
+                            .foregroundColor(.sand2)
                             .strikethrough()
                         
                         Text(" Free")
-                            .font(.system(size: 14, weight: .regular))
-                            .foregroundColor(.buttonDarkGray)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.sand2)
                     } else {
                         Text(feeText)
-                            .font(.system(size: 14, weight: .regular))
-                            .foregroundColor(.buttonDarkGray)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.sand2)
                     }
                     
                     Button(action: {
@@ -129,7 +129,7 @@ struct ChoosePaymentView: View {
                     }) {
                         Image(systemName: "info.circle")
                             .font(.system(size: 14, weight: .regular))
-                            .foregroundColor(.buttonDarkGray)
+                            .foregroundColor(.sand2)
                     }
                 }
             }
@@ -153,12 +153,12 @@ struct ChoosePaymentView: View {
                 Spacer()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .padding(.vertical, 12)
             .background(Color.white)
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    .stroke(Color.mortar3, lineWidth: 1)
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -170,20 +170,20 @@ struct ChoosePaymentView: View {
             HStack(spacing: 8) {
                 Image(systemName: "plus")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.buttonDarkGray)
+                    .foregroundColor(Color(hex: "#131313"))
                 
                 Text("Add a Card")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Color(hex: "#131313"))
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
-            .background(Color.white)
+            .padding(.vertical, 10)
+            .background(Color.clear)
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    .stroke(Color.mortar3, lineWidth: 1)
             )
         }
     }
@@ -194,20 +194,20 @@ struct ChoosePaymentView: View {
             HStack(spacing: 8) {
                 Image(systemName: "plus")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.buttonDarkGray)
+                    .foregroundColor(Color(hex: "#131313"))
                 
                 Text("Add a Bank")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Color(hex: "#131313"))
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
-            .background(Color.white)
+            .padding(.vertical, 10)
+            .background(Color.clear)
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    .stroke(Color.mortar3, lineWidth: 1)
             )
         }
     }
