@@ -10,7 +10,9 @@ import SwiftUI
 
 struct WalletView: View {
     @Binding var path: [WalletNavigation]
+    @Binding var generalSelectedTab: AppTab
     @State private var transactionGroups: [TransactionGroup] = []
+    @State private var showEarnMore = false
     
     var body: some View {
         NavigationStack(path: $path) {
@@ -26,9 +28,15 @@ struct WalletView: View {
                 // Scrollable Transactions Section
                 ScrollView {
                     VStack(spacing: 0) {
+                        RewardsPointsSectionView(points: "500") {
+                            showEarnMore = true
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+
                         transactionsSection
                             .padding(.horizontal, 16)
-                            .padding(.top, 32)
+                            .padding(.top, 24)
                         
                         Spacer(minLength: 100) // Space for tab bar
                     }
@@ -36,6 +44,9 @@ struct WalletView: View {
             }
             .background(Color(hex: "#F4F4F1")) // Light beige background
             .navigationBarHidden(true)
+            .sheet(isPresented: $showEarnMore) {
+                EarnMoreSheet()
+            }
             .navigationDestination(for: WalletNavigation.self) { navigation in
                 switch navigation {
                 case .transactionDetails(let transaction):
@@ -84,52 +95,30 @@ struct WalletView: View {
     // MARK: - Wallet Balance Card
     private var walletBalanceCard: some View {
         VStack(spacing: 0) {
-            // Balance Section
-            HStack(spacing: 0) {
-                // Wallet Balance
-                VStack(alignment: .center, spacing: 8) {
-                    HStack {
-                        Spacer()
-                        Text("Wallet Balance")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundColor(.buttonDarkGray)
-                        Spacer()
-                    }
+            VStack(alignment: .center, spacing: 8) {
+                Text("Wallet Balance")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(.buttonDarkGray)
+                    .padding(.bottom, -4)
 
-                    
-                    HStack(alignment: .bottom, spacing: 4) {
-                        CurrencyText.semiBold(value: 1000, size: 24)
-                    }
+                CurrencyText.semiBold(value: 10_000, size: 36)
+                
+                HStack(spacing: 4) {
+                    Text("Rewards Balance:")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.buttonDarkGray)
+                    CurrencyText.semiBold(value: 42.80, size: 14)
                 }
-                Divider()
-                // Bricks Points
-                VStack(alignment: .center, spacing: 8) {
-                    HStack {
-                        Spacer()
-                        Text("Bricks Points")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundColor(.buttonDarkGray)
-                        Spacer()
-                    }
-
-                    
-                    HStack(alignment: .center, spacing: 8) {
-                        // Bricks icon (three stacked squares)
-                        Image.arvoLogo
-                            .resizable()
-                            .frame(width: 20, height: 20)
-                        Text("0")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundColor(.buttonDarkGray)
-                    }
-                }
+                .padding(.top, 4)
             }
-            .frame(height: 103)
-            //.padding(.horizontal, 20)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 20)
+            .padding(.bottom, 14)
             
             Divider()
             // Action Buttons
             HStack(spacing: 0) {
+                Spacer()
                 actionButton(
                     title: "Deposit",
                     iconName: "plus",
@@ -147,20 +136,13 @@ struct WalletView: View {
                 }
                 Spacer()
                 actionButton(
-                    title: "Earn Points",
-                    iconName: "chart.line.uptrend.xyaxis",
+                    title: "Invest",
+                    iconName: "cylinder",
                     isPrimary: false
                 ) {
-                    // Handle earn points
+                    generalSelectedTab = .properties
                 }
                 Spacer()
-                actionButton(
-                    title: "Spend Points",
-                    iconName: "gift",
-                    isPrimary: false
-                ) {
-                    // Handle spend points
-                }
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 20)
@@ -186,8 +168,12 @@ struct WalletView: View {
             VStack(spacing: 8) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(isPrimary ? Color.primaryOrange : Color.secondaryGray)
+                        .fill(isPrimary ? Color.primaryOrange : Color(hex: "#FBFBF9"))
                         .frame(width: 48, height: 48)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(isPrimary ? Color.clear : Color(hex: "#827B77").opacity(0.4), lineWidth: 1)
+                        )
                     
                     Image(systemName: iconName)
                         .font(.system(size: 20, weight: .medium))
@@ -195,8 +181,8 @@ struct WalletView: View {
                 }
                 
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.buttonDarkGray)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(.sand2)
                     .multilineTextAlignment(.center)
             }
         }
@@ -209,7 +195,7 @@ struct WalletView: View {
             // Transactions Header
             HStack {
                 Text("Transactions")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 20, weight: .semibold))
                     .foregroundColor(.buttonDarkGray)
                 
                 Spacer()
@@ -219,7 +205,7 @@ struct WalletView: View {
                 }) {
                     HStack(spacing: 4) {
                         Text("Manage Cards & Banks")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(Color(hex: "#4C4744"))
                         
                         Image(systemName: "chevron.right")
@@ -247,7 +233,7 @@ struct WalletView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             // Month Header
                             Text(group.displayName)
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.system(size: 14, weight: .regular))
                                 .foregroundColor(.buttonDarkGray)
                                 .padding(.horizontal, 4)
                             
@@ -347,9 +333,9 @@ struct TransactionItemView: View {
         HStack(spacing: 12) {
             // Icon
             ZStack {
-                Circle()
+                RoundedRectangle(cornerRadius: 4)
                     .fill(iconBackgroundColor)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                 
                 Image(systemName: iconName)
                     .font(.system(size: 16, weight: .medium))
@@ -359,11 +345,11 @@ struct TransactionItemView: View {
             // Transaction Details
             VStack(alignment: .leading, spacing: 2) {
                 Text(transaction.description)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(.black)
                 
                 Text(transaction.status.rawValue)
-                    .font(.system(size: 14, weight: .regular))
+                    .font(.system(size: 16, weight: .regular))
                     .foregroundColor(.black)
             }
             
@@ -371,14 +357,14 @@ struct TransactionItemView: View {
             
             // Amount and Date
             VStack(alignment: .trailing, spacing: 2) {
-                CurrencyText.semiBold(value: Double(transaction.amount) ?? 0.0, size: 16)
+                CurrencyText.semiBold(value: Double(transaction.amount) ?? 0.0, size: 18)
                 
                 Text(formatDate(transaction.date))
-                    .font(.system(size: 14, weight: .regular))
+                    .font(.system(size: 16, weight: .regular))
                     .foregroundColor(.black)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.vertical, 12)
         .background(Color.white)
         .cornerRadius(12)
@@ -426,5 +412,5 @@ struct TransactionItemView: View {
 }
 
 #Preview {
-    WalletView(path: .constant([]))
+    WalletView(path: .constant([]), generalSelectedTab: .constant(.wallet))
 }

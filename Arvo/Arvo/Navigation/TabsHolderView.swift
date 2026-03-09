@@ -23,7 +23,7 @@ struct TabsHolderView: View {
                     TabLabel(tab: .properties)
                 }
                 .tag(AppTab.properties)
-            WalletView(path: $walletNavigationStack)
+            WalletView(path: $walletNavigationStack, generalSelectedTab: $selectedTab)
                 .tabItem {
                     TabLabel(tab: .wallet)
                 }

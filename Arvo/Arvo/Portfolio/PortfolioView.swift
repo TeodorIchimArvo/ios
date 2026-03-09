@@ -437,101 +437,8 @@ struct PortfolioView: View {
     
     // MARK: - Bricks Points Section
     private var bricksPointsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Title
-            Text("Earn Points. Build Your Portfolio")
-                .font(.blinkerSemiBold(size: 16))
-                .foregroundColor(.white)
-                .shadow(color: .black.opacity(0.3), radius: 0.4, y: 0.2)
-
-            // Category tags row
-            HStack {
-                earnPointsTag(designSystemIcon: "chart-line", title: "Investing")
-                Spacer()
-                earnPointsTag(systemIcon: "person.2", title: "Refer Friends")
-                Spacer()
-                earnPointsTag(designSystemIcon: "award", title: "Achievements")
-            }
-
-            // Points balance and Go To Rewards button
-            HStack(alignment: .bottom, spacing: 8) {
-                // Left side - Points Balance
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Points Balance")
-                        .font(.blinker(size: 16))
-                        .foregroundColor(.white)
-
-                    HStack(spacing: 6) {
-                        Image.arvoLogo
-                            .resizable()
-                            .frame(width: 19, height: 20)
-
-                        Text("\(viewModel.bricksPoints)")
-                            .font(.blinkerSemiBold(size: 24))
-                            .foregroundColor(.white)
-                    }
-                }
-
-                Spacer()
-
-                // Go To Rewards button
-                Button {
-                    showEarnMore = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Text("Go To Rewards")
-                            .font(.blinkerSemiBold(size: 16))
-                            .foregroundColor(.textVeryDarkGray)
-
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.textVeryDarkGray)
-                    }
-                    .frame(height: 36)
-                    .padding(.horizontal, 16)
-                    .background(Color.cardFillMedium)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.cardOutline, lineWidth: 1)
-                    )
-                    .cornerRadius(12)
-                }
-            }
-            .padding(.top, 8)
-        }
-        .padding(12)
-        .background(
-            // Orange gradient background
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    Color(red: 255/255, green: 110/255, blue: 65/255),
-                    Color.primaryOrange
-                ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .cornerRadius(12)
-    }
-
-    private func earnPointsTag(designSystemIcon: String? = nil, systemIcon: String? = nil, title: String) -> some View {
-        HStack(spacing: 2) {
-            if let dsIcon = designSystemIcon {
-                Image(designSystem: dsIcon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                    .foregroundColor(.white)
-            } else if let sfIcon = systemIcon {
-                Image(systemName: sfIcon)
-                    .font(.system(size: 14))
-                    .foregroundColor(.white)
-                    .frame(width: 20, height: 20)
-            }
-
-            Text(title)
-                .font(.blinker(size: 14))
-                .foregroundColor(.white)
+        RewardsPointsSectionView(points: "\(viewModel.bricksPoints)") {
+            showEarnMore = true
         }
     }
 
@@ -732,4 +639,100 @@ struct PortfolioView: View {
 
 #Preview {
     PortfolioView(path: .constant([]), generalSelectedTab: .constant(.portfolio))
+}
+
+struct RewardsPointsSectionView: View {
+    let points: String
+    let goToRewardsAction: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Earn Points. Build Your Portfolio")
+                .font(.blinkerSemiBold(size: 16))
+                .foregroundColor(.white)
+                .shadow(color: .black.opacity(0.3), radius: 0.4, y: 0.2)
+
+            HStack {
+                earnPointsTag(designSystemIcon: "chart-line", title: "Investing")
+                Spacer()
+                earnPointsTag(systemIcon: "person.2", title: "Refer Friends")
+                Spacer()
+                earnPointsTag(designSystemIcon: "award", title: "Achievements")
+            }
+
+            HStack(alignment: .bottom, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Points Balance")
+                        .font(.blinker(size: 16))
+                        .foregroundColor(.white)
+
+                    HStack(spacing: 6) {
+                        Image.arvoLogo
+                            .resizable()
+                            .frame(width: 19, height: 20)
+
+                        Text(points)
+                            .font(.blinkerSemiBold(size: 24))
+                            .foregroundColor(.white)
+                    }
+                }
+
+                Spacer()
+
+                Button(action: goToRewardsAction) {
+                    HStack(spacing: 4) {
+                        Text("Go To Rewards")
+                            .font(.blinkerSemiBold(size: 16))
+                            .foregroundColor(.textVeryDarkGray)
+
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.textVeryDarkGray)
+                    }
+                    .frame(height: 36)
+                    .padding(.horizontal, 16)
+                    .background(Color.cardFillMedium)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.cardOutline, lineWidth: 1)
+                    )
+                    .cornerRadius(12)
+                }
+            }
+            .padding(.top, 8)
+        }
+        .padding(12)
+        .background(
+            LinearGradient(
+                gradient: Gradient(colors: [
+                    Color(red: 255/255, green: 110/255, blue: 65/255),
+                    Color.primaryOrange
+                ]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .cornerRadius(12)
+    }
+
+    private func earnPointsTag(designSystemIcon: String? = nil, systemIcon: String? = nil, title: String) -> some View {
+        HStack(spacing: 2) {
+            if let dsIcon = designSystemIcon {
+                Image(designSystem: dsIcon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundColor(.white)
+            } else if let sfIcon = systemIcon {
+                Image(systemName: sfIcon)
+                    .font(.system(size: 14))
+                    .foregroundColor(.white)
+                    .frame(width: 20, height: 20)
+            }
+
+            Text(title)
+                .font(.blinker(size: 14))
+                .foregroundColor(.white)
+        }
+    }
 }
