@@ -250,40 +250,19 @@ struct ChoosePaymentView: View {
                 selectedPaymentCategory = .savedCards
             }
         }) {
-            HStack(spacing: 16) {
-                // Card Icon
-//                Image(systemName: "creditcard.fill")
-//                    .font(.system(size: 20, weight: .medium))
-//                    .foregroundColor(Color(hex: "#87A533"))
-//                
-                VStack(alignment: .leading, spacing: 4) {
-//                    Text(card.cardholderName)
-//                        .font(.system(size: 16, weight: .bold))
-//                        .foregroundColor(.buttonDarkGray)
-                    
-                    Text(card.displayName)
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundColor(.gray)
-                }
-                
+            HStack {
+                Text("VISA ****\(card.cardNumber)")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.sand2)
                 Spacer()
-                
-//                // Delete Button
-//                Button(action: {
-//                    repository.removeCard(card)
-//                }) {
-//                    Image(systemName: "trash")
-//                        .font(.system(size: 16, weight: .medium))
-//                        .foregroundColor(.red)
-//                }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
             .background(Color.white)
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    .stroke(Color.mortar3, lineWidth: 1)
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -301,40 +280,24 @@ struct ChoosePaymentView: View {
                 selectedPaymentCategory = .savedBanks
             }
         }) {
-            HStack(spacing: 16) {
-                // Bank Icon
-                Image(systemName: "building.columns.fill")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundColor(Color(hex: "#87A533"))
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(bankAccount.accountName)
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.buttonDarkGray)
-                    
-                    Text(bankAccount.displayName)
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundColor(.gray)
-                }
-                
+            HStack {
+                Text(bankAccount.bankName.uppercased())
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.sand2)
+
                 Spacer()
-                
-                // Delete Button
-                Button(action: {
-                    repository.removeBankAccount(bankAccount)
-                }) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.red)
-                }
+
+                Text("Account ending in \(String(bankAccount.accountNumber.suffix(2)))")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(Color(hex: "#353231"))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
             .background(Color.white)
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    .stroke(Color.mortar3, lineWidth: 1)
             )
         }
         .buttonStyle(PlainButtonStyle())

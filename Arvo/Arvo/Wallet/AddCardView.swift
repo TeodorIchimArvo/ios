@@ -75,17 +75,17 @@ struct AddCardView: View {
                 title: "Add Card",
                 style: .primary,
                 state: isFormValid ? .normal : .disabled,
-                widthMode: .fullWidth
-            ) {
-                handleAddCard()
-            }
+                widthMode: .fullWidth,
+                action: {
+                    handleAddCard()
+                })
             PrimaryButton(
                 title: "Cancel",
                 style: .secondary,
-                widthMode: .fullWidth
-            ) {
-                dismiss()
-            }
+                widthMode: .fullWidth,
+                action: {
+                    dismiss()
+                })
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
