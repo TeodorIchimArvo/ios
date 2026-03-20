@@ -24,6 +24,7 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
     // Investment data for funded_closed properties
     @Published var investmentData: PropertyInvestmentResponse?
     @Published var isLoadingInvestment: Bool = false
+    @Published var investors: [PropertyInvestor] = []
 
     // MARK: - Private Properties
     private var propertyId: UUID?
@@ -67,23 +68,35 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
                 }
                 
                 let apiDetails = try await PropertiesService.shared.fetchPropertyDetails(id: propertyIdString)
-                let propertyModel = PropertyDetailsModel(from: apiDetails)
+                var propertyModel = PropertyDetailsModel(from: apiDetails)
+                self.supplementWithMockData(&propertyModel)
                 await MainActor.run {
                     self.property = propertyModel
                     // Reset image index when property loads
                     self.selectedImageIndex = 0
                     self.isLoading = false
+                    self.populateMockInvestors(for: propertyModel)
                 }
-                
+
                 // Load investment data if property is fully funded
                 if propertyModel.fundingStatus.isFunded {
                     await loadInvestmentData()
                 }
             } catch {
                 await MainActor.run {
-                    self.errorMessage = error.localizedDescription
-                    self.isLoading = false
-                    print("❌ PropertyDetailViewModel: Failed to load property details: \(error.localizedDescription)")
+                    #if DEBUG
+                        // Fall back to mock data in development when API is unavailable
+                        let mockProperty = PropertyDetailsModel.mockProperty
+                        self.property = mockProperty
+                        self.selectedImageIndex = 0
+                        self.isLoading = false
+                        self.populateMockInvestors(for: mockProperty)
+                        print("⚠️ PropertyDetailViewModel: API failed, using mock data. Error: \(error.localizedDescription)")
+                    #else
+                        self.errorMessage = error.localizedDescription
+                        self.isLoading = false
+                        print("❌ PropertyDetailViewModel: Failed to load property details: \(error.localizedDescription)")
+                    #endif
                 }
             }
         }
@@ -98,12 +111,14 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
             do {
                 let propertyIdString = propertyId.uuidString
                 let apiDetails = try await PropertiesService.shared.fetchPropertyDetails(id: propertyIdString)
-                let propertyModel = PropertyDetailsModel(from: apiDetails)
+                var propertyModel = PropertyDetailsModel(from: apiDetails)
+                self.supplementWithMockData(&propertyModel)
                 await MainActor.run {
                     self.property = propertyModel
                     // Reset image index when property loads
                     self.selectedImageIndex = 0
                     self.isLoading = false
+                    self.populateMockInvestors(for: propertyModel)
                 }
 
                 // Load investment data if property is fully funded
@@ -112,9 +127,18 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
                 }
             } catch {
                 await MainActor.run {
-                    self.errorMessage = error.localizedDescription
-                    self.isLoading = false
-                    print("❌ PropertyDetailViewModel: Failed to load property details: \(error.localizedDescription)")
+                    #if DEBUG
+                        let mockProperty = PropertyDetailsModel.mockProperty
+                        self.property = mockProperty
+                        self.selectedImageIndex = 0
+                        self.isLoading = false
+                        self.populateMockInvestors(for: mockProperty)
+                        print("⚠️ PropertyDetailViewModel: API failed, using mock data. Error: \(error.localizedDescription)")
+                    #else
+                        self.errorMessage = error.localizedDescription
+                        self.isLoading = false
+                        print("❌ PropertyDetailViewModel: Failed to load property details: \(error.localizedDescription)")
+                    #endif
                 }
             }
         }
@@ -154,5 +178,26 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
             }
             // Silently fail - investment data is optional
         }
+    }
+
+    // MARK: - Mock Data
+
+    /// Supplements API-loaded property with values from mock data for fields the API doesn't provide yet
+    private func supplementWithMockData(_ property: inout PropertyDetailsModel) {
+        #if DEBUG
+            if property.discountToValuation == nil {
+                property.discountToValuation = PropertyDetailsModel.mockProperty.discountToValuation
+            }
+        #endif
+    }
+
+    private func populateMockInvestors(for propertyModel: PropertyDetailsModel) {
+        #if DEBUG
+            if propertyModel.fundingStatus.isFunded, propertyModel.investorPortfolio != nil {
+                investors = PropertyInvestor.mockFundedInvestors
+            } else {
+                investors = PropertyInvestor.mockNonFundedInvestors
+            }
+        #endif
     }
 }

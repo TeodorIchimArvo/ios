@@ -15,7 +15,7 @@ struct PropertyDetailPriceSection: View {
     let isLoadingInvestment: Bool
     let isFundedClosed: Bool
     let fundingProgress: Double
-    let timelineItems: [TimelineItem]
+    let investors: [PropertyInvestor]
     @Binding var initialInvestment: Double
     let onOpenCalculator: () -> Void
     let onAddToCart: () -> Void
@@ -28,6 +28,13 @@ struct PropertyDetailPriceSection: View {
         formatter.dateFormat = "MMMM d, yyyy"
         return formatter
     }()
+
+    private let avatarPlaceholderColors: [Color] = [
+        .secondaryOrange4,
+        .secondaryYellow4,
+        .secondaryGreen5,
+        .secondaryBlue4,
+    ]
 
     var body: some View {
         if isFundedClosed, let data = investmentData, data.hasInvestments {
@@ -45,12 +52,11 @@ struct PropertyDetailPriceSection: View {
             priceDisplay
             fundingProgressBar
             metricsSection
-            timelineSection
             if !isFundedClosed {
                 investmentActionsSection
             }
         }
-        .padding(16)
+        .padding(12)
         .background(Color.cardBackgroundLight)
         .cornerRadius(12)
         .overlay(
@@ -205,38 +211,36 @@ struct PropertyDetailPriceSection: View {
         HStack {
             Text("Property Price")
                 .font(.blinkerSemiBold(size: 14))
-                .foregroundStyle(Color(.darkGray))
+                .foregroundStyle(Color.sand5)
 
             Spacer()
-
-            HStack(spacing: 4) {
-                Image.sparkles
-                    .font(.blinker(size: 12))
-                Text("\(property?.viewsCount ?? 0) people viewed")
-                    .font(.blinker(size: 12))
-                    .foregroundStyle(Color.gray)
-            }
         }
     }
 
     private var priceDisplay: some View {
-        CurrencyText.semiBold(
-            value: property?.price ?? 0,
-            size: 30,
-            color: .black
-        )
-        .multilineTextAlignment(.leading)
-        .frame(alignment: .leading)
+        HStack(alignment: .center, spacing: 12) {
+            CurrencyText.semiBold(
+                value: property?.price ?? 0,
+                size: 30,
+                color: .black
+            )
+
+            Image.shieldCheck
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 20, height: 20)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Funding Progress
 
     private var fundingProgressBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.gray.opacity(0.2))
+                        .fill(Color.secondaryGreen4)
                         .frame(height: 8)
 
                     let progress = isFundedClosed ? 1.0 : fundingProgress
@@ -257,15 +261,38 @@ struct PropertyDetailPriceSection: View {
 
             Spacer()
 
-            if let fundedDate = property?.fundedDate {
-                Text("Funded on \(fundedDate, formatter: dateFormatter)")
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.darkGray)
+            if isFundedClosed {
+                if let fundedDate = property?.fundedDate {
+                    Text("Funded on \(fundedDate, formatter: dateFormatter)")
+                        .font(.blinkerSemiBold(size: 14))
+                        .foregroundStyle(Color.sand5)
 
-                Image(systemName: "info.circle")
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.darkGray)
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Color.sand5)
+                }
+            } else {
+                availableAmountLabel
             }
+        }
+    }
+
+    private var availableAmountLabel: some View {
+        HStack(spacing: 4) {
+            let availableAmount = (property?.price ?? 0) * (1.0 - fundingProgress)
+            CurrencyText.semiBold(
+                value: availableAmount,
+                size: 14,
+                color: .sand5
+            )
+
+            Text("available")
+                .font(.blinkerSemiBold(size: 14))
+                .foregroundStyle(Color.sand5)
+
+            Image(systemName: "info.circle")
+                .font(.system(size: 14))
+                .foregroundStyle(Color.sand5)
         }
     }
 
@@ -275,16 +302,16 @@ struct PropertyDetailPriceSection: View {
             if data.hasInvestments {
                 Text("100% funded")
                     .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.darkGray)
+                    .foregroundStyle(Color.sand5)
             } else {
                 Text("Fully Funded - View Other Properties")
                     .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.darkGray)
+                    .foregroundStyle(Color.sand5)
             }
         } else {
             Text("\(Int(fundingProgress * 100))% funded")
                 .font(.blinkerSemiBold(size: 14))
-                .foregroundStyle(Color.darkGray)
+                .foregroundStyle(Color.sand5)
         }
     }
 
@@ -295,8 +322,67 @@ struct PropertyDetailPriceSection: View {
         if isFundedClosed {
             fundedClosedMetrics
         } else {
-            defaultMetrics
+            returnMetricsCard
         }
+    }
+
+    private var returnMetricsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                metricColumn(
+                    value: "\(String(format: "%.2f", property?.annualGrossYield ?? 0))%",
+                    label: "Net Rent. Return",
+                    alignment: .leading
+                )
+
+                metricColumn(
+                    value: "\(String(format: "%.2f", property?.estimatedCapitalAppreciation ?? 0))%",
+                    label: "Value Growth",
+                    alignment: .center
+                )
+
+                metricColumn(
+                    value: "48.51%",
+                    label: "5 Year Return",
+                    alignment: .trailing
+                )
+            }
+
+            Text("Above return values are approximates")
+                .font(.blinker(size: 12))
+                .foregroundStyle(Color.textDarkBrownGray)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(Color.cardFillMedium)
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.cardOutlineBright, lineWidth: 1)
+        )
+    }
+
+    private func metricColumn(
+        value: String,
+        label: String,
+        alignment: HorizontalAlignment
+    ) -> some View {
+        VStack(alignment: alignment, spacing: 0) {
+            Text(value)
+                .font(.blinkerSemiBold(size: 18))
+                .foregroundStyle(Color.textVeryDarkGray)
+
+            Text(label)
+                .font(.blinker(size: 12))
+                .foregroundStyle(Color.textVeryDarkGray)
+                .lineLimit(1)
+        }
+        .frame(
+            maxWidth: .infinity,
+            alignment: Alignment(horizontal: alignment, vertical: .center)
+        )
     }
 
     @ViewBuilder
@@ -349,61 +435,16 @@ struct PropertyDetailPriceSection: View {
         infoRow(title: "Total Value Growth", value: formatCurrency(data.totalValueGrowth, currency: "AED"))
     }
 
-    private var defaultMetrics: some View {
-        VStack(spacing: 16) {
-            infoRow(
-                title: "Investors",
-                value: "\(property?.fundingStatus.totalInvestors ?? property?.fundingStatus.currentInvestors ?? 0)"
-            )
-
-            HStack {
-                Text("Average Investment")
-                    .font(.blinker(size: 14))
-                    .foregroundStyle(Color.darkGray)
-
-                Spacer()
-
-                CurrencyText.semiBold(
-                    value: property?.averageInvestment ?? 0,
-                    size: 18
-                )
-            }
-
-            infoRow(
-                title: "Est. Net Yield",
-                value: "\(String(format: "%.2f", property?.annualGrossYield ?? 0))%"
-            )
-
-            infoRow(
-                title: "Est. Capital Appreciation",
-                value: "\(String(format: "%.2f", property?.estimatedCapitalAppreciation ?? 0))%"
-            )
-
-            infoRow(title: "Est. 5 Year Return", value: "48.51%")
-        }
-    }
-
-    // MARK: - Timeline
-
-    private var timelineSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Timeline")
-                .font(.blinkerSemiBold(size: 18))
-                .foregroundStyle(Color.darkGray)
-
-            TimeLine(items: timelineItems)
-        }
-    }
-
     // MARK: - Investment Actions
 
     private var investmentActionsSection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             HStack(spacing: 10) {
                 calculatorButton
                 investmentTextField
             }
             addToCartButton
+            investorsSection
         }
     }
 
@@ -415,7 +456,7 @@ struct PropertyDetailPriceSection: View {
                 .frame(width: 20, height: 20)
                 .foregroundStyle(Color.darkGray)
                 .frame(width: 44, height: 44)
-                .background(Color.cardBackgroundLight)
+                .background(Color.cardFillMedium)
                 .cornerRadius(8)
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
@@ -496,6 +537,80 @@ struct PropertyDetailPriceSection: View {
             .cornerRadius(12)
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - Investors Section
+
+    @ViewBuilder
+    private var investorsSection: some View {
+        let totalInvestors = property?.fundingStatus.totalInvestors
+            ?? property?.fundingStatus.currentInvestors
+            ?? 0
+
+        if totalInvestors > 0 {
+            HStack(spacing: 2) {
+                investorAvatarGroup(totalCount: totalInvestors)
+
+                Text("users have already invested")
+                    .font(.blinker(size: 14))
+                    .foregroundStyle(Color.textVeryDarkGray)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func investorAvatarGroup(totalCount: Int) -> some View {
+        HStack(spacing: -4) {
+            let visibleInvestors = Array(investors.prefix(4))
+            ForEach(Array(visibleInvestors.enumerated()), id: \.element.id) { index, investor in
+                investorAvatar(
+                    investor: investor,
+                    placeholderColor: avatarPlaceholderColors[index % avatarPlaceholderColors.count]
+                )
+            }
+
+            let remainingCount = totalCount - visibleInvestors.count
+            if remainingCount > 0 {
+                Text("\(remainingCount)")
+                    .font(.blinkerSemiBold(size: 12))
+                    .foregroundStyle(Color.textVeryDarkGray)
+                    .frame(width: 20, height: 20)
+                    .background(Color.uiBackground)
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(Color.white, lineWidth: 2)
+                    )
+            }
+        }
+        .padding(.trailing, 4)
+    }
+
+    private func investorAvatar(
+        investor: PropertyInvestor,
+        placeholderColor: Color
+    ) -> some View {
+        Group {
+            if let avatarURL = investor.avatarURL, let url = URL(string: avatarURL) {
+                AsyncImage(url: url) { image in
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Circle()
+                        .fill(placeholderColor)
+                }
+            } else {
+                Circle()
+                    .fill(placeholderColor)
+            }
+        }
+        .frame(width: 20, height: 20)
+        .clipShape(Circle())
+        .overlay(
+            Circle()
+                .stroke(Color.white, lineWidth: 2)
+        )
     }
 
     // MARK: - Helpers

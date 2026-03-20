@@ -38,6 +38,7 @@ struct PropertyDetailsModel: Identifiable {
     let averageInvestment: Double
     let annualGrossYield: Double
     let estimatedCapitalAppreciation: Double
+    var discountToValuation: Double?
     let investorPortfolio: InvestorPortfolio?
 
     var formattedPrice: String {
@@ -229,11 +230,11 @@ struct InvestorPortfolio {
             currency: "AED",
             investmentType: .capitalAppreciation,
             fundingStatus: FundingStatus(
-                currentInvestors: 420,
-                targetInvestors: 420,
-                percentageFunded: 100,
-                daysLeft: 0,
-                totalInvestors: 420
+                currentInvestors: 246,
+                targetInvestors: 500,
+                percentageFunded: 69,
+                daysLeft: 14,
+                totalInvestors: 246
             ),
             keyMetrics: KeyMetrics(
                 expectedReturn: 10,
@@ -320,10 +321,11 @@ struct InvestorPortfolio {
             landmark: "Burj Khalifa",
             viewsCount: 69420,
             fundedDate: Calendar.current.date(from: DateComponents(year: 2025, month: 4, day: 20)),
-            currentValuation: 400_000,
+            currentValuation: 1_298_000,
             averageInvestment: 14_900,
             annualGrossYield: 7.32,
             estimatedCapitalAppreciation: 9.86,
+            discountToValuation: 10.0,
             investorPortfolio: InvestorPortfolio(
                 investmentValue: 5_000,
                 rentEarnedTotal: 55_000,
@@ -383,6 +385,7 @@ struct InvestorPortfolio {
                 averageInvestment: 46_250,
                 annualGrossYield: 8.5,
                 estimatedCapitalAppreciation: 12.3,
+                discountToValuation: 10.0,
                 investorPortfolio: nil
             ),
             PropertyDetailsModel(
@@ -432,6 +435,7 @@ struct InvestorPortfolio {
                 averageInvestment: 116_667,
                 annualGrossYield: 6.5,
                 estimatedCapitalAppreciation: 8.2,
+                discountToValuation: 10.0,
                 investorPortfolio: nil
             ),
             PropertyDetailsModel(
@@ -480,6 +484,7 @@ struct InvestorPortfolio {
                 averageInvestment: 37_500,
                 annualGrossYield: 7.8,
                 estimatedCapitalAppreciation: 11.0,
+                discountToValuation: 10.0,
                 investorPortfolio: nil
             ),
             PropertyDetailsModel(
@@ -528,6 +533,7 @@ struct InvestorPortfolio {
                 averageInvestment: 37_500,
                 annualGrossYield: 7.8,
                 estimatedCapitalAppreciation: 11.0,
+                discountToValuation: 10.0,
                 investorPortfolio: nil
             ),
         ]

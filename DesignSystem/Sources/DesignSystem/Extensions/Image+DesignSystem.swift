@@ -227,6 +227,15 @@ extension Image {
     public static let financialsHighOccupancy = Image("financials-high-occupancy", bundle: Bundle.module)
 
     public static let financialsLowMaintenance = Image("financials-low-maintenance", bundle: Bundle.module)
+
+    /// Shield check icon — used for verified/trusted property badge
+    public static let shieldCheck = Image("shield-check", bundle: Bundle.module)
+
+    /// Percent icon — used for discount to valuation highlight
+    public static let percent = Image("percent", bundle: Bundle.module)
+
+    /// Valuation discount graphic — balance scale illustration for discount sheet
+    public static let valuationDiscountGraphic = Image("valuation-discount-graphic", bundle: Bundle.module)
 }
 
 // MARK: - Convenience Initializer

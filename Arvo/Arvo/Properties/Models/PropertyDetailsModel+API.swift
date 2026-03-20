@@ -145,7 +145,7 @@ extension PropertyDetailsModel {
         for event in apiModel.funding.timeline.events {
             if let eventDate = Self.parseDate(event.date) {
                 let status: PropertyTimeline.TimelineItemStatus = {
-                    // Use status from API if available, otherwise infer from date
+                    // Use status from API if available
                     if let eventStatus = event.status {
                         switch eventStatus {
                         case .completed:
@@ -153,27 +153,46 @@ extension PropertyDetailsModel {
                         case .inProgress:
                             return .inProgress
                         case .pending:
-                            return eventDate < Date() ? .completed : .upcoming
+                            return .upcoming
                         }
                     }
-                    // Fallback to date-based inference
-                    if eventDate < Date() {
-                        return .completed
-                    } else {
-                        // Check if this is the current event
-                        let sortedEvents = apiModel.funding.timeline.events.compactMap {
-                            e -> (date: Date, event: PropertyTimelineEvent)? in
-                            guard let d = Self.parseDate(e.date) else { return nil }
-                            return (date: d, event: e)
-                        }.sorted { $0.date < $1.date }
+                    // Fallback: no status from API — infer from date
+                    // but only mark as completed if there's a later event
+                    // that is explicitly in-progress or completed
+                    let sortedEvents = apiModel.funding.timeline.events.compactMap {
+                        e -> (date: Date, event: PropertyTimelineEvent)? in
+                        guard let d = Self.parseDate(e.date) else { return nil }
+                        return (date: d, event: e)
+                    }.sorted { $0.date < $1.date }
 
-                        if let firstFuture = sortedEvents.first(where: { $0.date > Date() }),
-                            firstFuture.event.date == event.date
-                        {
+                    let currentIndex = sortedEvents.firstIndex(where: { $0.event.date == event.date })
+
+                    // Find the first event that is explicitly in-progress
+                    let firstInProgressIndex = sortedEvents.firstIndex(where: {
+                        $0.event.status == .inProgress
+                    })
+
+                    if let inProgressIdx = firstInProgressIndex,
+                       let currentIdx = currentIndex {
+                        if currentIdx < inProgressIdx {
+                            return .completed
+                        }
+                        if currentIdx == inProgressIdx {
                             return .inProgress
                         }
                         return .upcoming
                     }
+
+                    // No in-progress marker: use date-based inference
+                    // but mark the first future event as in-progress
+                    if eventDate < Date() {
+                        return .completed
+                    }
+                    if let firstFuture = sortedEvents.first(where: { $0.date > Date() }),
+                       firstFuture.event.date == event.date {
+                        return .inProgress
+                    }
+                    return .upcoming
                 }()
 
                 timelineItems.append(
@@ -309,6 +328,9 @@ extension PropertyDetailsModel {
             averageInvestment: averageInvestment,
             annualGrossYield: annualGrossYield,
             estimatedCapitalAppreciation: estimatedCapitalAppreciation,
+            discountToValuation: currentValuation > price && price > 0
+                ? ((currentValuation - price) / currentValuation) * 100.0
+                : nil,
             investorPortfolio: investorPortfolio
         )
     }
@@ -502,6 +524,9 @@ extension PropertyDetailsModel {
             averageInvestment: averageInvestment,
             annualGrossYield: annualGrossYield,
             estimatedCapitalAppreciation: estimatedCapitalAppreciation,
+            discountToValuation: currentValuation > price && price > 0
+                ? ((currentValuation - price) / currentValuation) * 100.0
+                : nil,
             investorPortfolio: investorPortfolio
         )
     }

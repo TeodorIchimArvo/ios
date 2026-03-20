@@ -17,6 +17,7 @@ protocol PropertyDetailViewModelProtocol: ObservableObject {
     var showShareSheet: Bool { get set }
     var showMapPopup: Bool { get set }
     var selectedImageIndex: Int { get set }
+    var investors: [PropertyInvestor] { get }
 
     // MARK: - Methods
     func loadProperty(from cardModel: PropertyCardModel)

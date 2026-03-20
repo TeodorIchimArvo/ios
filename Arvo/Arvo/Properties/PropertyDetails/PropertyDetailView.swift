@@ -283,7 +283,7 @@ struct PropertyDetailView: View {
                     isLoadingInvestment: viewModel.isLoadingInvestment,
                     isFundedClosed: isFundedClosed,
                     fundingProgress: fundingProgress,
-                    timelineItems: timelineItems,
+                    investors: viewModel.investors,
                     initialInvestment: $initialInvestment,
                     onOpenCalculator: {
                         calculateInvestmentReturns()
@@ -312,7 +312,7 @@ struct PropertyDetailView: View {
                     exitYears: viewModel.property?.exitStrategy.years ?? 5
                 )
 
-                PropertyDetailFundingTimelineSection()
+                PropertyDetailFundingTimelineSection(timelineItems: timelineItems)
 
                 PropertyDetailInvestmentStrategySection(
                     selectedTab: $selectedStrategyTab,

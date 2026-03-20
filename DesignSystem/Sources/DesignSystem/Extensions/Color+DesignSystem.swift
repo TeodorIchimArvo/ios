@@ -59,8 +59,11 @@ extension Color {
     /// Secondary green5 color from the design system (#E7EDDD)
     public static let secondaryGreen5 = Color(.secondaryGreen5)
 
-    /// Card outline color from the design system
+    /// Card outline color from the design system (#827B77)
     public static let cardOutline = Color(.cardOutline)
+
+    /// Card outline bright color from the design system (#D9D9D9)
+    public static let cardOutlineBright = Color(hex: "D9D9D9")
 
     /// Card fill medium color from the design system
     public static let cardFillMedium = Color(.cardFillMedium)
@@ -200,4 +203,15 @@ extension Color {
 
     /// WhatsApp green color from the design system (#25CF43)
     public static let whatsAppGreen = Color(.whatsAppGreen)
+
+    // MARK: - Avatar Placeholder Colors
+
+    /// Secondary orange4 color for avatar placeholders (#FFB796)
+    public static let secondaryOrange4 = Color(hex: "FFB796")
+
+    /// Secondary blue4 color for avatar placeholders (#9DCDE0)
+    public static let secondaryBlue4 = Color(hex: "9DCDE0")
+
+    /// Secondary yellow4 color for avatar placeholders (#FFECC0)
+    public static let secondaryYellow4 = Color(hex: "FFECC0")
 }

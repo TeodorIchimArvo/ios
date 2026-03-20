@@ -78,29 +78,19 @@ struct PropertyDetailExitStrategySection: View {
 // MARK: - Funding Timeline Section
 
 struct PropertyDetailFundingTimelineSection: View {
+    let timelineItems: [TimelineItem]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Funding Timeline")
                 .font(.blinkerSemiBold(size: 20))
                 .foregroundStyle(Color.textVeryDark)
 
-            TimeLine(items: fundingTimelineItems)
-                .padding(16)
+            TimeLine(items: timelineItems)
+                .padding(12)
                 .background(Color.white)
                 .cornerRadius(12)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
-                )
         }
-    }
-
-    private var fundingTimelineItems: [TimelineItem] {
-        [
-            .init(title: "Establishing an SPV", date: Date(timeIntervalSince1970: 1_713_148_800), status: .upcoming),
-            .init(title: "Title Deed Transfer and Share Issuance", date: Date(timeIntervalSince1970: 1_713_148_800), status: .upcoming),
-            .init(title: "First Rental Payment", date: Date(timeIntervalSince1970: 1_714_555_012), status: .upcoming),
-        ]
     }
 }
 
