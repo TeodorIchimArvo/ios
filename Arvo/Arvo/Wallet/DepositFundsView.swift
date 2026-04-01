@@ -39,36 +39,21 @@ struct DepositFundsView: View {
     }
     
     var body: some View {
-        VStack {
-            VStack {
-                ZStack {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            formCardSection
-                            bottomButtonsSection
-                        }
-                        .background(Color.white)
-                        .cornerRadius(20)
-                    }
+        VStack(spacing: 0) {
+            depositHeader
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    formCardSection
+                    bottomButtonsSection
                 }
+                .background(Color.white)
+                .cornerRadius(20)
+                .padding(12)
             }
-            .padding(12)
         }
         .background(Color(hex: "#F4F4F1"))
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                CircledButton(type: .back) {
-                    dismiss()
-                }
-            }
-            ToolbarItem(placement: .principal) {
-                Text("Deposit Funds")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(.buttonDarkGray)
-            }
-        }
+        .navigationBarHidden(true)
         .sheet(isPresented: $showPaymentMethodPicker) {
             NavigationStack {
                 ChoosePaymentView(
@@ -100,6 +85,23 @@ struct DepositFundsView: View {
         }
     }
     
+    private var depositHeader: some View {
+        HStack {
+            CircledButton(type: .back) {
+                dismiss()
+            }
+            Spacer()
+            Text("Deposit Funds")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundColor(.buttonDarkGray)
+            Spacer()
+            Color.clear.frame(width: 40, height: 40)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+    }
+
     // MARK: - UI Sections
     
     private var formCardSection: some View {

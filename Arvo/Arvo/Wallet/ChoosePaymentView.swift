@@ -19,62 +19,66 @@ struct ChoosePaymentView: View {
     var onBankAccountSelected: ((BankAccount) -> Void)?
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: 32) {
-                // Apple Pay Section
-                paymentSection(
-                    title: "Apple Pay",
-                    iconImage: nil,
-                    feeText: "Fee: 2,5% Free",
-                    isStrikethrough: true,
-                    paymentMethod: .applePay
-                ) {
-                    applePayOption
+        VStack(spacing: 0) {
+            customHeader(title: "Choose Payment Method")
+
+            ScrollView {
+                VStack(spacing: 32) {
+                    paymentSection(
+                        title: "Apple Pay",
+                        iconImage: nil,
+                        feeText: "Fee: 2,5% Free",
+                        isStrikethrough: true,
+                        paymentMethod: .applePay
+                    ) {
+                        applePayOption
+                    }
+
+                    paymentSection(
+                        title: "Saved Cards",
+                        iconImage: Image.creditCard,
+                        feeText: "Fee: 2,5% Free",
+                        isStrikethrough: true,
+                        paymentMethod: .savedCards
+                    ) {
+                        savedCardsSection
+                    }
+
+                    paymentSection(
+                        title: "Saved Banks",
+                        iconImage: Image.bankAccount,
+                        feeText: "Fee: Free",
+                        isStrikethrough: false,
+                        paymentMethod: .savedBanks
+                    ) {
+                        savedBanksSection
+                    }
+
+                    Spacer(minLength: 100)
                 }
-                
-                // Saved Cards Section
-                paymentSection(
-                    title: "Saved Cards",
-                    iconImage: Image.creditCard,
-                    feeText: "Fee: 2,5% Free",
-                    isStrikethrough: true,
-                    paymentMethod: .savedCards
-                ) {
-                    savedCardsSection
-                }
-                
-                // Saved Banks Section
-                paymentSection(
-                    title: "Saved Banks",
-                    iconImage: Image.bankAccount,
-                    feeText: "Fee: Free",
-                    isStrikethrough: false,
-                    paymentMethod: .savedBanks
-                ) {
-                    savedBanksSection
-                }
-                
-                Spacer(minLength: 100) // Space for tab bar
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 24)
-        }
-        .background(Color(hex: "#F4F4F1")) // Light beige background
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                CircledButton(type: .back) {
-                    dismiss()
-                }
-            }
-            
-            ToolbarItem(placement: .principal) {
-                Text("Choose Payment Method")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(.buttonDarkGray)
+                .padding(.horizontal, 16)
+                .padding(.top, 24)
             }
         }
+        .background(Color(hex: "#F4F4F1"))
+        .navigationBarHidden(true)
+    }
+
+    private func customHeader(title: String) -> some View {
+        HStack {
+            CircledButton(type: .back) {
+                dismiss()
+            }
+            Spacer()
+            Text(title)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundColor(.buttonDarkGray)
+            Spacer()
+            Color.clear.frame(width: 40, height: 40)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
     }
     
     // MARK: - Payment Section

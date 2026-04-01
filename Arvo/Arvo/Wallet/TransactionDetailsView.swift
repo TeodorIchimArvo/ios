@@ -13,42 +13,47 @@ struct TransactionDetailsView: View {
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                // Amount Card (Deposited/Received)
-                amountCard
-                    .padding(.horizontal, 16)
-                    .padding(.top, 24)
-                
-                // Transaction Details Card
-                transactionDetailsCard
-                    .padding(.horizontal, 16)
-                
-                // Property Details Card (only for rent payments)
-                if transaction.iconType == .rentPayment, let property = transaction.property {
-                    propertyDetailsCard(property: property)
-                        .padding(.horizontal, 16)
-                }
-                
-                Spacer(minLength: 100) // Space for tab bar
-            }
-        }
-        .background(Color(hex: "#F4F4F1")) // Light beige background
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
+        VStack(spacing: 0) {
+            HStack {
                 CircledButton(type: .back) {
                     dismiss()
                 }
-            }
-            
-            ToolbarItem(placement: .principal) {
+
+                Spacer()
+
                 Text("Transaction Details")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundColor(.buttonDarkGray)
+
+                Spacer()
+
+                Color.clear
+                    .frame(width: 40, height: 40)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
+
+            ScrollView {
+                VStack(spacing: 24) {
+                    amountCard
+                        .padding(.horizontal, 16)
+                        .padding(.top, 24)
+
+                    transactionDetailsCard
+                        .padding(.horizontal, 16)
+
+                    if transaction.iconType == .rentPayment, let property = transaction.property {
+                        propertyDetailsCard(property: property)
+                            .padding(.horizontal, 16)
+                    }
+
+                    Spacer(minLength: 100)
+                }
             }
         }
+        .background(Color(hex: "#F4F4F1"))
+        .navigationBarHidden(true)
     }
     
     // MARK: - Amount Card (Deposited/Received)
