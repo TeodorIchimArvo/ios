@@ -21,6 +21,8 @@ struct PropertyDetailPriceSection: View {
     let onAddToCart: () -> Void
     let onGoToPortfolio: () -> Void
 
+    @State private var showFundingInfo = false
+    @State private var showDiscountSheet = false
     @FocusState private var isInvestmentFieldFocused: Bool
 
     private let dateFormatter: DateFormatter = {
@@ -37,10 +39,25 @@ struct PropertyDetailPriceSection: View {
     ]
 
     var body: some View {
-        if isFundedClosed, let data = investmentData, data.hasInvestments {
-            fundedInvestedCard(data: data)
-        } else {
-            defaultCard
+        Group {
+            if isFundedClosed, let data = investmentData, data.hasInvestments {
+                fundedInvestedCard(data: data)
+            } else {
+                defaultCard
+            }
+        }
+        .sheet(isPresented: $showFundingInfo) {
+            PropertyFundingInfoSheet()
+                .presentationDetents([.fraction(0.28)])
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(Color.uiBackground)
+        }
+        .sheet(isPresented: $showDiscountSheet) {
+            DiscountToValuationSheetView(onDismiss: {
+                showDiscountSheet = false
+            })
+            .presentationDetents([.fraction(0.7)])
+            .presentationDragIndicator(.hidden)
         }
     }
 
@@ -68,23 +85,27 @@ struct PropertyDetailPriceSection: View {
     // MARK: - Funded Invested Card
 
     private func fundedInvestedCard(data: PropertyInvestmentResponse) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 16) {
                 headerRow
                 priceDisplay
                 fundingProgressBar
             }
-            .padding(12)
+            .padding(.horizontal, 12)
 
-            fundedInvestedGeneralMetrics
-                .padding(12)
+            fundedMetricsCard
+                .padding(.horizontal, 12)
+
+            investorsSection
+                .padding(.horizontal, 12)
 
             investmentBanner(data: data)
 
             investmentBreakdown(data: data)
-                .padding(12)
+                .padding(.horizontal, 12)
         }
-        .background(Color.cardBackgroundLight)
+        .padding(.vertical, 12)
+        .background(Color.white)
         .cornerRadius(12)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -92,56 +113,47 @@ struct PropertyDetailPriceSection: View {
         )
     }
 
-    private var fundedInvestedGeneralMetrics: some View {
-        VStack(spacing: 8) {
-            infoRow(
-                title: "Investors",
-                value: "\(property?.fundingStatus.totalInvestors ?? property?.fundingStatus.currentInvestors ?? 0)"
-            )
-
-            HStack {
-                Text("Average Investment")
-                    .font(.blinker(size: 14))
-                    .foregroundStyle(Color.outline1)
-
-                Spacer()
-
-                CurrencyText.semiBold(
-                    value: property?.averageInvestment ?? 0,
-                    size: 18
+    private var fundedMetricsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                metricColumn(
+                    value: "\(String(format: "%.2f", property?.annualGrossYield ?? 0))%",
+                    label: "Net Rental Return",
+                    alignment: .leading
                 )
-            }
 
-            infoRow(
-                title: "Ann. Rental Return",
-                value: "\(String(format: "%.2f", property?.annualGrossYield ?? 0))%"
-            )
-
-            infoRow(
-                title: "Value Growth",
-                value: "\(String(format: "%.2f", property?.estimatedCapitalAppreciation ?? 0))%"
-            )
-
-            HStack {
-                Text("Current Valuation")
-                    .font(.blinker(size: 14))
-                    .foregroundStyle(Color.outline1)
-
-                Spacer()
-
-                CurrencyText.semiBold(
-                    value: property?.currentValuation ?? 0,
-                    size: 18
+                metricColumn(
+                    value: "\(String(format: "%.2f", property?.estimatedCapitalAppreciation ?? 0))%",
+                    label: "Value Growth",
+                    alignment: .center
                 )
+
+                VStack(alignment: .trailing, spacing: 0) {
+                    CurrencyText.semiBold(
+                        value: property?.currentValuation ?? 0,
+                        size: 18
+                    )
+                    Text("Current Valuation")
+                        .font(.blinker(size: 12))
+                        .foregroundStyle(Color.textVeryDarkGray)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
 
-            HStack {
-                Text("Above return values are approximates")
-                    .font(.blinkerSemiBold(size: 12))
-                    .foregroundStyle(Color.sand5)
-                Spacer()
-            }
+            Text("Above return values are approximates")
+                .font(.blinker(size: 12))
+                .foregroundStyle(Color.textDarkBrownGray)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(Color.cardFillMedium)
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.cardOutlineBright, lineWidth: 1)
+        )
     }
 
     private func investmentBanner(data: PropertyInvestmentResponse) -> some View {
@@ -178,30 +190,32 @@ struct PropertyDetailPriceSection: View {
     }
 
     private func investmentBreakdown(data: PropertyInvestmentResponse) -> some View {
-        VStack(spacing: 8) {
-            infoRow(
-                title: "Rent Earned Total",
-                value: formatCurrency(data.totalRentEarned, currency: "AED")
-            )
-
-            if let share = data.yourShare {
-                infoRow(
-                    title: "Your Share",
-                    value: formatCurrency(share.rentEarned, currency: "AED")
-                )
+        VStack(spacing: 16) {
+            VStack(spacing: 2) {
+                currencyInfoRow(title: "Rent Earned Total", value: data.totalRentEarned)
+                if let share = data.yourShare {
+                    currencyInfoRow(title: "Your Share", value: share.rentEarned)
+                }
             }
 
-            infoRow(
-                title: "Total Value Growth",
-                value: formatCurrency(data.totalValueGrowth, currency: "AED")
-            )
-
-            if let share = data.yourShare {
-                infoRow(
-                    title: "Your Share",
-                    value: formatCurrency(share.valueGrowth, currency: "AED")
-                )
+            VStack(spacing: 2) {
+                currencyInfoRow(title: "Total Value Growth", value: data.totalValueGrowth)
+                if let share = data.yourShare {
+                    currencyInfoRow(title: "Your Share", value: share.valueGrowth)
+                }
             }
+        }
+    }
+
+    private func currencyInfoRow(title: String, value: Double) -> some View {
+        HStack {
+            Text(title)
+                .font(.blinker(size: 14))
+                .foregroundStyle(Color.outline1)
+
+            Spacer()
+
+            CurrencyText.semiBold(value: value, size: 18)
         }
     }
 
@@ -225,10 +239,13 @@ struct PropertyDetailPriceSection: View {
                 color: .black
             )
 
-            Image.shieldCheck
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 20, height: 20)
+            Button(action: { showDiscountSheet = true }) {
+                Image.shieldCheck
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 20, height: 20)
+            }
+            .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -263,13 +280,18 @@ struct PropertyDetailPriceSection: View {
 
             if isFundedClosed {
                 if let fundedDate = property?.fundedDate {
-                    Text("Funded on \(fundedDate, formatter: dateFormatter)")
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundStyle(Color.sand5)
+                    HStack(spacing: 4) {
+                        Text("Funded on \(fundedDate, formatter: dateFormatter)")
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(Color.sand5)
 
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.sand5)
+                        Button(action: { showFundingInfo = true }) {
+                            Image(systemName: "info.circle")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color.sand5)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             } else {
                 availableAmountLabel
@@ -290,9 +312,12 @@ struct PropertyDetailPriceSection: View {
                 .font(.blinkerSemiBold(size: 14))
                 .foregroundStyle(Color.sand5)
 
-            Image(systemName: "info.circle")
-                .font(.system(size: 14))
-                .foregroundStyle(Color.sand5)
+            Button(action: { showFundingInfo = true }) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.sand5)
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -514,12 +539,6 @@ struct PropertyDetailPriceSection: View {
                 )
         )
         .animation(.easeInOut(duration: 0.2), value: isInvestmentFieldFocused)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { isInvestmentFieldFocused = false }
-            }
-        }
     }
 
     private var addToCartButton: some View {

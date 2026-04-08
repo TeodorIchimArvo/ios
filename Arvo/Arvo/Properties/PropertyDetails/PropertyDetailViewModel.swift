@@ -188,6 +188,9 @@ class PropertyDetailViewModel: PropertyDetailViewModelProtocol {
             if property.discountToValuation == nil {
                 property.discountToValuation = PropertyDetailsModel.mockProperty.discountToValuation
             }
+            if property.documents.isEmpty {
+                property.documents = PropertyDetailsModel.mockProperty.documents
+            }
         #endif
     }
 

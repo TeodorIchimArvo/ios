@@ -109,14 +109,6 @@ struct PropertyDetailCalculatorOverlayView: View {
                 )
         )
         .animation(.easeInOut(duration: 0.2), value: isInvestmentFieldFocused)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") {
-                    isInvestmentFieldFocused = false
-                }
-            }
-        }
     }
 
     private var addToCartButton: some View {

@@ -18,19 +18,19 @@ struct PropertyDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var generalSelectedTab: AppTab
     @State private var isBottomSheetExpanded: Bool = false
-    @State private var isDocumentsExpanded: Bool = false
 
     // Price section visibility — drives floating overlay show/hide
     @State private var isPriceSectionVisible: Bool = true
 
     // Calculator state
     @State private var showCalculator: Bool = false
-    @State private var showCalculatorChart: Bool = false
     @State private var initialInvestment: Double = 2000
+    @State private var holdingPeriod: Double = 3
     @State private var annualPropertyValueGrowth: Double = 10.0
     @State private var netRentalReturn: Double = 5.0
-    @State private var projectedTotalReturn: Double = 0.0
-    @State private var chartData: [InvestmentData] = []
+    @State private var rentalReturnAmount: Double = 0.0
+    @State private var valueGrowthAmount: Double = 0.0
+    @State private var totalReturnAmount: Double = 0.0
 
     // Cart state
     @StateObject private var cartManager = CartManager.shared
@@ -147,95 +147,32 @@ struct PropertyDetailView: View {
                 }
             )
         }
-        .popup(
-            isPresented: $showCalculator,
-            blurIntensity: .standard,
-            dismissOnTapOutside: true,
-            onDismiss: {
-                if showCalculatorChart {
-                    showCalculatorChart = false
-                }
-            }
-        ) {
+        .sheet(isPresented: $showCalculator) {
             InvestmentCalculatorView(
-                titleText: "Investment Calculator",
+                titleText: "Calculator",
                 initialInvestmentTitleText: "Initial Investment",
-                propertyGrowthTitleText: "Annual Property Value Growth,",
-                expectedAnnualYieldTitleText: "Net Rental Return",
-                projectedReturnTitleText: "Projected Total Return of",
-                projectedReturnText: formattedProjectedReturn,
-                projectedReturnSuffixText: " in 5 years",
-                viewChartButtonText: "View Chart",
-                initialInvestmentValueText: formattedInitialInvestment,
-                propertyGrowthValueText: formattedGrowth,
-                expectedAnnualYieldValueText: formattedRentalReturn,
-                onDecrementInitialInvestment: {
-                    if initialInvestment > 0 {
-                        initialInvestment = max(0, initialInvestment - 100)
-                        calculateInvestmentReturns()
-                    }
-                },
-                onIncrementInitialInvestment: {
-                    initialInvestment += 100
-                    calculateInvestmentReturns()
-                },
-                onDecrementGrowth: {
-                    if annualPropertyValueGrowth > 0 {
-                        annualPropertyValueGrowth = max(0, annualPropertyValueGrowth - 1)
-                        calculateInvestmentReturns()
-                    }
-                },
-                onIncrementGrowth: {
-                    annualPropertyValueGrowth += 1
-                    calculateInvestmentReturns()
-                },
-                onDecrementAnnualYield: {
-                    if netRentalReturn > 0 {
-                        netRentalReturn = max(0, netRentalReturn - 0.1)
-                        calculateInvestmentReturns()
-                    }
-                },
-                onIncrementAnnualYield: {
-                    netRentalReturn += 0.1
-                    calculateInvestmentReturns()
-                },
-                onViewChart: {
-                    calculateInvestmentReturns()
-                    showCalculatorChart = true
-                },
-                onDismiss: {
-                    showCalculator = false
-                }
+                holdingPeriodTitleText: "Holding Period",
+                holdingPeriodMinLabel: "1 year",
+                holdingPeriodMaxLabel: "5 years",
+                holdingPeriodSuffix: "years",
+                rentalReturnTitleText: "Rental Return",
+                rentalReturnValueText: formattedRentalReturnAmount,
+                valueGrowthTitleText: "Value Growth",
+                valueGrowthValueText: formattedValueGrowthAmount,
+                totalReturnTitleText: "Total Return on Investment",
+                totalReturnValueText: formattedTotalReturn,
+                disclaimerText: "Above figures are approximates and not guaranteed",
+                initialInvestmentValue: $initialInvestment,
+                holdingPeriodValue: $holdingPeriod,
+                onInvestmentChanged: { _ in calculateInvestmentReturns() },
+                onHoldingPeriodChanged: { _ in calculateInvestmentReturns() }
             )
-            .padding(.horizontal, 24)
+            .presentationDetents([.height(520)])
+            .presentationDragIndicator(.hidden)
+            .presentationBackground(Color.uiBackground)
             .onAppear {
                 calculateInvestmentReturns()
             }
-        }
-        .popup(
-            isPresented: $showCalculatorChart,
-            blurIntensity: .standard,
-            dismissOnTapOutside: true,
-            onDismiss: nil
-        ) {
-            InvestmentCalculatorChartView(
-                titleText: "Investment Calculator",
-                projectedReturnTitleText: "Projected Total Return of",
-                projectedReturnText: formattedProjectedReturn,
-                projectedReturnSuffixText: " in 5 years",
-                closeButtonText: "Close Chart",
-                xAxisTitle: "Year",
-                yAxisTitle: "Amount",
-                yAxisValueFormatter: { value in
-                    let thousands = Int(value / 1000)
-                    return "$\(thousands)K"
-                },
-                investments: chartData,
-                onDismiss: {
-                    showCalculatorChart = false
-                }
-            )
-            .padding(.horizontal, 16)
         }
         .onAppear {
             if viewModel.property == nil && !viewModel.isLoading {
@@ -245,7 +182,7 @@ struct PropertyDetailView: View {
             if viewModel.property != nil {
                 initializeCalculatorFromProperty()
             }
-            if chartData.isEmpty || projectedTotalReturn == 0 {
+            if totalReturnAmount == 0 {
                 calculateInvestmentReturns()
             }
         }
@@ -305,8 +242,6 @@ struct PropertyDetailView: View {
                 }
 
                 PropertyDetailHighlightsSection(property: viewModel.property)
-                
-                PropertyDetailWhatInvestorsShouldExpectSection()
 
                 PropertyDetailExitStrategySection(
                     exitYears: viewModel.property?.exitStrategy.years ?? 5
@@ -316,22 +251,27 @@ struct PropertyDetailView: View {
 
                 PropertyDetailInvestmentStrategySection(
                     selectedTab: $selectedStrategyTab,
-                    property: viewModel.property
+                    property: viewModel.property,
+                    onCalculateInvestment: {
+                        calculateInvestmentReturns()
+                        showCalculator = true
+                    }
                 )
-
+                
+                PropertyDetailDocumentsSection(
+                    documents: viewModel.property?.documents ?? []
+                )
+                
                 PropertyDetailOverviewSection(
                     selectedTab: selectedStrategyTab,
                     property: viewModel.property,
                     propertyCard: propertyCard,
                     onViewMap: { viewModel.showMapPopup = true },
                     initialInvestment: $initialInvestment,
-                    annualPropertyValueGrowth: $annualPropertyValueGrowth,
-                    netRentalReturn: $netRentalReturn,
-                    projectedTotalReturn: projectedTotalReturn,
-                    onViewChart: {
-                        calculateInvestmentReturns()
-                        showCalculatorChart = true
-                    },
+                    holdingPeriod: $holdingPeriod,
+                    rentalReturnAmount: rentalReturnAmount,
+                    valueGrowthAmount: valueGrowthAmount,
+                    totalReturnAmount: totalReturnAmount,
                     onCalculateReturns: {
                         calculateInvestmentReturns()
                     }
@@ -388,24 +328,13 @@ struct PropertyDetailView: View {
     // MARK: - Calculator Helpers
 
     private func calculateInvestmentReturns() {
-        let fixedYears = 5
+        let years = Int(holdingPeriod)
         let annualRental = initialInvestment * (netRentalReturn / 100.0)
         let growthMultiplier = 1.0 + (annualPropertyValueGrowth / 100.0)
-        var totalReturn = initialInvestment
-        var chartItems: [InvestmentData] = []
-        let currentYear = Calendar.current.component(.year, from: Date())
 
-        for i in 0..<fixedYears {
-            let year = currentYear + i
-            let rentalIncome = annualRental * Double(i + 1)
-            let appreciation = initialInvestment * pow(growthMultiplier, Double(i + 1)) - initialInvestment
-            let value = initialInvestment + rentalIncome + appreciation
-            totalReturn = value
-            chartItems.append(InvestmentData(year: year, invested: initialInvestment, projected: value))
-        }
-
-        projectedTotalReturn = totalReturn
-        chartData = chartItems
+        rentalReturnAmount = annualRental * Double(years)
+        valueGrowthAmount = initialInvestment * (pow(growthMultiplier, Double(years)) - 1.0)
+        totalReturnAmount = rentalReturnAmount + valueGrowthAmount
     }
 
     private func initializeCalculatorFromProperty() {
@@ -419,28 +348,24 @@ struct PropertyDetailView: View {
         calculateInvestmentReturns()
     }
 
-    private var formattedInitialInvestment: String {
+    private var formattedRentalReturnAmount: String {
+        formatDecimal(rentalReturnAmount)
+    }
+
+    private var formattedValueGrowthAmount: String {
+        formatDecimal(valueGrowthAmount)
+    }
+
+    private var formattedTotalReturn: String {
+        formatDecimal(totalReturnAmount)
+    }
+
+    private func formatDecimal(_ value: Double) -> String {
         let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "AED"
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: initialInvestment)) ?? "AED \(Int(initialInvestment))"
-    }
-
-    private var formattedGrowth: String {
-        "\(Int(annualPropertyValueGrowth)) %"
-    }
-
-    private var formattedRentalReturn: String {
-        String(format: "%.1f %%", netRentalReturn)
-    }
-
-    private var formattedProjectedReturn: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "AED"
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: projectedTotalReturn)) ?? "AED \(Int(projectedTotalReturn))"
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
     }
 }
 

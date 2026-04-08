@@ -20,7 +20,7 @@ struct PropertyDetailsModel: Identifiable {
     let investmentType: InvestmentType
     let fundingStatus: FundingStatus
     let keyMetrics: KeyMetrics
-    let documents: [PropertyDocument]
+    var documents: [PropertyDocument]
     let timeline: [PropertyTimeline]
     let exitStrategy: ExitStrategy
     let description: String

@@ -11,56 +11,40 @@ import DesignSystem
 struct PortfolioCalculatorSheet: View {
     @ObservedObject var viewModel: PortfolioViewModel
     @Binding var showCalculator: Bool
-    @Binding var showChart: Bool
-    
+
     var body: some View {
         InvestmentCalculatorView(
-            titleText: "Investment Calculator",
+            titleText: "Calculator",
             initialInvestmentTitleText: "Initial Investment",
-            propertyGrowthTitleText: "Property Value Growth (5 Year),",
-            expectedAnnualYieldTitleText: "Expected Annual Return",
-            projectedReturnTitleText: "Projected Total Return of",
-            projectedReturnText: formatCurrency(viewModel.projectedTotalReturn, useAED: true),
-            projectedReturnSuffixText: " in 5 years",
-            viewChartButtonText: "View Chart",
-            initialInvestmentValueText: formatCurrency(Double(viewModel.calculatorInitialInvestment), useAED: true),
-            propertyGrowthValueText: "\(viewModel.calculatorPropertyGrowth) %",
-            expectedAnnualYieldValueText: String(format: "%.1f %%", viewModel.calculatorAnnualYield),
-            onDecrementInitialInvestment: {
-                viewModel.decrementInitialInvestment()
-            },
-            onIncrementInitialInvestment: {
-                viewModel.incrementInitialInvestment()
-            },
-            onDecrementGrowth: {
-                viewModel.decrementPropertyGrowth()
-            },
-            onIncrementGrowth: {
-                viewModel.incrementPropertyGrowth()
-            },
-            onDecrementAnnualYield: {
-                viewModel.decrementAnnualYield()
-            },
-            onIncrementAnnualYield: {
-                viewModel.incrementAnnualYield()
-            },
-            onViewChart: {
-                showCalculator = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    showChart = true
-                }
-            }
+            holdingPeriodTitleText: "Holding Period",
+            holdingPeriodMinLabel: "1 year",
+            holdingPeriodMaxLabel: "5 years",
+            holdingPeriodSuffix: "years",
+            rentalReturnTitleText: "Rental Return",
+            rentalReturnValueText: formatDecimal(viewModel.calculatorRentalReturn),
+            valueGrowthTitleText: "Value Growth",
+            valueGrowthValueText: formatDecimal(viewModel.calculatorValueGrowth),
+            totalReturnTitleText: "Total Return on Investment",
+            totalReturnValueText: formatDecimal(viewModel.projectedTotalReturn),
+            disclaimerText: "Above figures are approximates and not guaranteed",
+            initialInvestmentValue: Binding(
+                get: { Double(viewModel.calculatorInitialInvestment) },
+                set: { viewModel.calculatorInitialInvestment = Int($0) }
+            ),
+            holdingPeriodValue: $viewModel.calculatorHoldingPeriod,
+            onInvestmentChanged: { _ in viewModel.recalculate() },
+            onHoldingPeriodChanged: { _ in viewModel.recalculate() }
         )
         .presentationDetents([.height(520)])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
+        .presentationBackground(Color.uiBackground)
     }
-    
-    private func formatCurrency(_ value: Double, useAED: Bool = false) -> String {
+
+    private func formatDecimal(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        let formatted = formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
-        return useAED ? "AED \(formatted)" : "Đ \(formatted)"
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
     }
 }
-

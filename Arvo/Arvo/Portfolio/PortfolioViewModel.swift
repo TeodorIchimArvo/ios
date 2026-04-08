@@ -26,61 +26,40 @@ class PortfolioViewModel: ObservableObject {
     
     // Calculator state
     @Published var calculatorInitialInvestment: Int = 2000
-    @Published var calculatorPropertyGrowth: Int = 30
+    @Published var calculatorHoldingPeriod: Double = 3
     @Published var calculatorAnnualYield: Double = 5.3
-    
+    @Published var calculatorPropertyGrowth: Double = 10.0
+
     // MARK: - Computed Properties
     var hasInvestments: Bool {
         !investments.isEmpty
     }
-    
+
     var principalGrowthPercentage: Double {
         guard principalInvested > 0 else { return 0 }
         return ((portfolioValue - principalInvested) / principalInvested) * 100
     }
-    
-    var projectedTotalReturn: Double {
+
+    var calculatorRentalReturn: Double {
         let initial = Double(calculatorInitialInvestment)
-        let growthRate = Double(calculatorPropertyGrowth) / 100.0
-        let annualYield = calculatorAnnualYield / 100.0
-        
-        // Calculate compound growth over 5 years
-        var total = initial
-        for _ in 1...5 {
-            total = total * (1 + annualYield) + (total * growthRate / 5.0)
-        }
-        
-        return total - initial
+        let years = Int(calculatorHoldingPeriod)
+        let annualRental = initial * (calculatorAnnualYield / 100.0)
+        return annualRental * Double(years)
     }
-    
-    var calculatorChartData: [InvestmentData] {
+
+    var calculatorValueGrowth: Double {
         let initial = Double(calculatorInitialInvestment)
-        let growthRate = Double(calculatorPropertyGrowth) / 100.0
-        let annualYield = calculatorAnnualYield / 100.0
-        
-        var data: [InvestmentData] = []
-        
-        for (index, year) in (2025...2029).enumerated() {
-            let yearNumber = index + 1
-            
-            // Calculate annual return (rent income) - increases slightly each year
-            let baseReturn = initial * annualYield
-            let yearReturn = baseReturn * (1.0 + Double(yearNumber) * 0.02) // Slight increase each year
-            
-            // Calculate growth portion for this year
-            let growthPortion = initial * growthRate / 5.0
-            
-            // Total return accumulated up to this year
-            let accumulatedReturn = yearReturn * Double(yearNumber) + growthPortion * Double(yearNumber)
-            
-            data.append(InvestmentData(
-                year: year,
-                invested: yearReturn,  // Green part - return for this year
-                projected: accumulatedReturn  // Total accumulated return
-            ))
-        }
-        
-        return data
+        let years = Int(calculatorHoldingPeriod)
+        let growthMultiplier = 1.0 + (calculatorPropertyGrowth / 100.0)
+        return initial * (pow(growthMultiplier, Double(years)) - 1.0)
+    }
+
+    var projectedTotalReturn: Double {
+        calculatorRentalReturn + calculatorValueGrowth
+    }
+
+    func recalculate() {
+        objectWillChange.send()
     }
     
     // MARK: - Methods
@@ -156,36 +135,8 @@ class PortfolioViewModel: ObservableObject {
         annualInvestmentLimit = 100000
     }
     
-    // MARK: - Calculator Methods
-    func decrementInitialInvestment() {
-        if calculatorInitialInvestment > 0 {
-            calculatorInitialInvestment = max(0, calculatorInitialInvestment - 100)
-        }
-    }
-    
-    func incrementInitialInvestment() {
-        calculatorInitialInvestment += 100
-    }
-    
-    func decrementPropertyGrowth() {
-        if calculatorPropertyGrowth > 0 {
-            calculatorPropertyGrowth -= 1
-        }
-    }
-    
-    func incrementPropertyGrowth() {
-        calculatorPropertyGrowth += 1
-    }
-    
-    func decrementAnnualYield() {
-        if calculatorAnnualYield > 0.1 {
-            calculatorAnnualYield = max(0, calculatorAnnualYield - 0.1)
-        }
-    }
-    
-    func incrementAnnualYield() {
-        calculatorAnnualYield += 0.1
-    }
+    // MARK: - Calculator Methods (kept for potential future use)
+
 }
 
 // MARK: - Portfolio Investment Model

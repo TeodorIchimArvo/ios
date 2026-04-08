@@ -40,35 +40,35 @@ public struct StepCard: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            stepBadge
             contentRow
             progressBar
         }
-        .padding(12)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     // MARK: - Content Row
 
+    @ViewBuilder
     private var contentRow: some View {
-        HStack(alignment: .top, spacing: 0) {
-            stepDetails
-            Spacer(minLength: 12)
-            illustrationView
-        }
-    }
-
-    // MARK: - Step Details
-
-    private var stepDetails: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            stepBadge
-            titleAndDescription
+        switch model.layout {
+        case .inline:
+            HStack(alignment: .top, spacing: 0) {
+                titleAndDescription
+                Spacer(minLength: 12)
+                illustrationView
+            }
+        case .bottomTrailing:
+            HStack(alignment: .bottom, spacing: 0) {
+                titleAndDescription
+                    .layoutPriority(1)
+                Spacer(minLength: 12)
+                illustrationView
+            }
         }
     }
 
     private var stepBadge: some View {
-        Text("Step \(model.stepNumber)/\(model.totalSteps)")
+        Text("\(model.stepNumber) of \(model.totalSteps)")
             .font(.blinkerSemiBold(size: 12))
             .foregroundStyle(Color.white)
             .padding(.horizontal, 6)
@@ -79,16 +79,79 @@ public struct StepCard: View {
 
     private var titleAndDescription: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(model.title)
-                .font(.blinkerSemiBold(size: 18))
-                .foregroundStyle(Color.textVeryDarkGray)
-                .fixedSize(horizontal: false, vertical: true)
+            if !model.title.isEmpty {
+                Text(model.title)
+                    .font(.blinkerSemiBold(size: 18))
+                    .foregroundStyle(Color.textVeryDarkGray)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let badge = model.statusBadge {
+                statusBadgeView(badge)
+            }
 
             Text(model.description)
                 .font(.blinker(size: 14))
                 .foregroundStyle(Color.coolGray90)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let secondaryTitle = model.secondaryTitle {
+                Text(secondaryTitle)
+                    .font(.blinkerSemiBold(size: 18))
+                    .foregroundStyle(Color.textVeryDarkGray)
+            }
+
+            if let currency = model.currencyDisplay {
+                CurrencyText.semiBold(
+                    value: currency.amount,
+                    size: 18,
+                    color: currency.color
+                )
+            }
+
+            if let actionButton = model.actionButton {
+                actionButtonView(actionButton)
+            }
         }
+    }
+
+    // MARK: - Action Button
+
+    private func actionButtonView(_ button: StepCardActionButton) -> some View {
+        Button(action: { button.action?() }) {
+            Text(button.title)
+                .font(.blinkerSemiBold(size: 14))
+                .foregroundStyle(Color.textVeryDarkGray)
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(Color.cardFillMedium)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .opacity(button.isEnabled ? 1.0 : 0.6)
+        .disabled(!button.isEnabled)
+    }
+
+    // MARK: - Status Badge
+
+    private func statusBadgeView(_ badge: StepCardStatusBadge) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: badge.systemIconName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(badge.textColor)
+                .frame(width: 16, height: 16)
+            Text(badge.text)
+                .font(.blinkerSemiBold(size: 12))
+                .foregroundStyle(badge.textColor)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(badge.backgroundColor)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     // MARK: - Illustration

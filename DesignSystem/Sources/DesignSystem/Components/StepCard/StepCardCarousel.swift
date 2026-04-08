@@ -41,25 +41,33 @@ public struct StepCardCarousel: View {
     // MARK: - Body
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            header
-            cardArea
+        cardArea
+    }
+
+    // MARK: - Card Area
+
+    private var cardArea: some View {
+        ZStack(alignment: .topTrailing) {
+            ZStack {
+                ForEach(steps.indices, id: \.self) { index in
+                    if index == currentStep {
+                        StepCard(model: steps[index])
+                            .transition(.opacity)
+                    }
+                }
+            }
+            .animation(.easeInOut(duration: 0.25), value: currentStep)
+
+            navButtons
         }
     }
 
-    // MARK: - Header
+    // MARK: - Navigation
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            Text("How it Works")
-                .font(.blinkerSemiBold(size: 20))
-                .foregroundStyle(Color.textVeryDark)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack(spacing: 8) {
-                navButton(isBack: true)
-                navButton(isBack: false)
-            }
+    private var navButtons: some View {
+        HStack(spacing: 8) {
+            navButton(isBack: true)
+            navButton(isBack: false)
         }
     }
 
@@ -72,30 +80,19 @@ public struct StepCardCarousel: View {
                 currentStep = next
             }
         }) {
-            Image(systemName: isBack ? "arrow.left" : "arrow.right")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.textVeryDark)
-                .frame(width: 30, height: 30)
-                .background(Color.white)
-                .clipShape(Circle())
-                .shadow(color: Color.black.opacity(0.2), radius: 4, x: 0, y: 2)
+            Image(systemName: isBack ? "chevron.left" : "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isDisabled ? Color.outline1 : Color.textVeryDarkGray)
+                .frame(width: 28, height: 28)
+                .background(Color.cardFillMedium)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+                )
         }
         .buttonStyle(.plain)
-        .opacity(isDisabled ? 0.5 : 1.0)
-    }
-
-    // MARK: - Card Area
-
-    private var cardArea: some View {
-        ZStack {
-            ForEach(steps.indices, id: \.self) { index in
-                if index == currentStep {
-                    StepCard(model: steps[index])
-                        .transition(.opacity)
-                }
-            }
-        }
-        .animation(.easeInOut(duration: 0.25), value: currentStep)
+        .disabled(isDisabled)
     }
 }
 

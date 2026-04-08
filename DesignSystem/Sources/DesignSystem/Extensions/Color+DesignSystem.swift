@@ -214,4 +214,7 @@ extension Color {
 
     /// Secondary yellow4 color for avatar placeholders (#FFECC0)
     public static let secondaryYellow4 = Color(hex: "FFECC0")
+
+    /// Primary green color from the design system (#5F8200)
+    public static let primaryGreen = Color(hex: "5F8200")
 }

@@ -228,6 +228,12 @@ extension Image {
 
     public static let financialsLowMaintenance = Image("financials-low-maintenance", bundle: Bundle.module)
 
+    /// Property cost step card icon — used in Financials tab header
+    public static let propertyCostStepCard = Image("propertyCostStepCard", bundle: Bundle.module)
+
+    /// Rental income step card icon — used in Financials tab header
+    public static let rentalIncomeStepCard = Image("rentalIncomeStepCard", bundle: Bundle.module)
+
     /// Shield check icon — used for verified/trusted property badge
     public static let shieldCheck = Image("shield-check", bundle: Bundle.module)
 

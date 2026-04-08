@@ -9,43 +9,6 @@ import DesignSystem
 import Networking
 import SwiftUI
 
-// MARK: - What Investors Should Expect
-
-struct PropertyDetailWhatInvestorsShouldExpectSection: View {
-    var body: some View {
-        StepCardCarousel(steps: [
-            StepCardModel(
-                stepNumber: 1,
-                totalSteps: 4,
-                title: "Make an Investment",
-                description: "Credit Card or Bank Wire",
-                illustration: Image.stepCardSteps
-            ),
-            StepCardModel(
-                stepNumber: 2,
-                totalSteps: 4,
-                title: "Leave the purchasing logistics to us",
-                description: "We handle the purchase, transfer the Title Deed, and issue your SPV shares.",
-                illustration: Image.stepCardAgreement
-            ),
-            StepCardModel(
-                stepNumber: 3,
-                totalSteps: 4,
-                title: "Earn a Monthly Rental Return",
-                description: "Effortless income - rental payments land directly in your Arvo Wallet.",
-                illustration: Image.stepCardCalendar
-            ),
-            StepCardModel(
-                stepNumber: 4,
-                totalSteps: 4,
-                title: "Earn from Value Growth",
-                description: "Your property will be valued with reports available every quarter.",
-                illustration: Image.stepCardGrowth
-            ),
-        ])
-    }
-}
-
 // MARK: - Exit Strategy Section
 
 struct PropertyDetailExitStrategySection: View {
@@ -94,227 +57,576 @@ struct PropertyDetailFundingTimelineSection: View {
     }
 }
 
-// MARK: - Investment Strategy Section
+// MARK: - Info Tabs Section
 
 struct PropertyDetailInvestmentStrategySection: View {
     @Binding var selectedTab: Int
     let property: PropertyDetailsModel?
+    var onCalculateInvestment: (() -> Void)?
 
-    private let tabs: [AdditionalInfoTabModel] = [
-        AdditionalInfoTabModel(
-            title: "Investment Strategy",
-            selectedColor: .tabBlue,
-            headerImageName: "infoCardChartPlus",
-            headerIconName: "infoCardChartPlusIcon",
-            iconColor: .infoCardIconBlue
-        ),
-        AdditionalInfoTabModel(
-            title: "Financials",
-            selectedColor: .tabYellow,
-            headerImageName: "infoCardDiamond",
-            headerIconName: "infoCardDiamondIcon",
-            iconColor: .infoCardIconGold
-        ),
-        AdditionalInfoTabModel(
-            title: "Next Steps",
-            selectedColor: .tabGreen,
-            headerImageName: "infoCardMap",
-            headerIconName: "infoCardMapIcon",
-            iconColor: .infoCardIconGreen
-        ),
-    ]
+    @State private var showFundingOverview = false
+    @State private var selectedInvestmentTab = 0
+    @State private var selectedExitTab = 0
+
+    private var isFunded: Bool {
+        property?.fundingStatus.isFunded ?? false
+    }
+
+    private var tabs: [AdditionalInfoTabModel] {
+        [
+            AdditionalInfoTabModel(
+                title: isFunded ? "What's Next" : "How It Works",
+                selectedColor: .tabGreen,
+                headerImageName: "infoCardChartPlus",
+                headerIconName: "infoCardChartPlusIcon",
+                iconColor: .infoCardIconGreen
+            ),
+            AdditionalInfoTabModel(
+                title: "Financials",
+                selectedColor: .tabYellow,
+                headerImageName: "infoCardDiamond",
+                headerIconName: "infoCardDiamondIcon",
+                iconColor: .infoCardIconGold
+            ),
+            AdditionalInfoTabModel(
+                title: "Investment and Exit",
+                selectedColor: .tabBlue,
+                headerImageName: "infoCardMap",
+                headerIconName: "infoCardMapIcon",
+                iconColor: .infoCardIconBlue
+            ),
+        ]
+    }
 
     var body: some View {
         AdditionalInfoTabsView(
             tabs: tabs,
             selectedIndex: $selectedTab
         ) {
-            ZStack(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 12) {
-                    investmentStrategyContent
-                }
-                .opacity(selectedTab == 0 ? 1 : 0)
-
-                VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
+                switch selectedTab {
+                case 0:
+                    if isFunded {
+                        whatsNextContent
+                    } else {
+                        howItWorksContent
+                    }
+                case 1:
                     financialsContent
+                case 2:
+                    investmentAndExitContent
+                default:
+                    EmptyView()
                 }
-                .opacity(selectedTab == 1 ? 1 : 0)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    nextStepsContent
-                }
-                .opacity(selectedTab == 2 ? 1 : 0)
             }
+        }
+        .sheet(isPresented: $showFundingOverview) {
+            PropertyFundingOverviewSheet(property: property)
+                .presentationDetents([.fraction(0.85)])
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(Color.uiBackground)
         }
     }
 
     // MARK: - Tab Content
 
-    private var investmentStrategyContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("High Yield Properties")
-                .font(.blinkerSemiBold(size: 16))
-                .foregroundStyle(Color.textVeryDarkGray)
-            Text("Properties designed to maximize rental income by offering higher-than-average rental yields.")
-                .font(.blinker(size: 12))
-                .foregroundStyle(Color.textDarkBrownGray)
-            Text("Prime Location")
-                .font(.blinkerSemiBold(size: 16))
-                .foregroundStyle(Color.textVeryDarkGray)
-            Text(
-                property.map {
-                    "\($0.name) is a residential complex made up of mid-rise buildings and located along a prime Dubai community boulevard."
-                } ?? "This property is located in a prime Dubai community."
+    private var howItWorksContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            StepCardCarousel(steps: [
+                StepCardModel(
+                    stepNumber: 1,
+                    totalSteps: 4,
+                    title: "Make an Investment",
+                    description: "Credit Card or Bank Wire",
+                    illustration: Image.stepCardSteps
+                ),
+                StepCardModel(
+                    stepNumber: 2,
+                    totalSteps: 4,
+                    title: "Leave the purchasing logistics to us",
+                    description: "We handle the purchase, transfer the Title Deed, and issue your SPV shares.",
+                    illustration: Image.stepCardAgreement
+                ),
+                StepCardModel(
+                    stepNumber: 3,
+                    totalSteps: 4,
+                    title: "Earn a Monthly Rental Return",
+                    description: "Effortless income - rental payments land directly in your Arvo Wallet.",
+                    illustration: Image.stepCardCalendar
+                ),
+                StepCardModel(
+                    stepNumber: 4,
+                    totalSteps: 4,
+                    title: "Earn from Value Growth",
+                    description: "Your property will be valued with reports available every quarter.",
+                    illustration: Image.stepCardGrowth
+                ),
+            ])
+            .padding(12)
+            .background(Color.cardBackgroundLight)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color.cardOutlineBright, lineWidth: 1)
             )
-            .font(.blinker(size: 12))
-            .foregroundStyle(Color.textDarkBrownGray)
+
+            HStack(alignment: .top, spacing: 18) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Be an owner, without the hassle")
+                        .font(.blinkerSemiBold(size: 14))
+                        .foregroundStyle(Color.textDarkBrownGray)
+                    Text("As an owner, you enjoy rental income and Value Growth from the Dubai real estate market without ever having to manage the logistics.")
+                        .font(.blinker(size: 12))
+                        .foregroundStyle(Color.textDarkBrownGray)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image.nextStepsOwnership
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 65, height: 65)
+            }
         }
     }
 
+    private var whatsNextContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("What Investors Should Expect")
+                .font(.blinkerSemiBold(size: 20))
+                .foregroundStyle(Color.textVeryDarkGray)
+
+            StepCardCarousel(steps: [
+                StepCardModel(
+                    stepNumber: 1,
+                    totalSteps: 4,
+                    title: "",
+                    description: "Stay informed with the Property Timeline — where every key update, including commercial developments, is posted in real time.",
+                    illustration: Image.stepCardMapWithComments,
+                    layout: .bottomTrailing
+                ),
+                StepCardModel(
+                    stepNumber: 2,
+                    totalSteps: 4,
+                    title: "",
+                    description: "Track your SPV's financials — including cash balance and rental collections — at any time. Total transparency guaranteed.",
+                    illustration: Image.stepCardGrowth,
+                    layout: .bottomTrailing,
+                    actionButton: StepCardActionButton(
+                        title: "Track Here"
+                    )
+                ),
+                StepCardModel(
+                    stepNumber: 3,
+                    totalSteps: 4,
+                    title: "",
+                    description: "Chat with your investment partners and align on strategies, returns, and exit timing.",
+                    illustration: Image.stepCardCalendarWithBubbles,
+                    layout: .bottomTrailing,
+                    actionButton: StepCardActionButton(
+                        title: "Open WhatsApp"
+                    )
+                ),
+                StepCardModel(
+                    stepNumber: 4,
+                    totalSteps: 4,
+                    title: "",
+                    description: "Collaborate with your partners to assess the market and property valuation before deciding on your exit strategy. While we recommend holding for 5 years, early exit proposals are allowed after a minimum of 1 year.",
+                    illustration: Image.stepCardMap,
+                    layout: .bottomTrailing,
+                    actionButton: StepCardActionButton(
+                        title: "Property Forum",
+                        isEnabled: false
+                    )
+                ),
+            ])
+            .padding(12)
+            .background(Color.cardBackgroundLight)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color.cardOutlineBright, lineWidth: 1)
+            )
+        }
+    }
+
+    @ViewBuilder
     private var financialsContent: some View {
+        if let property {
+            VStack(spacing: 24) {
+                propertyCostCard(for: property)
+                rentalIncomeCard(for: property)
+                calculateInvestmentButton
+            }
+        }
+    }
+
+    private func propertyCostCard(for property: PropertyDetailsModel) -> some View {
+        let price = property.price
+        let transactionCosts = price * 0.125
+        let investmentCost = price + transactionCosts
+
+        return FinancialBreakdownCard(
+            headerIcon: .propertyCostStepCard,
+            title: "Property Cost",
+            subtitle: "Estimate for the first year of ownership",
+            rows: [
+                FinancialRowItem(
+                    label: "Property Price",
+                    value: formatAmount(price),
+                    onInfoTapped: { showFundingOverview = true }
+                ),
+                FinancialRowItem(
+                    label: "Transaction Costs",
+                    value: formatAmount(transactionCosts),
+                    onInfoTapped: { showFundingOverview = true }
+                ),
+            ],
+            summaryLabel: "Investment Cost",
+            summaryValue: formatAmount(investmentCost)
+        )
+    }
+
+    private func rentalIncomeCard(for property: PropertyDetailsModel) -> some View {
+        let grossRent = property.price * (property.annualGrossYield / 100.0)
+        let serviceCharges = property.price * 0.015
+        let adminMaintenance = 100.0
+        let netRentalReturn = grossRent - serviceCharges - adminMaintenance
+
+        return FinancialBreakdownCard(
+            headerIcon: .rentalIncomeStepCard,
+            title: "Rental Income (Year One)",
+            subtitle: "Estimate for the first year of ownership",
+            rows: [
+                FinancialRowItem(
+                    label: "Annual Gross Rent",
+                    value: formatAmount(grossRent),
+                    onInfoTapped: { showFundingOverview = true }
+                ),
+                FinancialRowItem(
+                    label: "Service Charges",
+                    value: formatAmount(serviceCharges),
+                    onInfoTapped: { showFundingOverview = true }
+                ),
+                FinancialRowItem(
+                    label: "Admin and Maintenance",
+                    value: formatAmount(adminMaintenance),
+                    onInfoTapped: { showFundingOverview = true }
+                ),
+            ],
+            summaryLabel: "Annual Net Rental Return",
+            summaryValue: formatAmount(netRentalReturn)
+        )
+    }
+
+    private var calculateInvestmentButton: some View {
+        PrimaryButton(
+            title: "Calculate Investment",
+            style: .primary,
+            iconName: "calculator",
+            widthMode: .fullWidth,
+            action: { onCalculateInvestment?() }
+        )
+    }
+
+    private func formatAmount(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
+    }
+
+    // MARK: - Investment and Exit Content
+
+    private var investmentAndExitContent: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            investmentStrategySection
+            exitSection
+        }
+    }
+
+    // MARK: - Investment Strategy Sub-Section
+
+    private var investmentStrategySection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            rentalReturnSection
-            projectedReturnSection
-        }
-    }
+            underlineTabBar(
+                tabs: ["Investment Strategy", "Leasing Strategy"],
+                selectedIndex: $selectedInvestmentTab
+            )
 
-    private var rentalReturnSection: some View {
-        let grossYield = property?.annualGrossYield ?? 5.5
-        let netRentalReturn = grossYield - 1.5
-        return financialsSection(title: "Rental Return") {
-            financialsRow(label: "Annual Rental Return", value: String(format: "%.1f%%", grossYield))
-            financialsRow(label: "Annual Costs", value: "1.5%")
-            financialsRow(label: "Annual Net Rental Return", value: String(format: "%.1f%%", netRentalReturn))
-        }
-    }
-
-    private var projectedReturnSection: some View {
-        let grossYield = property?.annualGrossYield ?? 5.5
-        let netRentalReturn = grossYield - 1.5
-        let annualValueGrowth = property?.estimatedCapitalAppreciation ?? 4.5
-        let annualTotalReturn = netRentalReturn + annualValueGrowth
-        let fiveYearReturn = annualTotalReturn * 5
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text("Projected Return")
-                    .font(.blinkerSemiBold(size: 16))
-                    .foregroundStyle(Color.textVeryDarkGray)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                documentExternalLink(label: "English")
-                documentExternalLink(label: "عربي")
-            }
-            financialsRow(label: "Annual Value Growth", value: String(format: "%.1f%%", annualValueGrowth))
-            financialsRow(label: "Annual Total Return", value: String(format: "%.1f%%", annualTotalReturn))
-            financialsRow(label: "5 Year Return", value: String(format: "%.1f%%", fiveYearReturn))
-        }
-    }
-
-    private func financialsSection<Content: View>(
-        title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.blinkerSemiBold(size: 16))
-                .foregroundStyle(Color.textVeryDarkGray)
-            content()
-        }
-    }
-
-    private func financialsRow(label: String, value: String) -> some View {
-        HStack(spacing: 0) {
-            Text(label)
-                .font(.blinker(size: 12))
-                .foregroundStyle(Color.textVeryDarkGray)
-            Spacer()
-            Text(value)
-                .font(.blinkerSemiBold(size: 12))
-                .foregroundStyle(Color.textVeryDarkGray)
-        }
-    }
-
-    private var nextStepsContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            rentalPaymentSection
-            ownershipDocumentsSection
-        }
-    }
-
-    private var rentalPaymentSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("1st Rental Payment")
-                .font(.blinkerSemiBold(size: 16))
-                .foregroundStyle(Color.textVeryDarkGray)
-
-            HStack(spacing: 8) {
-                guaranteedBadge
-                Text("60 Days after Funding Closes")
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.guaranteedTextGreen)
+            switch selectedInvestmentTab {
+            case 0:
+                StepCardCarousel(steps: [
+                    StepCardModel(
+                        stepNumber: 1,
+                        totalSteps: 3,
+                        title: "High Yield",
+                        description: "Properties designed to maximize rental income by offering higher-than-average Rental Returns.",
+                        illustration: Image.highYieldBricks
+                    ),
+                    StepCardModel(
+                        stepNumber: 2,
+                        totalSteps: 3,
+                        title: "Historically High Occupancy Rates",
+                        description: "High occupancy rates indicate strong demand and stable investment returns.",
+                        illustration: Image.highYieldBricks
+                    ),
+                    StepCardModel(
+                        stepNumber: 3,
+                        totalSteps: 3,
+                        title: "Reputable Developer",
+                        description: "Reputable developers increase property value through quality construction and buyer confidence.",
+                        illustration: Image.highYieldBricks
+                    ),
+                ])
+                .padding(12)
+                .background(Color.cardBackgroundLight)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(Color.cardOutlineBright, lineWidth: 1)
+                )
+            case 1:
+                StepCardCarousel(steps: [
+                    StepCardModel(
+                        stepNumber: 1,
+                        totalSteps: 2,
+                        title: "Long Term Rental",
+                        description: "The long-term rental strategy provides steady, passive income through annual contracts and long term tenants.",
+                        illustration: Image.stepCardCalendar
+                    ),
+                    StepCardModel(
+                        stepNumber: 2,
+                        totalSteps: 2,
+                        title: "Property Status",
+                        description: "The property is currently rented and generates immediate income after transfer.",
+                        illustration: Image.stepCardAgreement,
+                        statusBadge: StepCardStatusBadge(
+                            text: "Rented",
+                            systemIconName: "checkmark.circle.fill",
+                            textColor: .primaryGreen,
+                            backgroundColor: .secondaryGreen4
+                        ),
+                        secondaryTitle: "Annual Rent",
+                        currencyDisplay: StepCardCurrencyDisplay(
+                            amount: 70_507,
+                            color: .primaryGreen
+                        )
+                    ),
+                ])
+                .padding(12)
+                .background(Color.cardBackgroundLight)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(Color.cardOutlineBright, lineWidth: 1)
+                )
+            default:
+                EmptyView()
             }
         }
     }
 
-    private var guaranteedBadge: some View {
+    // MARK: - Exit Sub-Section
+
+    private var exitSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Exit")
+                .font(.blinkerSemiBold(size: 20))
+                .foregroundStyle(Color.textVeryDarkGray)
+
+            VStack(alignment: .leading, spacing: 12) {
+                underlineTabBar(
+                    tabs: ["Property Sale", "Exit Windows"],
+                    selectedIndex: $selectedExitTab
+                )
+
+                switch selectedExitTab {
+                case 0:
+                    propertySaleContent
+                case 1:
+                    exitWindowsContent
+                default:
+                    EmptyView()
+                }
+            }
+        }
+    }
+
+    private var propertySaleContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    exitTags([("Long-Term", nil), ("Max return", "dollarsign.arrow.circlepath")])
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        bulletPoint(
+                            Text("Sell the entire property and exit at market value.")
+                                .font(.blinker(size: 14))
+                                .foregroundStyle(Color.textVeryDarkGray)
+                        )
+                        bulletPoint(
+                            (Text("Available after 1 Year: Triggered")
+                                .font(.blinker(size: 14))
+                            + Text(" at 40% Return Target ")
+                                .font(.blinkerSemiBold(size: 14))
+                            + Text("or ")
+                                .font(.blinker(size: 14))
+                            + Text("via Investor Vote")
+                                .font(.blinkerSemiBold(size: 14))
+                            + Text(".")
+                                .font(.blinker(size: 14)))
+                            .foregroundStyle(Color.textVeryDarkGray)
+                        )
+                        bulletPoint(
+                            Text("Best for long-term investors aiming to maximize returns.")
+                                .font(.blinker(size: 14))
+                                .foregroundStyle(Color.textVeryDarkGray)
+                        )
+                    }
+                }
+                .layoutPriority(1)
+
+                Spacer(minLength: 8)
+
+                Image.exitSale
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 74, height: 65)
+            }
+
+            readMoreButton
+        }
+    }
+
+    private var exitWindowsContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    exitTags([("Flexible", nil), ("Bi-Annual", "calendar")])
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        bulletPoint(
+                            Text("Sell your shares at market value during exit windows.")
+                                .font(.blinker(size: 14))
+                                .foregroundStyle(Color.textVeryDarkGray)
+                        )
+                        bulletPoint(
+                            (Text("Available ")
+                                .font(.blinker(size: 14))
+                            + Text("every 6 months")
+                                .font(.blinkerSemiBold(size: 14))
+                            + Text(" after the first year.")
+                                .font(.blinker(size: 14)))
+                            .foregroundStyle(Color.textVeryDarkGray)
+                        )
+                        bulletPoint(
+                            Text("Best for investors who want periodic liquidity options.")
+                                .font(.blinker(size: 14))
+                                .foregroundStyle(Color.textVeryDarkGray)
+                        )
+                    }
+                }
+                .layoutPriority(1)
+
+                Spacer(minLength: 8)
+
+                Image.exitWindows
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 74, height: 65)
+            }
+
+            readMoreButton
+        }
+    }
+
+    // MARK: - Exit Helpers
+
+    private func exitTags(_ tags: [(String, String?)]) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "checkmark.shield")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 18, height: 18)
-                .foregroundStyle(Color.guaranteedTextGreen)
-            Text("Guaranteed")
+            ForEach(Array(tags.enumerated()), id: \.offset) { _, tag in
+                exitTag(label: tag.0, iconName: tag.1)
+            }
+        }
+    }
+
+    private func exitTag(label: String, iconName: String?) -> some View {
+        HStack(spacing: 4) {
+            if let iconName {
+                Image(systemName: iconName)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.textDarkBrownGray)
+            }
+            Text(label)
                 .font(.blinkerSemiBold(size: 12))
-                .foregroundStyle(Color.guaranteedTextGreen)
+                .foregroundStyle(Color.textDarkBrownGray)
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .background(Color.guaranteedBadgeBackground)
+        .padding(.vertical, 2)
+        .background(Color.uiBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
-    private var ownershipDocumentsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Receive Ownership Documents")
-                .font(.blinkerSemiBold(size: 16))
-                .foregroundStyle(Color.textVeryDarkGray)
-
-            documentLinkRow(name: "Copy of the Title Deed")
-            documentLinkRow(name: "Share Certificate")
+    private func bulletPoint(_ text: some View) -> some View {
+        HStack(alignment: .top, spacing: 4) {
+            Rectangle()
+                .fill(Color.primaryOrange)
+                .frame(width: 6, height: 6)
+                .padding(.top, 6)
+            text
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func documentLinkRow(name: String) -> some View {
-        HStack {
+    private var readMoreButton: some View {
+        Button(action: { }) {
             HStack(spacing: 4) {
-                Text(name)
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.outline1)
-                Text("Sample")
-                    .font(.blinker(size: 12))
-                    .foregroundStyle(Color.outline1)
+                Text("Read More")
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundStyle(Color.textVeryDarkGray)
+                Image(systemName: "doc.text")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.textVeryDarkGray)
             }
-
-            Spacer()
-
-            HStack(spacing: 8) {
-                documentExternalLink(label: "English")
-                documentExternalLink(label: "عربي")
-            }
+            .padding(.horizontal, 16)
+            .frame(height: 36)
+            .background(Color.cardBackgroundLight)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.cardOutlineBright, lineWidth: 1)
+            )
         }
+        .buttonStyle(.plain)
     }
 
-    private func documentExternalLink(label: String) -> some View {
-        HStack(spacing: 4) {
-            Text(label)
-                .font(.blinkerSemiBold(size: 12))
-                .foregroundStyle(Color.textDarkBrownGray)
-            Image(systemName: "arrow.up.right")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 16, height: 16)
-                .foregroundStyle(Color.textDarkBrownGray)
+    // MARK: - Underline Tab Bar
+
+    private func underlineTabBar(
+        tabs: [String],
+        selectedIndex: Binding<Int>
+    ) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(tabs.enumerated()), id: \.offset) { index, title in
+                let isSelected = selectedIndex.wrappedValue == index
+                Button(action: { selectedIndex.wrappedValue = index }) {
+                    VStack(spacing: 0) {
+                        Text(title)
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(isSelected ? Color.textVeryDarkGray : Color.sand5)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+
+                        Rectangle()
+                            .fill(isSelected ? Color.primaryOrange : Color.outline1.opacity(0.4))
+                            .frame(height: 2)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .padding(2)
     }
 }
 
@@ -326,46 +638,46 @@ struct PropertyDetailOverviewSection: View {
     let propertyCard: PropertyCardModel
     let onViewMap: () -> Void
     @Binding var initialInvestment: Double
-    @Binding var annualPropertyValueGrowth: Double
-    @Binding var netRentalReturn: Double
-    let projectedTotalReturn: Double
-    let onViewChart: () -> Void
+    @Binding var holdingPeriod: Double
+    let rentalReturnAmount: Double
+    let valueGrowthAmount: Double
+    let totalReturnAmount: Double
     let onCalculateReturns: () -> Void
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            investmentStrategyCard
-                .opacity(selectedTab == 0 ? 1 : 0)
+        switch selectedTab {
+        case 0:
+            howItWorksCard
+        case 1:
             financialsCard
-                .opacity(selectedTab == 1 ? 1 : 0)
-            nextStepsCard
-                .opacity(selectedTab == 2 ? 1 : 0)
+        case 2:
+            investmentAndExitCard
+        default:
+            EmptyView()
         }
     }
 
     // MARK: - Cards
 
-    private var investmentStrategyCard: some View {
+    private var howItWorksCard: some View {
+        NextStepsCard(
+            title: "",
+            steps: [],
+            questionText: "Have more questions about this property?",
+            ctaTitle: "Message Us",
+            onCTA: { }
+        )
+    }
+
+    private var investmentAndExitCard: some View {
         InvestmentStrategyCard(
             title: "Property Overview",
             propertyName: property?.name ?? "",
             overview: property?.description ?? " is a residential complex in a prime Dubai community.",
             tabs: investmentStrategyTabsData,
-            documents: investmentStrategyDocuments,
             onExpandMap: onViewMap
         ) {
             PropertyDetailMiniMapView(coordinate: propertyCard.coordinate)
-        }
-    }
-
-    private var investmentStrategyDocuments: [InvestmentStrategyDocumentItem] {
-        guard let documents = property?.documents, !documents.isEmpty else { return [] }
-        return documents.enumerated().map { index, doc in
-            InvestmentStrategyDocumentItem(
-                title: index == 0 ? "Investment Memo" : doc.title,
-                badge: index == 0 ? nil : "Sample",
-                description: index == 0 ? property?.name : doc.subtitle
-            )
         }
     }
 
@@ -373,7 +685,6 @@ struct PropertyDetailOverviewSection: View {
         VStack(alignment: .leading, spacing: 24) {
             FinancialsCard(
                 tabs: financialsTabsData,
-                documents: investmentStrategyDocuments,
                 footerNote: "Estimate for the first year of ownership"
             )
             .zIndex(1)
@@ -475,147 +786,25 @@ struct PropertyDetailOverviewSection: View {
     // MARK: - Investment Calculator
 
     private var inlineCalculatorSection: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Investment Calculator")
-                .font(.blinkerSemiBold(size: 18))
-                .foregroundStyle(Color.textVeryDarkGray)
-
-            VStack(spacing: 18) {
-                calculatorStepperRow(
-                    title: "Initial Investment",
-                    prefix: "AED",
-                    value: formattedInvestmentAmount,
-                    onDecrement: {
-                        guard initialInvestment > 0 else { return }
-                        initialInvestment = max(0, initialInvestment - 100)
-                        onCalculateReturns()
-                    },
-                    onIncrement: {
-                        initialInvestment += 100
-                        onCalculateReturns()
-                    }
-                )
-
-                calculatorStepperRow(
-                    title: "Annual Property Value Growth,",
-                    suffix: "%",
-                    value: "\(Int(annualPropertyValueGrowth))",
-                    onDecrement: {
-                        guard annualPropertyValueGrowth > 0 else { return }
-                        annualPropertyValueGrowth = max(0, annualPropertyValueGrowth - 1)
-                        onCalculateReturns()
-                    },
-                    onIncrement: {
-                        annualPropertyValueGrowth += 1
-                        onCalculateReturns()
-                    }
-                )
-
-                calculatorStepperRow(
-                    title: "Net Rental Return",
-                    suffix: "%",
-                    value: String(format: "%.1f", netRentalReturn),
-                    onDecrement: {
-                        guard netRentalReturn > 0 else { return }
-                        netRentalReturn = max(0, netRentalReturn - 0.1)
-                        onCalculateReturns()
-                    },
-                    onIncrement: {
-                        netRentalReturn += 0.1
-                        onCalculateReturns()
-                    }
-                )
-            }
-
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Projected Total Return of")
-                        .font(.blinker(size: 14))
-                        .foregroundStyle(Color.textVeryDarkGray)
-                    (
-                        Text(formattedProjectedTotalReturn)
-                            .font(.blinkerSemiBold(size: 24))
-                            .foregroundStyle(Color.statusSuccessGreenAlt)
-                        + Text(" in 5 years")
-                            .font(.blinkerSemiBold(size: 24))
-                            .foregroundStyle(Color.textVeryDarkGray)
-                    )
-                }
-
-                Button(action: onViewChart) {
-                    Text("View Chart")
-                        .font(.blinkerSemiBold(size: 16))
-                        .foregroundStyle(Color.textVeryDarkGray)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
-                        )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private func calculatorStepperRow(
-        title: String,
-        prefix: String? = nil,
-        suffix: String? = nil,
-        value: String,
-        onDecrement: @escaping () -> Void,
-        onIncrement: @escaping () -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.blinker(size: 14))
-                .foregroundStyle(Color.textVeryDarkGray)
-
-            HStack(spacing: 8) {
-                Button(action: onDecrement) {
-                    Image(systemName: "minus")
-                        .foregroundStyle(Color.white)
-                        .frame(width: 36, height: 36)
-                        .background(Color.sand7)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-                .buttonStyle(.plain)
-
-                HStack(spacing: prefix != nil ? 8 : 2) {
-                    if let prefix {
-                        Text(prefix)
-                            .font(.blinkerSemiBold(size: 18))
-                            .foregroundStyle(Color.sand5)
-                    }
-                    Text(value)
-                        .font(.blinkerSemiBold(size: 18))
-                        .foregroundStyle(Color.textVeryDark)
-                    if let suffix {
-                        Text(suffix)
-                            .font(.blinkerSemiBold(size: 18))
-                            .foregroundStyle(Color.sand5)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .center)
-
-                Button(action: onIncrement) {
-                    Image(systemName: "plus")
-                        .foregroundStyle(Color.white)
-                        .frame(width: 36, height: 36)
-                        .background(Color.sand7)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 10)
-            .background(Color.cardBackgroundLight)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-        }
+        InvestmentCalculatorView(
+            titleText: "Calculator",
+            initialInvestmentTitleText: "Initial Investment",
+            holdingPeriodTitleText: "Holding Period",
+            holdingPeriodMinLabel: "1 year",
+            holdingPeriodMaxLabel: "5 years",
+            holdingPeriodSuffix: "years",
+            rentalReturnTitleText: "Rental Return",
+            rentalReturnValueText: formattedRentalReturn,
+            valueGrowthTitleText: "Value Growth",
+            valueGrowthValueText: formattedValueGrowth,
+            totalReturnTitleText: "Total Return on Investment",
+            totalReturnValueText: formattedTotalReturnOnInvestment,
+            disclaimerText: "Above figures are approximates and not guaranteed",
+            initialInvestmentValue: $initialInvestment,
+            holdingPeriodValue: $holdingPeriod,
+            onInvestmentChanged: { _ in onCalculateReturns() },
+            onHoldingPeriodChanged: { _ in onCalculateReturns() }
+        )
     }
 
     // MARK: - Computed Values
@@ -629,51 +818,24 @@ struct PropertyDetailOverviewSection: View {
         return (formatter.string(from: NSNumber(value: ppf)) ?? "\(Int(ppf))") + " AED"
     }
 
-    private var formattedInvestmentAmount: String {
+    private var formattedRentalReturn: String {
+        formatDecimal(rentalReturnAmount)
+    }
+
+    private var formattedValueGrowth: String {
+        formatDecimal(valueGrowthAmount)
+    }
+
+    private var formattedTotalReturnOnInvestment: String {
+        formatDecimal(totalReturnAmount)
+    }
+
+    private func formatDecimal(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: initialInvestment)) ?? "\(Int(initialInvestment))"
-    }
-
-    private var formattedProjectedTotalReturn: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "AED"
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: projectedTotalReturn)) ?? "AED \(Int(projectedTotalReturn))"
-    }
-
-    private var nextStepsCard: some View {
-        NextStepsCard(
-            title: "Next Steps",
-            steps: [
-                NextStepItem(
-                    title: "Receive Property Documents",
-                    description: "All investors receive share certificates, issued in their name, representing ownership in the company that holds the Title Deed for this property.",
-                    illustration: Image.nextStepsDocument
-                ),
-                NextStepItem(
-                    title: "Automatic Rent Payments",
-                    description: "Payments are sent monthly directly to your Bricks wallet. Reinvest or Withdraw, do anything you like!",
-                    illustration: Image.nextStepsRentPayment
-                ),
-                NextStepItem(
-                    title: "Transparency throughout",
-                    description: "Any commercial contracts or invoices charged to the property will be available in real time!",
-                    illustration: Image.nextStepsTransparency
-                ),
-                NextStepItem(
-                    title: "Be an owner, without the hassle",
-                    description: "As an owner, you enjoy rental income and Value Growth from the Dubai real estate market without ever having to manage the logistics.",
-                    illustration: Image.nextStepsOwnership
-                ),
-            ],
-            documents: investmentStrategyDocuments,
-            questionText: "Have more questions about this property?",
-            ctaTitle: "Message Us",
-            onCTA: { }
-        )
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
     }
 
     // MARK: - Tab Data

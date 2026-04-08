@@ -214,7 +214,7 @@ public struct AdditionalInfoTabsView<ContentView: View>: View {
             topLeadingRadius: 0,
             bottomLeadingRadius: 16,
             bottomTrailingRadius: 16,
-            topTrailingRadius: selectedIndex == tabs.count - 1 ? 0 : 16
+            topTrailingRadius: 0
         )
     }
 
@@ -229,9 +229,7 @@ public struct AdditionalInfoTabsView<ContentView: View>: View {
     }
 
     private func selectTab(at index: Int) {
-        withAnimation(.easeInOut(duration: 0.3)) {
-            selectedIndex = index
-        }
+        selectedIndex = index
     }
 
     private func cardOffset(for index: Int) -> CGFloat {
@@ -246,11 +244,11 @@ private struct AdditionalInfoTabsPreview: View {
 
     let sampleTabs: [AdditionalInfoTabModel] = [
         AdditionalInfoTabModel(
-            title: "Investment Strategy",
-            selectedColor: .tabBlue,
+            title: "How It Works",
+            selectedColor: .tabGreen,
             headerImageName: "infoCardChartPlus",
             headerIconName: "infoCardChartPlusIcon",
-            iconColor: .infoCardIconBlue
+            iconColor: .infoCardIconGreen
         ),
         AdditionalInfoTabModel(
             title: "Financials",
@@ -260,11 +258,11 @@ private struct AdditionalInfoTabsPreview: View {
             iconColor: .infoCardIconGold
         ),
         AdditionalInfoTabModel(
-            title: "Next Steps",
-            selectedColor: .tabGreen,
+            title: "Investment and Exit",
+            selectedColor: .tabBlue,
             headerImageName: "infoCardMap",
             headerIconName: "infoCardMapIcon",
-            iconColor: .infoCardIconGreen
+            iconColor: .infoCardIconBlue
         ),
     ]
 

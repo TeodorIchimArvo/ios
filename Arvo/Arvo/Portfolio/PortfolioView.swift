@@ -15,7 +15,6 @@ struct PortfolioView: View {
     @StateObject private var viewModel = PortfolioViewModel()
     @StateObject private var mapViewModel = MapTilerViewModel()
     @State private var showCalculator = false
-    @State private var showChart = false
     @State private var showEarnMore = false
     @State private var isBottomSheetExpanded: Bool = true // Default to expanded
 
@@ -97,12 +96,8 @@ struct PortfolioView: View {
             .sheet(isPresented: $showCalculator) {
                 PortfolioCalculatorSheet(
                     viewModel: viewModel,
-                    showCalculator: $showCalculator,
-                    showChart: $showChart
+                    showCalculator: $showCalculator
                 )
-            }
-            .sheet(isPresented: $showChart) {
-                PortfolioChartSheet(viewModel: viewModel)
             }
             .sheet(isPresented: $showEarnMore) {
                 EarnMoreSheet()
