@@ -61,11 +61,24 @@ public class VerificationBannerManager: ObservableObject {
         }
     }
 
+    /// Session-scoped flag — when the user taps "Do This Later" in the KYC flow,
+    /// we suppress all KYC UI (popups, toasts, banners) for the rest of this app
+    /// session. Resets automatically on next app launch (non-persisted).
+    private var suppressedUntilNextLaunch: Bool = false
+
     // MARK: - Singleton
     public static let shared = VerificationBannerManager()
 
     private init() {
         setupAuthListener()
+    }
+
+    /// Call this when user taps "Do This Later" — suppresses all KYC surfaces
+    /// for the remainder of this app session.
+    public func suppressUntilNextLaunch() {
+        print("📋 KYC: suppressed until next app launch (user tapped Do This Later)")
+        suppressedUntilNextLaunch = true
+        clearTransientKYCUI()
     }
 
     // MARK: - Private Methods
@@ -102,6 +115,12 @@ public class VerificationBannerManager: ObservableObject {
         guard !hasShownApprovedPopup else {
             print("📋 KYC: user already verified and acknowledged — skipping check")
             shouldShowBanner = false
+            return
+        }
+
+        // User tapped "Do This Later" — don't nag them this session.
+        guard !suppressedUntilNextLaunch else {
+            print("📋 KYC: suppressed for this session — skipping check")
             return
         }
 

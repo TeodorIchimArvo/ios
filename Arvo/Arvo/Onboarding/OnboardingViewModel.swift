@@ -1067,8 +1067,11 @@ public class OnboardingViewModel: ObservableObject {
             print("   - Skippable verification step: moving to next step")
             moveToNextStep()
         } else if configuration.flowType == .verification {
-            // For verification flow (identity/address), dismiss the view
-            print("   - Verification flow: completing onboarding and dismissing")
+            // For verification flow (identity/address), dismiss the view.
+            // Suppress all KYC UI for this session so the user isn't nagged
+            // immediately after they just said "do this later".
+            print("   - Verification flow: suppressing KYC UI, completing onboarding")
+            VerificationBannerManager.shared.suppressUntilNextLaunch()
             completeOnboarding()
         } else {
             // For other steps, move to next step

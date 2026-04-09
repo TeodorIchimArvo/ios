@@ -557,6 +557,7 @@ public class EdgeFunctionsService: ObservableObject {
 
             var request = URLRequest(url: url)
             request.httpMethod = method
+            request.timeoutInterval = 30
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue("application/json", forHTTPHeaderField: "Accept")
 
@@ -573,20 +574,29 @@ public class EdgeFunctionsService: ObservableObject {
 
             let (data, response) = try await URLSession.shared.data(for: request)
 
+            let rawBody = String(data: data, encoding: .utf8) ?? "<non-utf8>"
+            print("   - Response [\(method) \(path)]: \(rawBody.prefix(500))")
+
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw EdgeFunctionError.networkError("Invalid response type")
             }
 
             guard (200...299).contains(httpResponse.statusCode) else {
-                let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
-                print("❌ EdgeFunctionsService - HTTP \(httpResponse.statusCode): \(errorBody)")
-                throw EdgeFunctionError.httpError(statusCode: httpResponse.statusCode, body: errorBody)
+                print("❌ EdgeFunctionsService - HTTP \(httpResponse.statusCode): \(rawBody)")
+                throw EdgeFunctionError.httpError(statusCode: httpResponse.statusCode, body: rawBody)
             }
 
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
 
-            let result = try decoder.decode(T.self, from: data)
+            let result: T
+            do {
+                result = try decoder.decode(T.self, from: data)
+            } catch {
+                print("❌ EdgeFunctionsService - Decode failed for \(T.self): \(error)")
+                print("   - Raw body was: \(rawBody.prefix(1000))")
+                throw error
+            }
             print("✅ EdgeFunctionsService - Backend core \(method) \(path) succeeded")
             isLoading = false
             return result
