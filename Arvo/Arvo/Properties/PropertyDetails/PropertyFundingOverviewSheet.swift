@@ -168,7 +168,9 @@ struct PropertyFundingOverviewSheet: View {
 
 // MARK: - Preview
 
+#if DEBUG
 #Preview("Property Funding Overview") {
     PropertyFundingOverviewSheet(property: PropertyDetailsModel.mockProperty)
         .background(Color.uiBackground)
 }
+#endif
