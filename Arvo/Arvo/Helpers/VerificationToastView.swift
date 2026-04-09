@@ -12,20 +12,23 @@ enum VerificationToastType {
     case inProgress
     case complete
     case failed
+    case serviceUnavailable
 
     var title: String {
         switch self {
         case .inProgress: return "Verification in progress"
         case .complete: return "Verification complete"
         case .failed: return "Verification failed"
+        case .serviceUnavailable: return "Service Unavailable"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .inProgress: return "We'll notify you once it's complete"
+        case .inProgress: return "You may close this page and navigate to Arvo for the final status"
         case .complete: return "Your identity has been successfully verified."
         case .failed: return "Please try again"
+        case .serviceUnavailable: return "We are unable to offer Arvo services to you. Contact support for more information"
         }
     }
 
@@ -33,13 +36,13 @@ enum VerificationToastType {
         switch self {
         case .inProgress: return .uiBackground
         case .complete: return Color.secondaryGreen4.opacity(0.5)
-        case .failed: return Color(red: 1, green: 0.72, blue: 0.59).opacity(0.5)
+        case .failed, .serviceUnavailable: return Color(red: 1, green: 0.72, blue: 0.59).opacity(0.5)
         }
     }
 
     var titleSize: CGFloat {
         switch self {
-        case .inProgress: return 20
+        case .inProgress: return 18
         default: return 18
         }
     }
@@ -115,6 +118,10 @@ struct VerificationToastView: View {
                 .foregroundColor(.secondaryGreen2)
         case .failed:
             Image(systemName: "exclamationmark.circle.fill")
+                .font(.system(size: 16))
+                .foregroundColor(Color(red: 1, green: 0.43, blue: 0.25))
+        case .serviceUnavailable:
+            Image(systemName: "wifi.slash")
                 .font(.system(size: 16))
                 .foregroundColor(Color(red: 1, green: 0.43, blue: 0.25))
         }

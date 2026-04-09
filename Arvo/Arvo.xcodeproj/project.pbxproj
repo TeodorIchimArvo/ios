@@ -19,9 +19,8 @@
 		4C1287712E89A74900C26F95 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287702E89A74900C26F95 /* GoogleSignIn */; };
 		4C1287732E89A74900C26F95 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287722E89A74900C26F95 /* GoogleSignInSwift */; };
 		4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */; };
-		4C9CADAD2ECF42DB00032673 /* IdensicMobileSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4C9CADAC2ECF42DB00032673 /* IdensicMobileSDK */; };
-		4C9CADAF2ECF42DB00032673 /* IdensicMobileSDK_MRTDReader in Frameworks */ = {isa = PBXBuildFile; productRef = 4C9CADAE2ECF42DB00032673 /* IdensicMobileSDK_MRTDReader */; };
-		4C9CADB12ECF42DB00032673 /* IdensicMobileSDK_VideoIdent in Frameworks */ = {isa = PBXBuildFile; productRef = 4C9CADB02ECF42DB00032673 /* IdensicMobileSDK_VideoIdent */; };
+		4CBA86A42F7A82BF009844FA /* OndatoAutocapture in Frameworks */ = {isa = PBXBuildFile; productRef = 4CBA86A32F7A82BF009844FA /* OndatoAutocapture */; };
+		4CBA86A62F7A82BF009844FA /* OndatoSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4CBA86A52F7A82BF009844FA /* OndatoSDK */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -59,18 +58,17 @@
 				4C12876A2E89A43D00C26F95 /* Supabase in Frameworks */,
 				4C1287662E89A43D00C26F95 /* Realtime in Frameworks */,
 				3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */,
+				4CBA86A42F7A82BF009844FA /* OndatoAutocapture in Frameworks */,
 				4C1287602E89A43D00C26F95 /* Auth in Frameworks */,
-				4C9CADB12ECF42DB00032673 /* IdensicMobileSDK_VideoIdent in Frameworks */,
 				4C1287732E89A74900C26F95 /* GoogleSignInSwift in Frameworks */,
 				4C1287712E89A74900C26F95 /* GoogleSignIn in Frameworks */,
 				4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */,
-				4C9CADAF2ECF42DB00032673 /* IdensicMobileSDK_MRTDReader in Frameworks */,
 				4C1287642E89A43D00C26F95 /* PostgREST in Frameworks */,
 				4C1287622E89A43D00C26F95 /* Functions in Frameworks */,
 				3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */,
 				4C1287682E89A43D00C26F95 /* Storage in Frameworks */,
 				32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */,
-				4C9CADAD2ECF42DB00032673 /* IdensicMobileSDK in Frameworks */,
+				4CBA86A62F7A82BF009844FA /* OndatoSDK in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -135,9 +133,8 @@
 				4C1287692E89A43D00C26F95 /* Supabase */,
 				4C1287702E89A74900C26F95 /* GoogleSignIn */,
 				4C1287722E89A74900C26F95 /* GoogleSignInSwift */,
-				4C9CADAC2ECF42DB00032673 /* IdensicMobileSDK */,
-				4C9CADAE2ECF42DB00032673 /* IdensicMobileSDK_MRTDReader */,
-				4C9CADB02ECF42DB00032673 /* IdensicMobileSDK_VideoIdent */,
+				4CBA86A32F7A82BF009844FA /* OndatoAutocapture */,
+				4CBA86A52F7A82BF009844FA /* OndatoSDK */,
 			);
 			productName = Arvo;
 			productReference = 3263EAFA2E6AFE46005C7185 /* Arvo.app */;
@@ -178,7 +175,7 @@
 				32FE3EC02E7A99E000305589 /* XCRemoteSwiftPackageReference "maptiler-sdk-swift" */,
 				4C12875E2E89A43D00C26F95 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				4C12876F2E89A74900C26F95 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
-				4C9CADAB2ECF42DB00032673 /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */,
+				4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "ondato-sdk-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3263EAFB2E6AFE46005C7185 /* Products */;
@@ -474,12 +471,12 @@
 				minimumVersion = 1.0.2;
 			};
 		};
-		4C9CADAB2ECF42DB00032673 /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */ = {
+		4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "ondato-sdk-ios" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/SumSubstance/IdensicMobileSDK-iOS.git";
+			repositoryURL = "https://github.com/ondato/ondato-sdk-ios";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.39.1;
+				minimumVersion = 3.2.3;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -543,20 +540,15 @@
 			package = 4C8560B92E76ADFC00C4D37D /* XCRemoteSwiftPackageReference "SwiftUI-Tooltip" */;
 			productName = SwiftUITooltip;
 		};
-		4C9CADAC2ECF42DB00032673 /* IdensicMobileSDK */ = {
+		4CBA86A32F7A82BF009844FA /* OndatoAutocapture */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 4C9CADAB2ECF42DB00032673 /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */;
-			productName = IdensicMobileSDK;
+			package = 4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "ondato-sdk-ios" */;
+			productName = OndatoAutocapture;
 		};
-		4C9CADAE2ECF42DB00032673 /* IdensicMobileSDK_MRTDReader */ = {
+		4CBA86A52F7A82BF009844FA /* OndatoSDK */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 4C9CADAB2ECF42DB00032673 /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */;
-			productName = IdensicMobileSDK_MRTDReader;
-		};
-		4C9CADB02ECF42DB00032673 /* IdensicMobileSDK_VideoIdent */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 4C9CADAB2ECF42DB00032673 /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */;
-			productName = IdensicMobileSDK_VideoIdent;
+			package = 4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "ondato-sdk-ios" */;
+			productName = OndatoSDK;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

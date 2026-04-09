@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 import Combine
 import Networking
 
@@ -16,12 +17,49 @@ public class VerificationBannerManager: ObservableObject {
     @Published var activeToast: VerificationToastType?
     @Published var showProgressPopup: Bool = false
     @Published var popupState: VerificationPopupState = .inProgress
+    @Published var activeNoticeSheet: KYCNoticeSheetKind?
 
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
     private let authService = AuthService.shared
     private let databaseService = DatabaseService.shared
+    private let edgeFunctionsService = EdgeFunctionsService.shared
     private var pollingTask: Task<Void, Never>?
+
+    // MARK: - One-shot popup persistence
+    //
+    // The "Your KYC is in progress" sheet and the "Verification complete" sheet are
+    // both designed to appear ONCE per user. After the user dismisses either, the
+    // persistent toast (for in-progress) takes over, or — for the complete state —
+    // we go fully silent and stop checking. Flags are user-scoped so a logout +
+    // login as a different account starts fresh.
+
+    private func userScopedKey(_ base: String) -> String? {
+        guard let userId = authService.currentUser?.id else { return nil }
+        return "\(base)_\(userId.uuidString)"
+    }
+
+    private var hasShownInProgressPopup: Bool {
+        get {
+            guard let key = userScopedKey("kyc_inprogress_popup_shown") else { return false }
+            return UserDefaults.standard.bool(forKey: key)
+        }
+        set {
+            guard let key = userScopedKey("kyc_inprogress_popup_shown") else { return }
+            UserDefaults.standard.set(newValue, forKey: key)
+        }
+    }
+
+    private var hasShownApprovedPopup: Bool {
+        get {
+            guard let key = userScopedKey("kyc_approved_popup_shown") else { return false }
+            return UserDefaults.standard.bool(forKey: key)
+        }
+        set {
+            guard let key = userScopedKey("kyc_approved_popup_shown") else { return }
+            UserDefaults.standard.set(newValue, forKey: key)
+        }
+    }
 
     // MARK: - Singleton
     public static let shared = VerificationBannerManager()
@@ -50,38 +88,135 @@ public class VerificationBannerManager: ObservableObject {
 
     // MARK: - Public Methods
 
-    /// Check if the user needs to complete verification
+    /// Check the user's KYC state on the new backend and dispatch the right UI.
+    /// Called automatically on auth, and can be called manually by any screen that
+    /// needs to react to the latest applicant state.
     public func checkVerificationStatus() async {
-        guard authService.isAuthenticated,
-              let userId = authService.currentUser?.id else {
+        guard authService.isAuthenticated, authService.currentUser?.id != nil else {
             shouldShowBanner = false
             return
         }
 
+        // Once the user has acknowledged the "Verification complete" popup, we
+        // never poll the backend again for them. They're verified — we're done.
+        guard !hasShownApprovedPopup else {
+            print("📋 KYC: user already verified and acknowledged — skipping check")
+            shouldShowBanner = false
+            return
+        }
+
+        let onboardingCompleted = OnboardingManager.shared.onboardingCompleted
+        guard onboardingCompleted else {
+            shouldShowBanner = false
+            return
+        }
+
+        // Small delay so the banner doesn't pop up the instant the user lands on a screen
+        try? await Task.sleep(nanoseconds: 1_750_000_000)
+
         do {
-            // Fetch user's profile
-            let profile = try await databaseService.fetchProfile(userId: userId)
-
-            // Show banner if user is not verified
-            let isVerified = profile?.kycStatus == .verified
-            let onboardingCompleted = OnboardingManager.shared.onboardingCompleted
-
-            // Show banner only if:
-            // 1. Onboarding is completed
-            // 2. User is not verified
-            try await Task.sleep(nanoseconds: 1_750_000_000)
+            let status = try await edgeFunctionsService.getKycStatus()
+            print("📋 KYC status from backend: \(status.status)")
+            dispatchUI(for: status)
+        } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 404 {
+            // No applicant yet — user hasn't started KYC. Show the "Get Verified" banner.
+            print("📋 No applicant on backend — showing Get Verified banner")
             withAnimation(.easeInOut(duration: 0.3)) {
-                shouldShowBanner = onboardingCompleted && !isVerified
+                shouldShowBanner = true
             }
-
-            print("📋 Verification Banner: onboarding=\(onboardingCompleted), verified=\(isVerified), showing=\(shouldShowBanner)")
         } catch {
-            print("❌ Failed to fetch profile for verification check: \(error.localizedDescription)")
-            // If profile fetch fails, assume not verified and show banner
+            print("❌ Failed to fetch /kyc/status: \(error.localizedDescription)")
+            // Conservative fallback: show the banner so the user can retry
             withAnimation(.easeInOut(duration: 0.3)) {
-                shouldShowBanner = OnboardingManager.shared.onboardingCompleted
+                shouldShowBanner = true
             }
         }
+    }
+
+    /// Public dispatcher: maps a `KYCStatusResponse` to the right UI surface.
+    /// Each backend `ApplicantStatus` corresponds to one Figma screen we already built.
+    public func dispatchUI(for status: KYCStatusResponse) {
+        // Clear any stale UI before deciding what to show
+        clearTransientKYCUI()
+
+        guard let applicantStatus = status.applicantStatus else {
+            print("⚠️ Unknown applicant status: \(status.status) — showing Get Verified banner")
+            withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }
+            return
+        }
+
+        switch applicantStatus {
+        case .draft:
+            // User started but hasn't submitted pre-screening yet — prompt them
+            print("📋 Status: DRAFT → Get Verified banner")
+            withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }
+
+        case .preScreeningFailed:
+            // Citizenship blocked or backend rejected pre-screening
+            print("📋 Status: PRE_SCREENING_FAILED → Service Unavailable toast")
+            showServiceUnavailableToast()
+
+        case .kycInProgress:
+            // Verification submitted to Ondato but not yet decided.
+            // First time the user lands here we show the full "Your KYC is in
+            // progress" popup. After they close it, we never show that popup form
+            // again — only the small persistent toast on subsequent app opens or
+            // state checks.
+            if hasShownInProgressPopup {
+                print("📋 Status: KYC_IN_PROGRESS → in-progress toast (popup already seen)")
+                withAnimation(.easeInOut(duration: 0.3)) { activeToast = .inProgress }
+            } else {
+                print("📋 Status: KYC_IN_PROGRESS → in-progress popup (first time)")
+                popupState = .inProgress
+                withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
+            }
+
+        case .kycRejected:
+            // First rejection — let the user try again
+            print("📋 Status: KYC_REJECTED → Verification Issue (retry) sheet")
+            popupState = .verificationIssue
+            withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
+
+        case .pendingEdd, .eddRejected:
+            // Manual review required — close-only sheet
+            print("📋 Status: \(applicantStatus.rawValue) → Verification Issue (escalated) sheet")
+            popupState = .verificationIssueEscalated
+            withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
+
+        case .approved:
+            // Verified. First time we see this we show the celebratory
+            // "Verification complete" popup. After the user dismisses it, we
+            // mark them as fully done and never show this popup, banner, or
+            // toast again — and we stop polling the backend entirely.
+            if hasShownApprovedPopup {
+                print("📋 Status: APPROVED → silent (popup already acknowledged)")
+                withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = false }
+                stopPolling()
+            } else {
+                print("📋 Status: APPROVED → Verification complete popup (first time)")
+                popupState = .complete
+                withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
+            }
+
+        case .frozen:
+            // Account frozen by ops — show frozen sheet
+            print("📋 Status: FROZEN → Account Frozen sheet")
+            showAccountFrozenSheet()
+
+        case .reVerificationRequired:
+            // Documents expiring or expired — show document expiring sheet
+            print("📋 Status: RE_VERIFICATION_REQUIRED → Document Expiring sheet")
+            showDocumentExpiringSheet()
+        }
+    }
+
+    /// Hide all transient KYC UI (popups, sheets, banners). Called before dispatching
+    /// a new state so we never end up with two overlapping surfaces.
+    private func clearTransientKYCUI() {
+        if showProgressPopup { showProgressPopup = false }
+        if activeNoticeSheet != nil { activeNoticeSheet = nil }
+        if activeToast != nil { activeToast = nil }
+        if shouldShowBanner { shouldShowBanner = false }
     }
 
     /// Manually dismiss the banner (but it will reappear on next app open if still not verified)
@@ -115,9 +250,12 @@ public class VerificationBannerManager: ObservableObject {
         startPollingVerificationStatus()
     }
 
-    /// Close the popup and show the in-progress toast instead
+    /// Close the popup and show the in-progress toast instead.
+    /// Also marks the popup as "seen" so it won't appear again — only the toast
+    /// will surface on subsequent state checks while still in progress.
     public func closePopupShowToast() {
         print("🔄 VerificationBannerManager - Closing popup, showing toast")
+        hasShownInProgressPopup = true
         withAnimation(.easeInOut(duration: 0.3)) {
             showProgressPopup = false
         }
@@ -146,6 +284,69 @@ public class VerificationBannerManager: ObservableObject {
         }
     }
 
+    /// Transition the popup to the "Verification Issue" state (single failure - retry)
+    public func showVerificationIssuePopup() {
+        print("⚠️ VerificationBannerManager - Verification issue (retry)")
+        stopPolling()
+        withAnimation(.easeInOut(duration: 0.3)) {
+            popupState = .verificationIssue
+            showProgressPopup = true
+        }
+    }
+
+    /// Transition the popup to the "Verification Issue" escalated state (manual review)
+    public func showVerificationIssueEscalatedPopup() {
+        print("⚠️ VerificationBannerManager - Verification issue (escalated)")
+        stopPolling()
+        withAnimation(.easeInOut(duration: 0.3)) {
+            popupState = .verificationIssueEscalated
+            showProgressPopup = true
+        }
+    }
+
+    /// Show the "Service Unavailable" toast
+    public func showServiceUnavailableToast() {
+        print("⛔ VerificationBannerManager - Service unavailable (toast)")
+        stopPolling()
+        withAnimation(.easeInOut(duration: 0.3)) {
+            showProgressPopup = false
+            activeToast = .serviceUnavailable
+        }
+    }
+
+    // MARK: - KYC Notice Sheets (Wallet / Checkout / etc.)
+
+    /// Show the "Account is Not Verified yet" sheet
+    public func showNotVerifiedYetSheet() {
+        print("📋 VerificationBannerManager - Showing 'Not Verified Yet' sheet")
+        withAnimation(.easeInOut(duration: 0.3)) {
+            activeNoticeSheet = .notVerifiedYet
+        }
+    }
+
+    /// Show the "Document Expiring" sheet
+    public func showDocumentExpiringSheet() {
+        print("📋 VerificationBannerManager - Showing 'Document Expiring' sheet")
+        withAnimation(.easeInOut(duration: 0.3)) {
+            activeNoticeSheet = .documentExpiring
+        }
+    }
+
+    /// Show the "Your account was frozen" sheet
+    public func showAccountFrozenSheet() {
+        print("📋 VerificationBannerManager - Showing 'Account Frozen' sheet")
+        withAnimation(.easeInOut(duration: 0.3)) {
+            activeNoticeSheet = .accountFrozen
+        }
+    }
+
+    /// Dismiss any active notice sheet
+    public func dismissNoticeSheet() {
+        withAnimation(.easeInOut(duration: 0.3)) {
+            activeNoticeSheet = nil
+        }
+    }
+
     /// Dismiss any active toast
     public func dismissToast() {
         withAnimation(.easeInOut(duration: 0.3)) {
@@ -153,8 +354,19 @@ public class VerificationBannerManager: ObservableObject {
         }
     }
 
-    /// Dismiss the popup entirely (e.g. after "Proceed To Checkout")
+    /// Dismiss the popup entirely (e.g. after "Proceed To Checkout").
+    /// If the popup was the "Verification complete" state, mark the user as fully
+    /// acknowledged so we never show this popup, banner, or toast again — and
+    /// stop all polling. They're verified, we're done.
     public func dismissPopup() {
+        if popupState == .complete {
+            print("✅ Verification complete popup acknowledged — locking KYC UI off forever")
+            hasShownApprovedPopup = true
+            // Belt and suspenders: also clear any other transient KYC UI
+            shouldShowBanner = false
+            activeToast = nil
+            activeNoticeSheet = nil
+        }
         withAnimation(.easeInOut(duration: 0.3)) {
             showProgressPopup = false
         }
@@ -222,5 +434,56 @@ public class VerificationBannerManager: ObservableObject {
     private func stopPolling() {
         pollingTask?.cancel()
         pollingTask = nil
+    }
+}
+
+// MARK: - KYC Notice Sheet Kind
+
+enum KYCNoticeSheetKind: Identifiable {
+    case notVerifiedYet
+    case documentExpiring
+    case accountFrozen
+
+    var id: String {
+        switch self {
+        case .notVerifiedYet: return "notVerifiedYet"
+        case .documentExpiring: return "documentExpiring"
+        case .accountFrozen: return "accountFrozen"
+        }
+    }
+
+    @MainActor
+    func toType(manager: VerificationBannerManager) -> KYCNoticeSheetType {
+        switch self {
+        case .notVerifiedYet:
+            return .notVerifiedYet(
+                getVerified: {
+                    manager.dismissNoticeSheet()
+                    manager.startVerification()
+                },
+                doThisLater: {
+                    manager.dismissNoticeSheet()
+                }
+            )
+        case .documentExpiring:
+            return .documentExpiring(
+                updateDocuments: {
+                    manager.dismissNoticeSheet()
+                    manager.startVerification()
+                },
+                remindLater: {
+                    manager.dismissNoticeSheet()
+                }
+            )
+        case .accountFrozen:
+            return .accountFrozen(
+                contactSupport: {
+                    manager.dismissNoticeSheet()
+                    if let url = URL(string: "mailto:support@arvo.app") {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            )
+        }
     }
 }

@@ -21,19 +21,21 @@ public struct OnboardingView: View {
             // Main content
             VStack(spacing: 0) {
                 // Progress indicator (optional) - hide on email entry, sign-in and sign-up first screens
+                // Also hide for verification flow (rendered inside the card top bar instead)
                 if viewModel.configuration.steps.count > 1 &&
+                   viewModel.configuration.flowType != .verification &&
                    !((viewModel.currentStep == .emailEntry || viewModel.currentStep == .signIn || viewModel.currentStep == .signUp) && viewModel.currentStepIndex == 0) {
                     progressIndicator
                         .padding(.top, 20)
                         .padding(.horizontal, 20)
                 }
-                
+
                 // Step content
                 stepContentView
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, viewModel.configuration.flowType == .verification ? 0 : 20)
         .background(backgroundView)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .contentShape(Rectangle())
@@ -64,40 +66,62 @@ public struct OnboardingView: View {
     
     // MARK: - Progress Indicator
     private var progressIndicator: some View {
-        HStack(spacing: 8) {
-                ForEach(0..<viewModel.configuration.steps.count, id: \.self) { index in
-                Circle()
+        HStack(spacing: 6) {
+            ForEach(0..<viewModel.configuration.steps.count, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 2)
                     .fill(index <= viewModel.currentStepIndex ? Color.primaryOrange : Color.filterBorderGray)
-                    .frame(width: 8, height: 8)
-                    .scaleEffect(index == viewModel.currentStepIndex ? 1.2 : 1.0)
+                    .frame(width: index == viewModel.currentStepIndex ? 24 : 16, height: 4)
                     .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.3), value: viewModel.currentStepIndex)
             }
         }
     }
     
     // MARK: - Step Content View
+    @ViewBuilder
     private var stepContentView: some View {
-        GeometryReader { geometry in
-            HStack(spacing: 0) {
-                ForEach(Array(viewModel.configuration.steps.enumerated()), id: \.offset) { index, step in
-                    stepView(for: step, at: index)
-                        .frame(width: geometry.size.width)
-                        .offset(x: CGFloat(index - viewModel.currentStepIndex) * geometry.size.width)
+        if viewModel.configuration.flowType == .verification {
+            // Verification flow: render only current step. The card stays put;
+            // its inner content cross-fades/slides when the step changes.
+            verificationStepContent
+        } else {
+            // Other flows: full horizontal slider with all steps
+            GeometryReader { geometry in
+                HStack(spacing: 0) {
+                    ForEach(Array(viewModel.configuration.steps.enumerated()), id: \.offset) { index, step in
+                        stepView(for: step, at: index)
+                            .frame(width: geometry.size.width)
+                            .offset(x: CGFloat(index - viewModel.currentStepIndex) * geometry.size.width)
+                    }
                 }
+                .offset(x: -CGFloat(viewModel.currentStepIndex) * geometry.size.width)
+                .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.4), value: viewModel.currentStepIndex)
             }
-            .offset(x: -CGFloat(viewModel.currentStepIndex) * geometry.size.width)
-            .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.4), value: viewModel.currentStepIndex)
+            .clipped()
         }
-        .clipped()
+    }
+
+    // Verification flow: docked card at bottom, content swaps in place
+    private var verificationStepContent: some View {
+        GeometryReader { geometry in
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                stepCard(for: viewModel.currentStep, geometry: geometry)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .ignoresSafeArea(edges: .bottom)
     }
     
     // MARK: - Individual Step View
     private func stepView(for step: OnboardingStep, at index: Int) -> some View {
         GeometryReader { geometry in
-            VStack {
+            VStack(spacing: 0) {
                 Spacer()
                 stepCard(for: step, geometry: geometry)
-                Spacer()
+                // Center vertically for non-verification flows; dock to bottom for verification
+                if viewModel.configuration.flowType != .verification {
+                    Spacer()
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -146,104 +170,149 @@ public struct OnboardingView: View {
         @State private var cardFrame: CGRect = .zero
         
         var body: some View {
+            let isVerification = viewModel.configuration.flowType == .verification
             VStack(spacing: 0) {
                 // Top bar with icon/step counter and close button
                 let shouldUseCenterAlignment = step == .welcome || step == .emailEntry || step == .signIn || step == .signUp || step == .confirmCode || step == .verified
-                
-                HStack(alignment: .top) {
-                    // Icon and step counter (left-aligned for non-center steps)
-                    if !shouldUseCenterAlignment {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Image.arvoLogo
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(width: 40, height: 40)
-                            
-                            // Step counter (for all flows with multiple steps)
-                            if viewModel.configuration.steps.count > 1 {
-                                HStack(spacing: 8) {
+
+                if isVerification {
+                    // Verification top bar: logo on LEFT, [clock + stepper] stacked on RIGHT
+                    let totalSteps = viewModel.configuration.steps.count
+                    let remaining = max(1, totalSteps - viewModel.currentStepIndex)
+                    HStack(alignment: .center) {
+                        Image.arvoLogo
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 35, height: 36)
+
+                        Spacer()
+
+                        VStack(alignment: .trailing, spacing: 8) {
+                            // Clock + time
+                            HStack(spacing: 2) {
+                                Image(systemName: "clock")
+                                    .font(.system(size: 12))
+                                Text("\(remaining) min")
+                                    .font(.blinkerSemiBold(size: 14))
+                            }
+                            .foregroundColor(Color(red: 37/255, green: 35/255, blue: 34/255)) // #252322
+
+                            // Stepper bars (all same width: 24x4, gap 8px)
+                            HStack(spacing: 8) {
+                                ForEach(0..<totalSteps, id: \.self) { index in
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(index <= viewModel.currentStepIndex
+                                              ? Color.primaryOrange
+                                              : Color(red: 214/255, green: 207/255, blue: 204/255)) // #d6cfcc
+                                        .frame(width: 24, height: 4)
+                                        .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.3), value: viewModel.currentStepIndex)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, 24)
+                    .padding(.bottom, 16)
+                    .padding(.horizontal, 16)
+                } else {
+                    HStack(alignment: .top) {
+                        // Icon and step counter (left-aligned for non-center steps)
+                        if !shouldUseCenterAlignment {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Image.arvoLogo
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fit)
+                                    .frame(width: 40, height: 40)
+
+                                if viewModel.configuration.steps.count > 1 {
                                     (Text("STEP \(viewModel.currentStepIndex + 1)")
                                         .font(.blinkerBold(size: 12))
                                         .foregroundColor(.textVeryDarkGray)
                                     + Text(" / \(viewModel.configuration.steps.count)")
                                         .font(.blinkerSemiBold(size: 12))
                                         .foregroundColor(.gray))
-
-                                    // Time estimate on first step of verification flow
-                                    if viewModel.currentStepIndex == 0 && viewModel.configuration.flowType == .verification {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "clock")
-                                                .font(.system(size: 11))
-                                            Text("5 min")
-                                                .font(.blinker(size: 12))
-                                        }
-                                        .foregroundColor(.gray)
-                                    }
                                 }
                             }
+                            .padding(.top, 16)
+                            .padding(.leading, 20)
                         }
-                        .padding(.top, 16)
-                        .padding(.leading, 20)
-                    }
-                    
-                    Spacer()
-                    
-                // Close button (for verification flow)
-                if viewModel.configuration.flowType == .verification {
-                        Button(action: {
-                            viewModel.handleAction(.close)
-                        }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.blinker(size: 24))
-                                .foregroundColor(.gray)
-                        }
-                        .padding(.top, 16)
-                        .padding(.trailing, 20)
+
+                        Spacer()
                     }
                 }
                 
-                // Header (tappable to dismiss keyboard)
-                header()
-                    .padding(.top, viewModel.configuration.flowType == .verification ? 8 : (shouldUseCenterAlignment ? 20 : 8))
-                    .padding(.horizontal, 20)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        dismissKeyboard()
+                // Body: header + content + actions.
+                // For verification flow this group is keyed by step so it animates
+                // smoothly when the user advances/back-navigates.
+                Group {
+                    VStack(spacing: 0) {
+                        // Header (tappable to dismiss keyboard)
+                        header()
+                            .padding(.top, isVerification ? 0 : (shouldUseCenterAlignment ? 20 : 8))
+                            .padding(.horizontal, isVerification ? 16 : 20)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                dismissKeyboard()
+                            }
+                            .allowsHitTesting(true)
+
+                        // Content and actions with conditional scrolling
+                        ConditionalScrollView(
+                            maxHeight: maxHeight,
+                            keyboardHeight: keyboardHeight,
+                            focusedFieldFrame: focusedFieldFrame,
+                            cardFrame: cardFrame,
+                            content: {
+                                VStack(spacing: 0) {
+                                    // Content
+                                    content()
+                                        .padding(.horizontal, isVerification ? 16 : 20)
+                                        .padding(.top, isVerification ? 24 : 16)
+                                        .background(
+                                            GeometryReader { geometry in
+                                                Color.clear
+                                                    .preference(key: FocusedFieldPreferenceKey.self, value: geometry.frame(in: .named("cardContent")))
+                                            }
+                                        )
+
+                                    // Actions
+                                    actions()
+                                        .padding(.horizontal, isVerification ? 16 : 20)
+                                        .padding(.top, isVerification ? 24 : 20)
+                                        .padding(.bottom, isVerification ? 12 : 20)
+                                }
+                                .coordinateSpace(name: "cardContent")
+                            }
+                        )
                     }
-                    .allowsHitTesting(true)
-                
-                // Content and actions with conditional scrolling
-                ConditionalScrollView(
-                    maxHeight: maxHeight,
-                    keyboardHeight: keyboardHeight,
-                    focusedFieldFrame: focusedFieldFrame,
-                    cardFrame: cardFrame,
-                    content: {
-                        VStack(spacing: 0) {
-                            // Content
-                            content()
-                                .padding(.horizontal, 20)
-                                .padding(.top, 16)
-                                .background(
-                                    GeometryReader { geometry in
-                                        Color.clear
-                                            .preference(key: FocusedFieldPreferenceKey.self, value: geometry.frame(in: .named("cardContent")))
-                                    }
-                                )
-                            
-                            // Actions
-                            actions()
-                                .padding(.horizontal, 20)
-                                .padding(.top, 20)
-                                .padding(.bottom, 20)
-                        }
-                        .coordinateSpace(name: "cardContent")
-                    }
+                }
+                .id(isVerification ? "step-\(viewModel.currentStepIndex)" : "static")
+                .transition(
+                    isVerification
+                    ? .asymmetric(
+                        insertion: .move(edge: .trailing).combined(with: .opacity),
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                      )
+                    : .identity
                 )
+                .animation(.easeInOut(duration: 0.35), value: viewModel.currentStepIndex)
+
+                // Drag handle indicator at bottom for verification flow
+                if isVerification {
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color(red: 136/255, green: 136/255, blue: 134/255)) // #888886
+                        .frame(width: 64, height: 4)
+                        .padding(.top, 6)
+                        .padding(.bottom, 12)
+                }
             }
             .frame(maxWidth: .infinity)
-            .background(Color.white)
-            .cornerRadius(16)
+            .background(
+                // For verification flow, extend the white background through the bottom
+                // safe area so there's no visible gap between the card and the screen edge.
+                Color.white
+                    .ignoresSafeArea(edges: isVerification ? .bottom : [])
+            )
+            .clipShape(cardShape(isVerification: isVerification))
             .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
             .scaleEffect(isAnimating ? 0.95 : 1.0)
             .animation(.easeInOut(duration: 0.1), value: isAnimating)
@@ -253,7 +322,7 @@ public struct OnboardingView: View {
                         .preference(key: CardFramePreferenceKey.self, value: geometry.frame(in: .global))
                 }
             )
-            .offset(y: keyboardHeight > 0 ? -min(keyboardHeight * 0.5, 150) : 0)
+            .offset(y: keyboardOffset(isVerification: isVerification))
             .animation(.easeOut(duration: 0.25), value: keyboardHeight)
             .onTapGesture {
                 // Dismiss keyboard when tapping on card background (non-interactive areas)
@@ -285,6 +354,39 @@ public struct OnboardingView: View {
         // Helper function to dismiss keyboard
         private func dismissKeyboard() {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+
+        private func cardShape(isVerification: Bool) -> AnyShape {
+            if isVerification {
+                return AnyShape(UnevenRoundedRectangle(
+                    topLeadingRadius: 32,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: 32
+                ))
+            } else {
+                return AnyShape(RoundedRectangle(cornerRadius: 16))
+            }
+        }
+
+        private func keyboardOffset(isVerification: Bool) -> CGFloat {
+            guard keyboardHeight > 0 else { return 0 }
+            if isVerification {
+                // Stick the card's bottom to the top of the keyboard. The bottom
+                // ~60pt of the card (back button + drag handle area) gets covered
+                // by the keyboard, leaving the field, primary button visible.
+                let safeBottom = UIApplication.shared.connectedScenes
+                    .compactMap { $0 as? UIWindowScene }
+                    .first?
+                    .windows
+                    .first(where: { $0.isKeyWindow })?
+                    .safeAreaInsets.bottom ?? 0
+                let backButtonCover: CGFloat = 60
+                return -max(0, keyboardHeight - safeBottom - backButtonCover)
+            } else {
+                // Other flows: keep the existing partial-shift behavior
+                return -min(keyboardHeight * 0.5, 150)
+            }
         }
     }
     
@@ -401,7 +503,8 @@ public struct OnboardingView: View {
     // MARK: - Step Header
     @ViewBuilder
     private func stepHeader(for step: OnboardingStep) -> some View {
-        VStack(spacing: 16) {
+        let isVerification = viewModel.configuration.flowType == .verification
+        VStack(alignment: .leading, spacing: isVerification ? 8 : 16) {
             // Logo centered (only for center-aligned steps)
             let shouldUseCenterAlignment = step == .welcome || step == .emailEntry || step == .signIn || step == .signUp || step == .confirmCode || step == .verified
             
@@ -428,17 +531,18 @@ public struct OnboardingView: View {
             // Title (only if not empty)
             if !step.title.isEmpty {
                 Text(step.title)
-                    .font(.blinkerBold(size: 24))
-                    .foregroundColor(.black)
+                    .font(isVerification ? .blinkerBold(size: 30) : .blinkerBold(size: 24))
+                    .tracking(isVerification ? -0.3 : 0)
+                    .foregroundColor(isVerification ? Color(red: 76/255, green: 71/255, blue: 68/255) : .black) // #4c4744
                     .multilineTextAlignment(textAlignment)
                     .frame(maxWidth: .infinity, alignment: shouldUseCenterAlignment ? .center : .leading)
             }
-            
+
             // Subtitle (only if not empty)
             if !step.subtitle.isEmpty {
                 Text(step.subtitle)
-                    .font(.blinker(size: 16))
-                    .foregroundColor(.gray)
+                    .font(isVerification ? .blinker(size: 16) : .blinker(size: 16))
+                    .foregroundColor(isVerification ? Color(red: 106/255, green: 99/255, blue: 95/255) : .gray) // #6a635f
                     .multilineTextAlignment(textAlignment)
                     .lineLimit(nil)
                     .frame(maxWidth: .infinity, alignment: shouldUseCenterAlignment ? .center : .leading)
@@ -464,6 +568,8 @@ public struct OnboardingView: View {
             CreateAccountStepView(viewModel: viewModel)
         case .phoneNumber:
             PhoneNumberStepView(viewModel: viewModel)
+        case .citizenship:
+            CitizenshipStepView(viewModel: viewModel)
         case .employmentStatus:
             EmploymentStatusStepView(viewModel: viewModel)
         case .employmentDetails:
@@ -503,7 +609,8 @@ public struct OnboardingView: View {
     
     // MARK: - Step Actions
     private func stepActions(for step: OnboardingStep) -> some View {
-        VStack(spacing: 12) {
+        let isVerification = viewModel.configuration.flowType == .verification
+        return VStack(spacing: isVerification ? 12 : 12) {
             // Primary action
             if step != .resetLinkSent {
                 primaryActionButton(for: step)
@@ -525,7 +632,8 @@ public struct OnboardingView: View {
         let (title, action) = primaryActionInfo(for: step)
         let isLoading = viewModel.state == .loading && step == .createAccount
         let isValid = viewModel.validateCurrentStep()
-        
+        let isVerification = viewModel.configuration.flowType == .verification
+
         if isLoading {
             // Show loading button with spinner for createAccount step
             Button(action: {}) {
@@ -546,6 +654,15 @@ public struct OnboardingView: View {
             }
             .disabled(true)
             .frame(maxWidth: .infinity)
+        } else if isVerification {
+            // KYC primary button (44px height, 12px radius, 60% opacity when disabled)
+            KYCPrimaryButton(
+                title: title,
+                isEnabled: viewModel.state != .loading && isValid
+            ) {
+                guard isValid else { return }
+                action()
+            }
         } else {
             PrimaryButton(
                 title: title,
@@ -589,33 +706,18 @@ public struct OnboardingView: View {
                     viewModel.handleAction(.doThisLater)
                 }
             )
+        case .citizenship:
+            KYCSecondaryButton(title: "Do This Later") {
+                viewModel.handleAction(.doThisLater)
+            }
         case .phoneNumber:
-            PrimaryButton(
-                title: "Do this later",
-                style: .secondary,
-                widthMode: .fullWidth,
-                action: {
-                    viewModel.handleAction(.doThisLater)
-                }
-            )
+            KYCSecondaryButton(title: "Do This Later") {
+                viewModel.handleAction(.doThisLater)
+            }
         case .verifyIdentity:
-            PrimaryButton(
-                title: "Do this later",
-                style: .secondary,
-                widthMode: .fullWidth,
-                action: {
-                    viewModel.handleAction(.doThisLater)
-                }
-            )
-        case .verifyAccount:
-            PrimaryButton(
-                title: "Do this later",
-                style: .secondary,
-                widthMode: .fullWidth,
-                action: {
-                    viewModel.handleAction(.doThisLater)
-                }
-            )
+            KYCSecondaryButton(title: "Do This Later") {
+                viewModel.handleAction(.doThisLater)
+            }
         case .residentialSituation:
             PrimaryButton(
                 title: "Do this later",
@@ -756,8 +858,8 @@ public struct OnboardingView: View {
             return ("Confirm Code", { viewModel.handleAction(.next) })
         case .createAccount:
             return ("Continue", { viewModel.handleAction(.next) })
-        case .phoneNumber, .employmentStatus, .employmentDetails, .employerAddress, .workDetails, .wealthSource:
-            return ("Next step", { viewModel.handleAction(.next) })
+        case .citizenship, .phoneNumber, .employmentStatus, .employmentDetails, .employerAddress, .workDetails, .wealthSource:
+            return ("Next Step", { viewModel.handleAction(.next) })
         case .investmentAmount:
             return ("Next step", { viewModel.handleAction(.next) })
         case .verifyAccount:

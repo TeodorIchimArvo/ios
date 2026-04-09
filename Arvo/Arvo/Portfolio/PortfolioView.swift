@@ -227,40 +227,44 @@ struct PortfolioView: View {
     
     // MARK: - Portfolio Value Card
     private var portfolioValueCard: some View {
-        VStack(alignment: .center, spacing: 0) {
+        let labelMuted = Color(red: 130/255, green: 123/255, blue: 119/255) // #827b77
+        let valueDark = Color(red: 76/255, green: 71/255, blue: 68/255)    // #4c4744
+        let badgeBg = Color(red: 239/255, green: 239/255, blue: 239/255)    // #efefef
+        let badgeText = Color(red: 95/255, green: 130/255, blue: 0/255)      // #5f8200
+        return VStack(alignment: .center, spacing: 0) {
             // Portfolio Value
-            VStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .center, spacing: 4) {
                 Text("Portfolio Value")
-                    .font(.blinker(size: 18))
-                    .foregroundColor(.black)
+                    .font(.blinker(size: 16))
+                    .foregroundColor(Color(red: 37/255, green: 35/255, blue: 34/255))
 
-                CurrencyText.bold(value: viewModel.portfolioValue, size: 40, color: .black)
+                CurrencyText.semiBold(value: viewModel.portfolioValue, size: 36, color: Color(red: 37/255, green: 35/255, blue: 34/255))
             }
             .padding(.top, 20)
 
             // Principal Invested
-            HStack {
+            HStack(spacing: 4) {
                 Spacer()
 
                 Text("Principal Invested")
-                    .font(.blinker(size: 17))
-                    .foregroundColor(.black)
+                    .font(.blinker(size: 14))
+                    .foregroundColor(labelMuted)
 
-                HStack(alignment: .bottom, spacing: 4) {
-                    CurrencyText.semiBold(value: viewModel.principalInvested, size: 17, color: .black)
+                HStack(spacing: 4) {
+                    CurrencyText.semiBold(value: viewModel.principalInvested, size: 14, color: valueDark)
 
                     Text("+\(Int(viewModel.principalGrowthPercentage))%")
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundColor(.secondaryGreen2)
-                        .padding(.horizontal, 6)
+                        .font(.blinkerSemiBold(size: 12))
+                        .foregroundColor(badgeText)
+                        .padding(.horizontal, 4)
                         .padding(.vertical, 2)
-                        .background(Color.backgroundLightGray)
+                        .background(badgeBg)
                         .cornerRadius(4)
                 }
 
                 Spacer()
             }
-            .padding(.top, 16)
+            .padding(.top, 8)
             .padding(.bottom, 20)
 
             // Separator
@@ -330,7 +334,7 @@ struct PortfolioView: View {
         iconName: String,
         isPrimary: Bool,
         useDesignSystemIcon: Bool = false,
-        cornerRadius: CGFloat = 12,
+        cornerRadius: CGFloat = 8,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -411,14 +415,14 @@ struct PortfolioView: View {
     private func metricRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .font(.blinker(size: 14))
-                .foregroundColor(.buttonDarkGray)
-            
+                .font(.blinker(size: 16))
+                .foregroundColor(Color(red: 37/255, green: 35/255, blue: 34/255)) // #252322
+
             Spacer()
-            
+
             Text(value)
                 .font(.blinkerSemiBold(size: 16))
-                .foregroundColor(.buttonDarkGray)
+                .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255)) // #4c4744
         }
     }
     
@@ -452,67 +456,76 @@ struct PortfolioView: View {
                     // Navigate to distribution charts
                     showEarnMore = true
                 }) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 2) {
                         Text("View Charts")
                             .font(.blinkerSemiBold(size: 16))
-                            .foregroundColor(.buttonDarkGray)
-                        
+                            .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255)) // #4c4744
+
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.buttonDarkGray)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255))
                     }
                 }
             }
             
             // Stats card
-            HStack(spacing: 16) {
+            let statsLabelColor = Color(red: 130/255, green: 123/255, blue: 119/255) // #827b77
+            let statsValueColor = Color(red: 37/255, green: 35/255, blue: 34/255) // #252322
+            HStack(spacing: 8) {
                 // Properties
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Properties")
-                        .font(.blinker(size: 12))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.blinker(size: 14))
+                        .foregroundColor(statsLabelColor)
 
                     Text("\(viewModel.propertiesCount)")
-                        .font(.blinkerBold(size: 16))
-                        .foregroundColor(.black)
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundColor(statsValueColor)
                 }
+                .frame(width: 80, alignment: .leading)
 
                 // Occupancy Rate
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Occupancy Rate")
-                        .font(.blinker(size: 12))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.blinker(size: 14))
+                        .foregroundColor(statsLabelColor)
 
                     Text("\(Int(viewModel.occupancyRate))%")
-                        .font(.blinkerBold(size: 16))
-                        .foregroundColor(.black)
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundColor(statsValueColor)
                 }
-
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 // Annual Investment Limit
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Annual Invest. Limit")
-                        .font(.blinker(size: 12))
-                        .foregroundColor(.buttonDarkGray)
+                        .font(.blinker(size: 14))
+                        .foregroundColor(statsLabelColor)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
 
-                    HStack(spacing: 4) {
-                        CurrencyText.bold(value: viewModel.annualInvestmentLimit, size: 16, color: .black)
+                    HStack(spacing: 2) {
+                        CurrencyText(
+                            value: Int(viewModel.annualInvestmentLimit),
+                            font: .blinkerSemiBold(size: 16),
+                            fontSize: 16,
+                            color: statsValueColor,
+                            iconPosition: .leading,
+                            spacing: 0
+                        )
 
                         Image(systemName: "questionmark.circle")
                             .font(.system(size: 12))
-                            .foregroundColor(.gray)
+                            .foregroundColor(statsLabelColor)
                     }
                 }
             }
-            .padding(16)
-            .background(Color.white)
+            .padding(12)
+            .background(Color(red: 251/255, green: 251/255, blue: 249/255)) // #fbfbf9
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    .stroke(Color(red: 130/255, green: 123/255, blue: 119/255).opacity(0.4), lineWidth: 1)
             )
         }
     }

@@ -26,12 +26,12 @@ struct EmailEntryStepView: View {
             .focused($isEmailFocused)
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .background(Color.white)
+            .background(Color(red: 251/255, green: 251/255, blue: 249/255)) // #fbfbf9
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 12)
                     .stroke(borderColor, lineWidth: 1)
             )
-            .cornerRadius(8)
+            .cornerRadius(12)
             .font(.blinker(size: 16))
             .foregroundColor(.darkGray)
 

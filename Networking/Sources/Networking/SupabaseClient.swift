@@ -81,6 +81,7 @@ public struct SupabaseConfig {
     // MARK: - Supabase Configuration
     public let supabaseURL: String
     public let supabaseAnonKey: String
+    public let backendCoreURL: String
     public let environment: Environment
     
     public enum Environment: String, CaseIterable {
@@ -101,25 +102,30 @@ public struct SupabaseConfig {
         
         // Determine environment based on build configuration
 //        #if DEBUG
-        self.environment = .development
+        let env: Environment = .development
         guard let url = plist["DEV_SUPABASE_URL"] as? String,
               let key = plist["DEV_SUPABASE_ANON_KEY"] as? String else {
             fatalError("DEV_SUPABASE_URL and DEV_SUPABASE_ANON_KEY must be set in SupabaseConfig.plist for DEBUG builds")
         }
+        let backendKey = "DEV_BACKEND_CORE_URL"
 //        #else
-//        self.environment = .production
+//        let env: Environment = .production
 //        guard let url = plist["PROD_SUPABASE_URL"] as? String,
 //              let key = plist["PROD_SUPABASE_ANON_KEY"] as? String else {
 //            fatalError("PROD_SUPABASE_URL and PROD_SUPABASE_ANON_KEY must be set in SupabaseConfig.plist for RELEASE builds")
 //        }
+//        let backendKey = "PROD_BACKEND_CORE_URL"
 //        #endif
-        
+
+        self.environment = env
         self.supabaseURL = url
         self.supabaseAnonKey = key
-        
+        self.backendCoreURL = (plist[backendKey] as? String) ?? ""
+
         // Log environment for debugging
         print("🔧 Supabase initialized with \(environment.displayName) environment")
         print("🔗 Supabase URL: \(url)")
+        print("🔗 Backend Core URL: \(backendCoreURL)")
     }
 }
 

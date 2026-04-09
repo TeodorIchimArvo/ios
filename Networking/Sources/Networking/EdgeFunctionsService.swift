@@ -62,7 +62,6 @@ public class EdgeFunctionsService: ObservableObject {
             print("📞 EdgeFunctionsService - Calling function: \(functionName)")
             
             let supabaseURL = SupabaseConfig.shared.supabaseURL
-            let anonKey = SupabaseConfig.shared.supabaseAnonKey
             let fullURL = "\(supabaseURL)/functions/v1/\(functionName)"
             
             guard let url = URL(string: fullURL) else {
@@ -308,27 +307,72 @@ public class EdgeFunctionsService: ObservableObject {
         )
     }
     
-    /// Get ID verification SDK token (seventh step - Sumsub)
-    /// Response format: {"ok":true,"data":{"token":"...","userId":"..."},"requestId":"..."}
-    public func getIdVerificationToken() async throws -> SumsubTokenResponse {
-        // The invoke method already handles the wrapper format {ok, data, requestId}
-        // and extracts the data field automatically
-        return try await invoke(
-            functionName: "kyc",
-            path: "/seventh-step/token",
+    // MARK: - KYC (new backend at arvo-backend-core-dev.fly.dev)
+
+    /// Submit KYC pre-screening data — creates an Applicant on the backend.
+    /// Must be called before `createKycSession()`.
+    public func kycPreScreening(_ body: KYCPreScreeningRequest) async throws -> KYCStatusResponse {
+        let dict: [String: Any?] = [
+            "primaryCitizenship": body.primaryCitizenship,
+            "dualCitizenship": body.dualCitizenship as Any?,
+            "employmentStatus": body.employmentStatus,
+            "employerName": body.employerName,
+            "employerAddress": body.employerAddress,
+            "fundsSources": body.fundsSources,
+            "fundsSourceDetails": body.fundsSourceDetails
+        ]
+        return try await invokeBackendCore(
+            path: "/kyc/pre-screening",
+            method: "POST",
+            body: dict.compactMapValues { $0 }
+        )
+    }
+
+    /// Create an Ondato verification session for the current user.
+    /// Returns `{sessionId, redirectUrl}` — pass `sessionId` to `Ondato.sdk.setIdentityVerificationId(_:)`.
+    public func createKycSession() async throws -> KYCSessionResponse {
+        return try await invokeBackendCore(
+            path: "/kyc/session",
+            method: "POST"
+        )
+    }
+
+    /// Poll the user's KYC status. Call after Ondato completes.
+    public func getKycStatus() async throws -> KYCStatusResponse {
+        return try await invokeBackendCore(
+            path: "/kyc/status",
             method: "GET"
         )
     }
-    
-    /// Get address verification SDK token (eighth step - Sumsub)
-    public func getAddressVerificationToken() async throws -> SumsubTokenResponse {
-        return try await invoke(
-            functionName: "kyc",
-            path: "/eight-step/token",
+
+    /// Fetch the list of countries the platform cannot service.
+    public func getKycBlockedCountries() async throws -> [KYCBlockedCountry] {
+        return try await invokeBackendCore(
+            path: "/kyc/blocked-countries",
             method: "GET"
         )
     }
-    
+
+    // MARK: - User Preferences (new backend)
+
+    /// Fetch the current user's preferences (display currency, etc.).
+    public func getUserPreferences() async throws -> UserPreferenceResponse {
+        return try await invokeBackendCore(
+            path: "/user/preferences",
+            method: "GET"
+        )
+    }
+
+    /// Update the current user's preferences (currently just `displayCurrency`).
+    public func updateUserPreferences(displayCurrency: String) async throws -> UserPreferenceResponse {
+        return try await invokeBackendCore(
+            path: "/user/preferences",
+            method: "PUT",
+            body: ["displayCurrency": displayCurrency]
+        )
+    }
+
+
     /// Final verification check
     public func verifyKYC() async throws -> EmptyResponse {
         return try await invoke(
@@ -419,7 +463,6 @@ public class EdgeFunctionsService: ObservableObject {
             
             // Construct full URL for Supabase Edge Function
             let supabaseURL = SupabaseConfig.shared.supabaseURL
-            let anonKey = SupabaseConfig.shared.supabaseAnonKey
             let fullURL = "\(supabaseURL)/functions/v1/\(functionName)\(path)\(queryString)"
             
             guard let url = URL(string: fullURL) else {
@@ -482,6 +525,74 @@ public class EdgeFunctionsService: ObservableObject {
         } catch {
             isLoading = false
             let errorMsg = "Failed to call function \(functionName)\(path): \(error.localizedDescription)"
+            errorMessage = errorMsg
+            print("❌ EdgeFunctionsService - \(errorMsg)")
+            throw error
+        }
+    }
+
+    // MARK: - Backend Core (Fly.dev) generic invoke
+
+    /// Generic call to the Arvo backend core API (Fly.dev), distinct from Supabase edge functions.
+    /// Auth is the user's Supabase access token. JSON request/response.
+    private func invokeBackendCore<T: Decodable>(
+        path: String,
+        method: String = "GET",
+        body: [String: Any]? = nil
+    ) async throws -> T {
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            let baseURL = SupabaseConfig.shared.backendCoreURL
+            guard !baseURL.isEmpty else {
+                throw EdgeFunctionError.invalidResponse("Backend core URL is not configured for this environment")
+            }
+            let fullURL = "\(baseURL)\(path)"
+            print("📞 EdgeFunctionsService - Calling backend core: \(method) \(fullURL)")
+
+            guard let url = URL(string: fullURL) else {
+                throw EdgeFunctionError.invalidResponse("Invalid URL: \(fullURL)")
+            }
+
+            var request = URLRequest(url: url)
+            request.httpMethod = method
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+
+            // Use the user's Supabase access token for auth (no apikey header — that's Supabase-only)
+            if let session = try? await SupabaseClientManager.shared.auth.session {
+                request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
+            }
+
+            if let body = body, (method == "POST" || method == "PUT" || method == "PATCH") {
+                let jsonData = try JSONSerialization.data(withJSONObject: body)
+                request.httpBody = jsonData
+                print("   - Request body: \(String(data: jsonData, encoding: .utf8) ?? "nil")")
+            }
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                throw EdgeFunctionError.networkError("Invalid response type")
+            }
+
+            guard (200...299).contains(httpResponse.statusCode) else {
+                let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
+                print("❌ EdgeFunctionsService - HTTP \(httpResponse.statusCode): \(errorBody)")
+                throw EdgeFunctionError.httpError(statusCode: httpResponse.statusCode, body: errorBody)
+            }
+
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+
+            let result = try decoder.decode(T.self, from: data)
+            print("✅ EdgeFunctionsService - Backend core \(method) \(path) succeeded")
+            isLoading = false
+            return result
+        } catch {
+            isLoading = false
+            let errorMsg = "Failed to call backend core \(method) \(path): \(error.localizedDescription)"
             errorMessage = errorMsg
             print("❌ EdgeFunctionsService - \(errorMsg)")
             throw error
@@ -764,14 +875,84 @@ public struct KYCSixthStepResponse: Codable {
     }
 }
 
-public struct SumsubTokenResponse: Codable {
-    public let token: String
-    public let userId: String?
-    
-    enum CodingKeys: String, CodingKey {
-        case token
-        case userId = "userId"
+// MARK: - KYC (new backend) Models
+
+/// Body for `POST /kyc/pre-screening`. Field names match the backend (camelCase).
+public struct KYCPreScreeningRequest: Codable {
+    public let primaryCitizenship: String         // ISO country code, e.g. "PL"
+    public let dualCitizenship: String?           // ISO country code or nil
+    public let employmentStatus: String           // e.g. "SALARIED", "SELF_EMPLOYED", "UNEMPLOYED", "RETIRED", "STUDENT"
+    public let employerName: String
+    public let employerAddress: String
+    public let fundsSources: [String]             // e.g. ["EMPLOYMENT_INCOME", "BUSINESS_INCOME", ...]
+    public let fundsSourceDetails: String
+
+    public init(
+        primaryCitizenship: String,
+        dualCitizenship: String?,
+        employmentStatus: String,
+        employerName: String,
+        employerAddress: String,
+        fundsSources: [String],
+        fundsSourceDetails: String
+    ) {
+        self.primaryCitizenship = primaryCitizenship
+        self.dualCitizenship = dualCitizenship
+        self.employmentStatus = employmentStatus
+        self.employerName = employerName
+        self.employerAddress = employerAddress
+        self.fundsSources = fundsSources
+        self.fundsSourceDetails = fundsSourceDetails
     }
+}
+
+/// Response from `POST /kyc/session` — Ondato session created.
+public struct KYCSessionResponse: Codable {
+    public let sessionId: String       // pass to Ondato.sdk.setIdentityVerificationId(_:)
+    public let redirectUrl: String     // hosted Ondato web URL fallback
+}
+
+/// Authoritative applicant state, mirrors `co.arvo.domain.kyc.model.ApplicantStatus`
+/// from backend-core. The raw value is the exact string returned by the backend.
+public enum KYCApplicantStatus: String, Codable {
+    case draft = "DRAFT"
+    case preScreeningFailed = "PRE_SCREENING_FAILED"
+    case kycInProgress = "KYC_IN_PROGRESS"
+    case kycRejected = "KYC_REJECTED"
+    case pendingEdd = "PENDING_EDD"
+    case eddRejected = "EDD_REJECTED"
+    case approved = "APPROVED"
+    case frozen = "FROZEN"
+    case reVerificationRequired = "RE_VERIFICATION_REQUIRED"
+}
+
+/// Response from `GET /kyc/status` and `POST /kyc/pre-screening`.
+public struct KYCStatusResponse: Codable {
+    public let status: String          // raw enum string — see `applicantStatus` for typed access
+    public let riskTier: String?
+    public let ondatoRedirectUrl: String?
+    public let verifiedAt: String?
+    public let reVerificationDueAt: String?
+    public let pendingEdd: Bool
+    public let frozen: Bool
+
+    /// Typed view of `status`. Returns `nil` if the backend introduces a value
+    /// the client doesn't know about yet — callers should fall through gracefully.
+    public var applicantStatus: KYCApplicantStatus? {
+        return KYCApplicantStatus(rawValue: status)
+    }
+}
+
+/// Item from `GET /kyc/blocked-countries`.
+public struct KYCBlockedCountry: Codable {
+    public let countryCode: String     // ISO code, e.g. "IR"
+    public let countryName: String     // human-readable
+}
+
+/// Response from `GET /user/preferences` and `PUT /user/preferences`.
+/// Mirrors `co.arvo.api.dto.user.UserPreferenceDto`.
+public struct UserPreferenceResponse: Codable {
+    public let displayCurrency: String   // ISO currency code, e.g. "AED"
 }
 
 public struct EmptyResponse: Codable {
@@ -894,7 +1075,9 @@ public enum EdgeFunctionError: Error, LocalizedError {
     case invalidResponse(String)
     case functionNotFound(String)
     case networkError(String)
-    
+    /// HTTP error with status code and raw body (used by backend core calls).
+    case httpError(statusCode: Int, body: String)
+
     public var errorDescription: String? {
         switch self {
         case .noData(let message):
@@ -905,6 +1088,8 @@ public enum EdgeFunctionError: Error, LocalizedError {
             return "Function Not Found Error: \(message)"
         case .networkError(let message):
             return "Network Error: \(message)"
+        case .httpError(let statusCode, let body):
+            return "HTTP \(statusCode): \(body)"
         }
     }
 }

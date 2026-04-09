@@ -24,6 +24,7 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     case confirmCode
     case createAccount
     case phoneNumber    // KYC: Phone number for added security
+    case citizenship    // KYC: Citizenship selection
     case employmentStatus
     case employmentDetails
     case employerAddress
@@ -51,6 +52,7 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .confirmCode: return "confirmCode"
         case .createAccount: return "createAccount"
         case .phoneNumber: return "phoneNumber"
+        case .citizenship: return "citizenship"
         case .employmentStatus: return "employmentStatus"
         case .employmentDetails: return "employmentDetails"
         case .employerAddress: return "employerAddress"
@@ -80,8 +82,9 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .confirmCode: return "Confirm Code"
         case .createAccount: return "Create an Account"
         case .phoneNumber: return "Phone Number for Added Security"
+        case .citizenship: return "Tell us about your citizenship"
         case .employmentStatus: return "Tell us about your employment"
-        case .employmentDetails: return "Where are you employed?"
+        case .employmentDetails: return "Employment Details"
         case .employerAddress: return "Confirm your employer's address"
         case .workDetails: return "Tell us about your work"
         case .wealthSource: return "What's your main source of funds?"
@@ -109,14 +112,15 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .confirmCode: return ""
         case .createAccount: return ""
         case .phoneNumber: return "Your phone number will be used as an additional security measure to protect your account"
+        case .citizenship: return ""
         case .employmentStatus: return "In order to open accounts for you, we're required to ask about your employment."
-        case .employmentDetails: return "Please enter current employment details."
-        case .employerAddress: return "Please confirm the address details of your employer to ensure we have accurate information."
+        case .employmentDetails: return "Please enter current employment details"
+        case .employerAddress: return "Please confirm the address details of your employer to ensure we have accurate information"
         case .workDetails: return "Select your industry and enter your job title to help us understand your role."
         case .wealthSource: return "Please select the most relevant option."
         case .investmentAmount: return "Help us understand your investment goals by sharing your planned investment amount."
         case .verifyAccount: return "Financial regulations require us to verify your address before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in."
-        case .verifyIdentity: return "Upload your passport\n\nFinancial regulations require us to verify your identity before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in."
+        case .verifyIdentity: return "Upload your passport"
         case .notifications: return "Get the most out of Arvo by staying up to date with what's happening."
         case .loading: return ""
         case .verified: return "Your identity has been successfully verified"
@@ -138,6 +142,7 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .confirmCode: return "background"
         case .createAccount: return "background"
         case .phoneNumber: return "background"
+        case .citizenship: return "background"
         case .employmentStatus: return "background"
         case .employmentDetails: return "background"
         case .employerAddress: return "background"
@@ -168,6 +173,7 @@ public struct OnboardingUserData: Codable {
     public var phoneNumber: String = ""
     public var dateOfBirth: String = ""
     public var citizenship: String = ""
+    public var citizenships: [String] = []
     public var residency: String = ""
     
     // Authentication
@@ -239,35 +245,33 @@ public struct OnboardingConfiguration {
             ]
         case .verification:
             return [
-                .phoneNumber,
-                .investmentAmount,
-                .employmentStatus,
-                .workDetails,
+                .citizenship,
                 .employmentDetails,
                 .employerAddress,
                 .wealthSource,
-                .verifyIdentity,
-                .verifyAccount
+                .verifyIdentity
             ]
         }
     }
     
     /// Get steps for social authentication (Apple/Google) - excludes confirmCode
+    /// T&C is shown BEFORE notifications: legally required, must be accepted first.
     public static func socialAuthSteps() -> [OnboardingStep] {
         return [
             .emailEntry,
-            .notifications,
-            .termsAndConditions
+            .termsAndConditions,
+            .notifications
         ]
     }
 
     /// Get steps for unified flow when user is new (after OTP verification)
+    /// T&C is shown BEFORE notifications: legally required, must be accepted first.
     public static func unifiedNewUserSteps() -> [OnboardingStep] {
         return [
             .emailEntry,
             .confirmCode,
-            .notifications,
-            .termsAndConditions
+            .termsAndConditions,
+            .notifications
         ]
     }
 
@@ -342,12 +346,18 @@ public extension DropdownOption {
         DropdownOption(title: "Other", value: "other")
     ]
     
+    /// Mirrors `co.arvo.domain.kyc.model.FundsSource` from backend-core (9 values).
+    /// Values are the backend enum strings exactly — sent as-is to /kyc/pre-screening.
     static let wealthSourceOptions: [DropdownOption] = [
-        DropdownOption(title: "Employment Income", value: "employment"),
-        DropdownOption(title: "Business Income", value: "business"),
-        DropdownOption(title: "Investment Returns", value: "investment"),
-        DropdownOption(title: "Inheritance", value: "inheritance"),
-        DropdownOption(title: "Other", value: "other")
+        DropdownOption(title: "Employment Income", value: "EMPLOYMENT_INCOME"),
+        DropdownOption(title: "Business Income", value: "BUSINESS_INCOME"),
+        DropdownOption(title: "Investments", value: "INVESTMENTS"),
+        DropdownOption(title: "Real Estate", value: "REAL_ESTATE"),
+        DropdownOption(title: "Savings", value: "SAVINGS"),
+        DropdownOption(title: "Inheritance / Gift", value: "INHERITANCE_GIFT"),
+        DropdownOption(title: "Loan", value: "LOAN"),
+        DropdownOption(title: "Sale of Assets", value: "SALE_OF_ASSETS"),
+        DropdownOption(title: "Other", value: "OTHER")
     ]
     
     static let documentTypeOptions: [DropdownOption] = [

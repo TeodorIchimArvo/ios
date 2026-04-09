@@ -11,110 +11,110 @@ import DesignSystem
 enum VerificationPopupState {
     case inProgress
     case complete
+    case verificationIssue            // single failure - retry available
+    case verificationIssueEscalated   // escalated - manual review
 }
 
 struct VerificationProgressPopup: View {
     let state: VerificationPopupState
     let onClose: () -> Void
     var onProceed: (() -> Void)? = nil
+    var onRetry: (() -> Void)? = nil
 
     var body: some View {
         ZStack {
-            // Dimmed background
-            Color.black.opacity(0.3)
+            // Tap-through background — no dim, the app behind is already blurred
+            Color.clear
                 .ignoresSafeArea()
-                .onTapGesture {
-                    // Don't dismiss on background tap
-                }
 
-            // Popup card
-            VStack(spacing: 16) {
-                switch state {
-                case .inProgress:
-                    inProgressContent
-                case .complete:
-                    completeContent
+            KYCSheetContainer {
+                VStack(alignment: .center, spacing: 16) {
+                    iconView
+                        .padding(.top, 8)
+
+                    Text(title)
+                        .font(.blinkerBold(size: 30))
+                        .tracking(-0.3)
+                        .foregroundColor(KYCColors.sand4)
+                        .multilineTextAlignment(.center)
+
+                    Text(subtitle)
+                        .font(.blinker(size: 16))
+                        .foregroundColor(KYCColors.sand5)
+                        .multilineTextAlignment(.center)
+                        .padding(.bottom, 8)
+
+                    buttonView
                 }
             }
-            .padding(24)
-            .background(Color.white)
-            .cornerRadius(20)
-            .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
-            .padding(.horizontal, 32)
         }
     }
 
-    // MARK: - In Progress Content
-    private var inProgressContent: some View {
-        VStack(spacing: 16) {
+    // MARK: - Icon
+
+    @ViewBuilder
+    private var iconView: some View {
+        switch state {
+        case .inProgress:
             ProgressView()
                 .controlSize(.large)
                 .tint(.primaryOrange)
-                .padding(.top, 8)
-
-            Text("Verification in Progress")
-                .font(.blinkerBold(size: 24))
-                .foregroundColor(.textVeryDarkGray)
-                .multilineTextAlignment(.center)
-
-            VStack(spacing: 4) {
-                Text("This usually takes less than minute")
-                    .font(.blinker(size: 16))
-                    .foregroundColor(.textDarkBrownGray)
-
-                Text("We will notify you once its done")
-                    .font(.blinker(size: 16))
-                    .foregroundColor(.textDarkBrownGray)
-            }
-            .multilineTextAlignment(.center)
-
-            Button {
-                onClose()
-            } label: {
-                Text("Close")
-                    .font(.blinkerSemiBold(size: 16))
-                    .foregroundColor(.textVeryDarkGray)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 10)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.mortar3, lineWidth: 1)
-                    )
-            }
-            .padding(.top, 4)
-        }
-    }
-
-    // MARK: - Complete Content
-    private var completeContent: some View {
-        VStack(spacing: 16) {
+                .scaleEffect(1.4)
+                .frame(width: 56, height: 56)
+        case .complete:
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 56))
                 .foregroundColor(.secondaryGreen2)
-                .padding(.top, 8)
+        case .verificationIssue, .verificationIssueEscalated:
+            Image(systemName: "doc.text")
+                .font(.system(size: 24))
+                .foregroundColor(KYCColors.sand5)
+                .frame(width: 56, height: 56)
+                .background(Circle().fill(KYCColors.cardFillMedium))
+                .overlay(Circle().stroke(KYCColors.cardOutline1, lineWidth: 1))
+        }
+    }
 
-            Text("Verification complete")
-                .font(.blinkerBold(size: 24))
-                .foregroundColor(.textVeryDarkGray)
-                .multilineTextAlignment(.center)
+    // MARK: - Text
 
-            Text("Your identity has been successfully verified")
-                .font(.blinker(size: 16))
-                .foregroundColor(.textDarkBrownGray)
-                .multilineTextAlignment(.center)
+    private var title: String {
+        switch state {
+        case .inProgress: return "Your KYC is in progress"
+        case .complete: return "Verification complete"
+        case .verificationIssue, .verificationIssueEscalated: return "Verification Issue"
+        }
+    }
 
-            Button {
+    private var subtitle: String {
+        switch state {
+        case .inProgress:
+            return "You may close this page and navigate to Arvo for the final status"
+        case .complete:
+            return "Your identity has been successfully verified"
+        case .verificationIssue:
+            return "There was an issue with your verification."
+        case .verificationIssueEscalated:
+            return "There was an issue with your verification. Our team will review it and reach out to you shortly."
+        }
+    }
+
+    // MARK: - Button
+
+    @ViewBuilder
+    private var buttonView: some View {
+        switch state {
+        case .inProgress:
+            KYCSecondaryButton(title: "Close", action: onClose)
+        case .complete:
+            KYCPrimaryButton(title: "Proceed To Checkout", isEnabled: true) {
                 onProceed?() ?? onClose()
-            } label: {
-                Text("Proceed To Checkout")
-                    .font(.blinkerSemiBold(size: 16))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Color.primaryOrange)
-                    .cornerRadius(12)
             }
-            .padding(.top, 4)
+        case .verificationIssue:
+            KYCTryAgainButton(title: "Try Again") {
+                onRetry?() ?? onClose()
+            }
+        case .verificationIssueEscalated:
+            KYCSecondaryButton(title: "Close", action: onClose)
         }
     }
 }
@@ -131,5 +131,20 @@ struct VerificationProgressPopup: View {
         state: .complete,
         onClose: {},
         onProceed: {}
+    )
+}
+
+#Preview("Verification Issue") {
+    VerificationProgressPopup(
+        state: .verificationIssue,
+        onClose: {},
+        onRetry: {}
+    )
+}
+
+#Preview("Verification Issue Escalated") {
+    VerificationProgressPopup(
+        state: .verificationIssueEscalated,
+        onClose: {}
     )
 }

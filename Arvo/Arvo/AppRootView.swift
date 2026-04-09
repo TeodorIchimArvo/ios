@@ -71,10 +71,21 @@ struct AppRootView: View {
                         },
                         onProceed: {
                             verificationManager.dismissPopup()
+                        },
+                        onRetry: {
+                            verificationManager.dismissPopup()
+                            verificationManager.startVerification()
                         }
                     )
-                    .transition(.opacity)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                     .zIndex(100)
+                }
+
+                // KYC notice sheets (Not Verified / Document Expiring / Frozen)
+                if let noticeKind = verificationManager.activeNoticeSheet {
+                    KYCNoticeSheet(type: noticeKind.toType(manager: verificationManager))
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .zIndex(99)
                 }
             }
         }

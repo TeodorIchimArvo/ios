@@ -53,11 +53,10 @@ public struct PickerSheet<Item: Identifiable>: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 20)
                             .padding(.vertical, 20)
-                            .background(Color.white)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(PlainButtonStyle())
-                        
+
                         if index < items.count - 1 {
                             Divider()
                                 .padding(.horizontal, 20)
@@ -88,8 +87,12 @@ public struct PickerSheet<Item: Identifiable>: View {
                 )
             }
             .coordinateSpace(name: "scroll")
+            .scrollContentBackground(.hidden)
+            .background(Color.white)
             .navigationTitle(scrollOffset < -10 ? "" : title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.white, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: {

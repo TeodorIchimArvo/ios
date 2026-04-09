@@ -42,20 +42,6 @@ struct EarnMoreSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Close button
-            HStack {
-                Spacer()
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title2)
-                        .foregroundColor(.gray)
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
-
             // Tab selector
             tabSelector
                 .padding(.top, 16)

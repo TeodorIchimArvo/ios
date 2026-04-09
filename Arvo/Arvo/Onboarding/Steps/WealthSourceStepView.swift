@@ -11,40 +11,20 @@ import DesignSystem
 struct WealthSourceStepView: View {
     @ObservedObject var viewModel: OnboardingViewModel
     @State private var showPicker: Bool = false
-    
+
     var body: some View {
-        VStack(spacing: 20) {            
+        VStack(alignment: .leading, spacing: 24) {
             // Wealth source dropdown
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Wealth Source")
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundColor(.black)
-                
-                Button(action: {
+            VStack(alignment: .leading, spacing: 6) {
+                KYCFieldLabel(text: "Wealth Source")
+                KYCDropdownButton(
+                    value: viewModel.userData.wealthSource,
+                    placeholder: "Select Option"
+                ) {
                     showPicker = true
-                }) {
-                    HStack {
-                        Text(viewModel.userData.wealthSource.isEmpty ? "Select Option" : viewModel.userData.wealthSource)
-                            .font(.blinker(size: 16))
-                            .foregroundColor(viewModel.userData.wealthSource.isEmpty ? .gray : .black)
-                        
-                        Spacer()
-                        
-                        Image(systemName: "chevron.down")
-                            .font(.blinkerSemiBold(size: 12))
-                            .foregroundColor(.gray)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(Color.white)
-                    .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.filterBorderGray, lineWidth: 1)
-                    )
                 }
             }
-            
+
             // Error message
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
