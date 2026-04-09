@@ -1,0 +1,6 @@
+// Active team configuration.
+// Switch signing by changing this single include:
+//   Arvo Corporation → #include "Arvo.xcconfig"
+//   Oligamy (fallback) → #include "Oligamy.xcconfig"
+
+#include "Arvo.xcconfig"
