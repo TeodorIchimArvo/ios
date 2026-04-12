@@ -95,9 +95,11 @@ struct PropertyDetailView: View {
                 .overlay(alignment: .top) {
                     PropertyDetailTopBarView(
                         cartItemCount: cartManager.itemCount,
+                        notificationCount: 0,
                         onBack: { dismiss() },
                         onShare: { viewModel.shareProperty() },
                         onFavorite: { viewModel.toggleFavorite() },
+                        onNotification: { /* TODO: Navigate to notifications */ },
                         onCart: { onNavigateToCart?() }
                     )
                     .padding(.top, 10)
@@ -241,11 +243,14 @@ struct PropertyDetailView: View {
                     }
                 }
 
-                PropertyDetailHighlightsSection(property: viewModel.property)
-
-                PropertyDetailExitStrategySection(
-                    exitYears: viewModel.property?.exitStrategy.years ?? 5
+                PropertyDetailHighlightsSection(
+                    property: viewModel.property,
+                    timeline: viewModel.property?.timeline ?? []
                 )
+
+                if isFundedClosed {
+                    fundedDisclaimerNote
+                }
 
                 PropertyDetailFundingTimelineSection(timelineItems: timelineItems)
 
@@ -261,21 +266,8 @@ struct PropertyDetailView: View {
                 PropertyDetailDocumentsSection(
                     documents: viewModel.property?.documents ?? []
                 )
-                
-                PropertyDetailOverviewSection(
-                    selectedTab: selectedStrategyTab,
-                    property: viewModel.property,
-                    propertyCard: propertyCard,
-                    onViewMap: { viewModel.showMapPopup = true },
-                    initialInvestment: $initialInvestment,
-                    holdingPeriod: $holdingPeriod,
-                    rentalReturnAmount: rentalReturnAmount,
-                    valueGrowthAmount: valueGrowthAmount,
-                    totalReturnAmount: totalReturnAmount,
-                    onCalculateReturns: {
-                        calculateInvestmentReturns()
-                    }
-                )
+
+                PropertyDetailContactSection()
 
                 Color.clear
                     .frame(height: 40)
@@ -293,6 +285,27 @@ struct PropertyDetailView: View {
     private var fundingProgress: Double {
         guard let fundingStatus = viewModel.property?.fundingStatus else { return 0.0 }
         return min(fundingStatus.percentageFunded / 100.0, 1.0)
+    }
+
+    private var fundedDisclaimerNote: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image.noticeCircled
+                .resizable()
+                .scaledToFit()
+                .frame(width: 24, height: 24)
+
+            Text("All information on this page is from the date that the property closed funding.")
+                .font(.blinker(size: 14))
+                .foregroundStyle(Color.sand5)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.sand8, lineWidth: 1)
+        )
     }
 
     private var timelineItems: [TimelineItem] {

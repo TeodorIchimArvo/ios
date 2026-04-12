@@ -10,9 +10,11 @@ import SwiftUI
 
 struct PropertyDetailTopBarView: View {
     let cartItemCount: Int
+    let notificationCount: Int
     let onBack: () -> Void
     let onShare: () -> Void
     let onFavorite: () -> Void
+    let onNotification: () -> Void
     let onCart: () -> Void
 
     var body: some View {
@@ -23,7 +25,7 @@ struct PropertyDetailTopBarView: View {
 
             Spacer()
 
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 CircledButton(type: .share) {
                     onShare()
                 }
@@ -32,7 +34,9 @@ struct PropertyDetailTopBarView: View {
                     onFavorite()
                 }
 
-                CircledButton(type: .bell, badgeCount: 9) { }
+                CircledButton(type: .bell, badgeCount: notificationCount) {
+                    onNotification()
+                }
 
                 CircledButton(type: .cart, badgeCount: cartItemCount) {
                     onCart()

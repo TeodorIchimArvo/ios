@@ -90,16 +90,6 @@
 			);
 			sourceTree = "<group>";
 		};
-		4D00000100000004000000AA /* Configurations */ = {
-			isa = PBXGroup;
-			children = (
-				4D00000100000001000000AA /* Team.xcconfig */,
-				4D00000100000002000000AA /* Arvo.xcconfig */,
-				4D00000100000003000000AA /* Oligamy.xcconfig */,
-			);
-			path = Configurations;
-			sourceTree = "<group>";
-		};
 		3263EAFB2E6AFE46005C7185 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -113,6 +103,16 @@
 			children = (
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		4D00000100000004000000AA /* Configurations */ = {
+			isa = PBXGroup;
+			children = (
+				4D00000100000001000000AA /* Team.xcconfig */,
+				4D00000100000002000000AA /* Arvo.xcconfig */,
+				4D00000100000003000000AA /* Oligamy.xcconfig */,
+			);
+			path = Configurations;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

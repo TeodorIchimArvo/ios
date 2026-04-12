@@ -15,53 +15,35 @@ struct PropertyDetailSummarySection: View {
     let property: PropertyDetailsModel?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                HStack(spacing: 4) {
-                    Image.propertyType
-                        .foregroundStyle(Color.textDarkBrownGray)
-                    Text(property?.propertyType ?? "")
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundStyle(Color.textDarkBrownGray)
-                }
-
-                Text(" | ")
-                    .foregroundStyle(Color.gray)
-
-                HStack(spacing: 4) {
-                    Image.propertyStatus
-                        .foregroundStyle(Color.textDarkBrownGray)
-                    Text(property?.status ?? "")
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundStyle(Color.textDarkBrownGray)
-                }
-
-                Text(" | ")
-                    .foregroundStyle(.gray)
-
-                HStack(spacing: 4) {
-                    Image.squareMeter
-                        .foregroundStyle(Color.textDarkBrownGray)
-                    Text("\(Int(property?.size ?? 0)) sq. ft.")
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundStyle(Color.textDarkBrownGray)
-                }
-
-                Text(" | ")
-                    .foregroundStyle(.gray)
-            }
-
-            HStack(spacing: 4) {
-                Image.uaeFlag
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 18, height: 18)
-                Text(property?.location ?? "")
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.textDarkBrownGray)
-            }
+        FlowLayout(spacing: 8) {
+            specItem(icon: Image.propertyType, text: property?.propertyType ?? "")
+            specDivider
+            specItem(icon: Image.propertyStatus, text: property?.status ?? "")
+            specDivider
+            specItem(icon: Image.squareMeter, text: "\(Int(property?.size ?? 0)) sq. ft.")
+            specDivider
+            specItem(
+                icon: Image.uaeFlag.resizable().scaledToFit().frame(width: 18, height: 18),
+                text: property?.location ?? ""
+            )
         }
-        .frame(alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var specDivider: some View {
+        Rectangle()
+            .fill(Color.sand7)
+            .frame(width: 1, height: 20)
+    }
+
+    private func specItem(icon: some View, text: String) -> some View {
+        HStack(spacing: 4) {
+            icon
+                .foregroundStyle(Color.textDarkBrownGray)
+            Text(text)
+                .font(.blinkerSemiBold(size: 14))
+                .foregroundStyle(Color.textDarkBrownGray)
+        }
     }
 }
 
@@ -93,21 +75,16 @@ struct PropertyDetailDistanceMapSection: View {
                     .frame(alignment: .trailing)
 
                 Button(action: onViewMap) {
-                    HStack(spacing: 4) {
-                        Image.locationPin
-                            .font(.blinker(size: 14))
-                            .foregroundStyle(Color.primaryOrange)
-                        Text("View Map")
-                            .font(.blinkerSemiBold(size: 16))
-                            .foregroundStyle(.black)
-                    }
-                    .padding(16)
-                    .background(Color.white)
-                    .cornerRadius(12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
-                    )
+                    Text("View on Map")
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundStyle(.black)
+                        .padding(16)
+                        .background(Color.cardFillMedium)
+                        .cornerRadius(12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.cardOutlineBright, lineWidth: 1)
+                        )
                 }
                 .frame(alignment: .trailing)
             }

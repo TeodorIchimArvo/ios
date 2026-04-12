@@ -11,8 +11,28 @@ import SwiftUI
 
 struct PropertyDetailHighlightsSection: View {
     let property: PropertyDetailsModel?
+    var timeline: [PropertyTimeline] = []
 
     @State private var showDiscountSheet = false
+
+    private var completedTimelineItems: [TimelineItem] {
+        timeline
+            .filter { $0.status == .completed }
+            .map { item in
+                let status: TimelineStatus
+                switch item.status {
+                case .completed: status = .done
+                case .inProgress: status = .inProgress
+                case .upcoming: status = .upcoming
+                }
+                return TimelineItem(
+                    title: item.title,
+                    date: item.date,
+                    status: status,
+                    ordinalSuffixProvider: Self.englishOrdinalSuffix
+                )
+            }
+    }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -38,6 +58,10 @@ struct PropertyDetailHighlightsSection: View {
                         : "Net rental return after accounting for fees"
                 )
             }
+
+            if isFundedClosed, !completedTimelineItems.isEmpty {
+                latestUpdatesSection
+            }
         }
         .padding(12)
         .background(Color.white)
@@ -52,6 +76,48 @@ struct PropertyDetailHighlightsSection: View {
             })
             .presentationDetents([.fraction(0.7)])
             .presentationDragIndicator(.hidden)
+        }
+    }
+
+    // MARK: - Latest Updates
+
+    private var latestUpdatesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Latest Updates")
+                .font(.blinkerSemiBold(size: 14))
+                .foregroundStyle(Color.sand6)
+                .padding(.vertical, 4)
+
+            TimeLine(items: completedTimelineItems)
+
+            Button {
+                // TODO: Navigate to live updates
+            } label: {
+                Text("Live updates")
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundStyle(Color.sand2)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private static let englishOrdinalSuffix: (Int) -> String = { day in
+        switch day {
+        case 11, 12, 13:
+            return "th"
+        default:
+            switch day % 10 {
+            case 1: return "st"
+            case 2: return "nd"
+            case 3: return "rd"
+            default: return "th"
+            }
         }
     }
 

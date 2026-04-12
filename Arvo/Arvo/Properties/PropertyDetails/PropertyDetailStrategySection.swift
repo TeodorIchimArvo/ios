@@ -660,13 +660,7 @@ struct PropertyDetailOverviewSection: View {
     // MARK: - Cards
 
     private var howItWorksCard: some View {
-        NextStepsCard(
-            title: "",
-            steps: [],
-            questionText: "Have more questions about this property?",
-            ctaTitle: "Message Us",
-            onCTA: { }
-        )
+        EmptyView()
     }
 
     private var investmentAndExitCard: some View {

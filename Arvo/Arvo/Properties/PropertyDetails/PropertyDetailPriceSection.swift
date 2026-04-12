@@ -74,7 +74,7 @@ struct PropertyDetailPriceSection: View {
             }
         }
         .padding(12)
-        .background(Color.cardBackgroundLight)
+        .background(Color.white)
         .cornerRadius(12)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -232,7 +232,7 @@ struct PropertyDetailPriceSection: View {
     }
 
     private var priceDisplay: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 2) {
             CurrencyText.semiBold(
                 value: property?.price ?? 0,
                 size: 30,
@@ -262,7 +262,7 @@ struct PropertyDetailPriceSection: View {
 
                     let progress = isFundedClosed ? 1.0 : fundingProgress
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.secondaryGreen2)
+                        .fill(Color.primaryGreen)
                         .frame(width: geometry.size.width * progress, height: 8)
                 }
             }

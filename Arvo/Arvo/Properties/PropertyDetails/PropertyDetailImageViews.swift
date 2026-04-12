@@ -101,7 +101,7 @@ struct PropertyDetailImageCarouselView: View {
             .ignoresSafeArea(edges: .all)
 
             if imageCount > 1 {
-                Text("\(selectedImageIndex + 1)/\(imageCount)")
+                Text("\(selectedImageIndex + 1) / \(imageCount)")
                     .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
