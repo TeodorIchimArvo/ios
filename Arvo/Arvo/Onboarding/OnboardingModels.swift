@@ -76,7 +76,7 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     public var title: String {
         switch self {
         case .welcome: return "Welcome to Arvo"
-        case .emailEntry: return "Welcome to Bricks"
+        case .emailEntry: return "Welcome to Arvo"
         case .signIn: return "Welcome to Arvo"
         case .signUp: return "Welcome to Arvo"
         case .confirmCode: return "Confirm Code"

@@ -74,6 +74,7 @@ struct AppRootView: View {
                         },
                         onRetry: {
                             verificationManager.dismissPopup()
+                            verificationManager.suppressUntilNextLaunch()
                             verificationManager.startVerification()
                         }
                     )

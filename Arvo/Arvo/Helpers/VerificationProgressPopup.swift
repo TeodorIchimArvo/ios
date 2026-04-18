@@ -23,9 +23,14 @@ struct VerificationProgressPopup: View {
 
     var body: some View {
         ZStack {
-            // Tap-through background — no dim, the app behind is already blurred
-            Color.clear
+            // Dimmed tappable background — dismiss on tap for issue/escalated states
+            Color.black.opacity(0.15)
                 .ignoresSafeArea()
+                .onTapGesture {
+                    if state == .verificationIssue || state == .verificationIssueEscalated {
+                        onClose()
+                    }
+                }
 
             KYCSheetContainer {
                 VStack(alignment: .center, spacing: 16) {

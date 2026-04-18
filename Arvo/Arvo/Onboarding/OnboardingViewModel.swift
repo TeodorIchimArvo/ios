@@ -792,6 +792,17 @@ public class OnboardingViewModel: ObservableObject {
 
         withAnimation(.easeInOut(duration: 0.3)) {
             currentStepIndex = max(0, currentStepIndex - 1)
+
+            // Auto-skip employer address backwards for non-employed statuses
+            if currentStepIndex > 0,
+               currentStepIndex < configuration.steps.count,
+               configuration.steps[currentStepIndex] == .employerAddress {
+                let status = userData.employmentStatus
+                if status == "Retired" || status == "Student" || status == "Unemployed" {
+                    print("   ⏭ Skipping employerAddress back (status: \(status))")
+                    currentStepIndex = max(0, currentStepIndex - 1)
+                }
+            }
         }
     }
 
@@ -1458,6 +1469,16 @@ public class OnboardingViewModel: ObservableObject {
         transaction.disablesAnimations = false
         withTransaction(transaction) {
             currentStepIndex += 1
+
+            // Auto-skip employer address for statuses that have no employer
+            if currentStepIndex < configuration.steps.count,
+               configuration.steps[currentStepIndex] == .employerAddress {
+                let status = userData.employmentStatus
+                if status == "Retired" || status == "Student" || status == "Unemployed" {
+                    print("   ⏭ Skipping employerAddress (status: \(status))")
+                    currentStepIndex += 1
+                }
+            }
         }
 
         // Reset state to idle after transition completes
