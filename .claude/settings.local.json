@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree:*)",
+      "Bash(xcodebuild:*)",
+      "Bash(open:*)",
+      "Bash(osascript:*)",
+      "Bash(xcrun swift:*)",
+      "Bash(sudo xcode-select:*)",
+      "Bash(xcrun simctl:*)",
+      "Bash(find:*)",
+      "mcp__figma-desktop__get_screenshot",
+      "mcp__figma-desktop__get_design_context",
+      "Bash(python3:*)",
+      "mcp__figma-desktop__get_metadata",
+      "mcp__figma__get_design_context",
+      "Bash(curl -sL -o /tmp/shield-check.svg \"https://www.figma.com/api/mcp/asset/1dd31e95-8f21-4b0d-8914-e7f163c060bb\")",
+      "Read(//tmp/**)",
+      "Bash(mkdir -p /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS/DesignSystem/Sources/DesignSystem/Assets.xcassets/Icons/shield-check.imageset && cp /tmp/shield-check.svg /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS/DesignSystem/Sources/DesignSystem/Assets.xcassets/Icons/shield-check.imageset/shield-check.svg)",
+      "mcp__figma__get_screenshot",
+      "Bash(curl -sL \"https://www.figma.com/api/mcp/asset/f56e8dab-ddfb-44e6-a9c4-9aac3725dda2\" -o /tmp/percent-icon-raw && file /tmp/percent-icon-raw && head -c 500 /tmp/percent-icon-raw)",
+      "Bash(curl -sL \"https://www.figma.com/api/mcp/asset/0405c30e-8fbf-4c2a-b399-c79751c99384\" -o /tmp/valuation-graphic-raw && file /tmp/valuation-graphic-raw && head -c 500 /tmp/valuation-graphic-raw)",
+      "Bash(ls -la /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS/DesignSystem/Sources/DesignSystem/Components/*.md 2>/dev/null | head -20)",
+      "Bash(cd /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS/DesignSystem && swift build 2>&1 | tail -30)",
+      "Bash(grep -r \"financialsCard\\\\|beatsAverageSection\\\\|inlineCalculatorSection\" /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS --include=\"*.swift\" 2>/dev/null | head -20)",
+      "Bash(grep -r \"financials\\\\|yield\\\\|return\\\\|percentage\" /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS/Arvo/Arvo --include=\"*.swift\" -l 2>/dev/null | head -15)",
+      "Bash(grep -r \"SwiftUI-Tooltip\\\\|\\\\.tooltip\\\\|onInfoTapped\" /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS --include=\"*.swift\" 2>/dev/null | head -20)",
+      "Bash(find /Users/faridshabonov/Developer/XCodeProjects/swift/Arvo-UAE-iOS -name \"Package.swift\" -o -name \"*.podspec\" 2>/dev/null | xargs cat 2>/dev/null | grep -i \"tooltip\\\\|dependency\")",
+      "mcp__figma__get_metadata",
+      "mcp__figma__use_figma",
+      "Bash(cat \"/Users/faridshabonov/.claude/projects/-Users-faridshabonov-Developer-XCodeProjects-swift-Arvo-UAE-iOS/f72f75a8-3083-476d-9f22-3fd28876596f/tool-results/mcp-figma-get_metadata-1775988439752.txt\" | tr '>' '\\\\n' | grep -E 'frame id=|instance id=' | grep -E 'width=\"3[0-9][0-9]\"|width=\"4[0-9][0-9]\"' | grep -E 'height=\"[0-9]{3,4}\"' | head -30)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
