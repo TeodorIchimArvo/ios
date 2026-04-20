@@ -17,9 +17,20 @@ public class CountryService: ObservableObject {
     @Published public var countries: [LocalizedCountry] = []
     @Published public var isLoading: Bool = false
     @Published public var errorMessage: String?
-    
+    @Published public var blockedCountryCodes: Set<String> = []
+    @Published public var blockedCountriesLoaded: Bool = false
+    @Published public var backendCountries: [CountryListItem] = []
+    @Published public var backendCountriesLoaded: Bool = false
+
     private let databaseService = DatabaseService.shared
-    
+    private let edgeFunctionsService = EdgeFunctionsService.shared
+
+    /// Offline/error fallback used when `/kyc/blocked-countries` can't be reached.
+    /// Matches the known-sanctioned countries the backend enforces with
+    /// 422 CITIZENSHIP_BLOCKED so the user at least sees a warning pre-submit
+    /// instead of filling out the whole form first.
+    private static let fallbackBlockedCountryCodes: Set<String> = ["IR", "KP", "SY", "CU"]
+
     private init() {
         Task {
             await loadCountries()
@@ -54,6 +65,47 @@ public class CountryService: ObservableObject {
     /// Refresh countries from database
     public func refresh() async {
         await loadCountries()
+    }
+
+    /// Fetch the server-authoritative list of countries we cannot service.
+    /// Used to warn the user before they submit pre-screening — the backend
+    /// still gates with 422 CITIZENSHIP_BLOCKED. Falls back to a hardcoded
+    /// sanctioned list on failure so the user isn't let through only to be
+    /// rejected after filling the whole form.
+    public func loadBlockedCountries() async {
+        do {
+            let blocked = try await edgeFunctionsService.getKycBlockedCountries()
+            blockedCountryCodes = Set(blocked.map { $0.countryCode.uppercased() })
+        } catch {
+            print("⚠️ Failed to load blocked countries, using fallback list: \(error.localizedDescription)")
+            blockedCountryCodes = Self.fallbackBlockedCountryCodes
+        }
+        blockedCountriesLoaded = true
+    }
+
+    public func isBlocked(countryName: String) -> Bool {
+        // Prefer backend countries as the name→code source of truth; fall back
+        // to LocalizedCountry when only that's loaded.
+        if let code = backendCountries.first(where: { $0.countryName == countryName })?.countryCode {
+            return blockedCountryCodes.contains(code.uppercased())
+        }
+        guard let code = countries.first(where: { $0.name == countryName })?.code else {
+            return false
+        }
+        return blockedCountryCodes.contains(code.uppercased())
+    }
+
+    /// Load the full country list from the backend for nationality/residency pickers.
+    /// Separate from `countries` (LocalizedCountry) which is used for phone prefixes.
+    public func loadBackendCountries() async {
+        do {
+            let items = try await edgeFunctionsService.getCountries()
+            backendCountries = items.sorted { $0.countryName < $1.countryName }
+        } catch {
+            print("⚠️ Failed to load backend countries: \(error.localizedDescription)")
+            backendCountries = []
+        }
+        backendCountriesLoaded = true
     }
 }
 

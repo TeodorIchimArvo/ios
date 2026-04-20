@@ -14,8 +14,6 @@ struct CitizenshipStepView: View {
     @State private var showPrimaryPicker: Bool = false
     @State private var showSecondaryPicker: Bool = false
 
-    private let restrictedCountries = ["Iran", "North Korea", "Syria", "Cuba"]
-
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             // Primary citizenship
@@ -33,7 +31,7 @@ struct CitizenshipStepView: View {
 
                 // Error for restricted country
                 if let first = viewModel.userData.citizenships.first,
-                   restrictedCountries.contains(first) {
+                   countryService.isBlocked(countryName: first) {
                     HStack(spacing: 4) {
                         Image(systemName: "exclamationmark.circle.fill")
                             .font(.system(size: 12))
@@ -119,45 +117,41 @@ struct CitizenshipStepView: View {
             }
         }
         .sheet(isPresented: $showPrimaryPicker) {
-            if countryService.isLoading {
-                ProgressView("Loading countries...")
-                    .padding()
-            } else {
-                PickerSheet(
-                    items: countryService.countries,
-                    title: "Select Citizenship",
-                    isPresented: $showPrimaryPicker,
-                    onSelect: { country in
-                        if viewModel.userData.citizenships.isEmpty {
-                            viewModel.userData.citizenships.append(country.name)
-                        } else {
-                            viewModel.userData.citizenships[0] = country.name
-                        }
-                        viewModel.updateUserData(\.citizenship, value: country.name)
+            KYCCountryPickerSheet(
+                countries: countryService.backendCountries,
+                title: "Select your citizenship",
+                isPresented: $showPrimaryPicker,
+                onSelect: { country in
+                    if viewModel.userData.citizenships.isEmpty {
+                        viewModel.userData.citizenships.append(country.countryName)
+                    } else {
+                        viewModel.userData.citizenships[0] = country.countryName
                     }
-                )
-            }
+                    viewModel.updateUserData(\.citizenship, value: country.countryName)
+                }
+            )
         }
         .sheet(isPresented: $showSecondaryPicker) {
-            if countryService.isLoading {
-                ProgressView("Loading countries...")
-                    .padding()
-            } else {
-                PickerSheet(
-                    items: countryService.countries,
-                    title: "Select Citizenship",
-                    isPresented: $showSecondaryPicker,
-                    onSelect: { country in
-                        if viewModel.userData.citizenships.count > 1 {
-                            viewModel.userData.citizenships[1] = country.name
-                        }
+            KYCCountryPickerSheet(
+                countries: countryService.backendCountries,
+                title: "Select your citizenship",
+                isPresented: $showSecondaryPicker,
+                onSelect: { country in
+                    if viewModel.userData.citizenships.count > 1 {
+                        viewModel.userData.citizenships[1] = country.countryName
                     }
-                )
-            }
+                }
+            )
         }
         .onAppear {
             if countryService.countries.isEmpty {
                 Task { await countryService.loadCountries() }
+            }
+            if !countryService.backendCountriesLoaded {
+                Task { await countryService.loadBackendCountries() }
+            }
+            if !countryService.blockedCountriesLoaded {
+                Task { await countryService.loadBlockedCountries() }
             }
             if viewModel.userData.citizenships.isEmpty && !viewModel.userData.citizenship.isEmpty {
                 viewModel.userData.citizenships = [viewModel.userData.citizenship]
@@ -171,8 +165,8 @@ struct CitizenshipStepView: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if !value.isEmpty,
-                   let country = countryService.countries.first(where: { $0.name == value }) {
-                    Text(flagEmoji(for: country.country.code))
+                   let code = lookupCountryCode(forName: value) {
+                    Text(flagEmoji(for: code))
                         .font(.system(size: 20))
                 } else {
                     Image(systemName: "magnifyingglass")
@@ -202,6 +196,16 @@ struct CitizenshipStepView: View {
                     .stroke(KYCColors.cardOutline1, lineWidth: 1)
             )
         }
+    }
+
+    /// Look up ISO code for a display name. Prefers the backend list; falls
+    /// back to LocalizedCountry for phone-prefix consumers that still run off
+    /// the Supabase source.
+    private func lookupCountryCode(forName name: String) -> String? {
+        if let code = countryService.backendCountries.first(where: { $0.countryName == name })?.countryCode {
+            return code
+        }
+        return countryService.countries.first(where: { $0.name == name })?.country.code
     }
 
     private func flagEmoji(for countryCode: String) -> String {

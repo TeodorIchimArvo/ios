@@ -353,6 +353,15 @@ public class EdgeFunctionsService: ObservableObject {
         )
     }
 
+    /// Fetch the full country list for nationality/residency pickers.
+    /// Mirrors backend `GET /countries` → `CountryResponse{countryCode, countryName}`.
+    public func getCountries() async throws -> [CountryListItem] {
+        return try await invokeBackendCore(
+            path: "/countries",
+            method: "GET"
+        )
+    }
+
     // MARK: - User Preferences (new backend)
 
     /// Fetch the current user's preferences (display currency, etc.).
@@ -957,6 +966,14 @@ public struct KYCStatusResponse: Codable {
 public struct KYCBlockedCountry: Codable {
     public let countryCode: String     // ISO code, e.g. "IR"
     public let countryName: String     // human-readable
+}
+
+/// Item from `GET /countries`. Mirrors backend `CountryResponse` DTO.
+public struct CountryListItem: Codable, Identifiable, Hashable {
+    public let countryCode: String     // ISO code, e.g. "IR"
+    public let countryName: String     // human-readable
+
+    public var id: String { countryCode }
 }
 
 /// Response from `GET /user/preferences` and `PUT /user/preferences`.

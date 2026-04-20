@@ -1098,52 +1098,84 @@ public class OnboardingViewModel: ObservableObject {
             do {
                 switch currentStep {
                 case .verifyIdentity:
-                    // 1. Submit pre-screening data — creates an Applicant on the backend.
-                    //    Backend allows this only when applicant.state is DRAFT or PRE_SCREENING_FAILED;
-                    //    if the user already moved past that (e.g. KYC_IN_PROGRESS), we get 409
-                    //    and just skip straight to the session step.
-                    print("🔐 Submitting KYC pre-screening...")
-                    let preScreening = buildPreScreeningRequest()
-                    do {
-                        let preScreeningStatus = try await edgeFunctionsService.kycPreScreening(preScreening)
-                        print("✅ Pre-screening status: \(preScreeningStatus.status)")
-                    } catch let EdgeFunctionError.httpError(statusCode, body)
-                                where statusCode == 422 && body.contains("CITIZENSHIP_BLOCKED") {
-                        // Backend rejected the citizenship — sanctioned country.
+                    // 1. Fetch current applicant status. Ondato URLs are single-use,
+                    //    so we need the status to decide whether we can open a new
+                    //    session or should route to a terminal-state UI instead.
+                    print("🔐 Checking KYC status before starting session…")
+                    let currentStatus = try await edgeFunctionsService.getKycStatus()
+                    print("✅ Current KYC status: \(currentStatus.status)")
+
+                    // 2. Already-verified states — treat as success and advance the
+                    //    onboarding step the same way the post-Ondato poll does
+                    //    (pendingEdd counts as "user-side KYC done"). Otherwise the
+                    //    user would sit stuck on the verifyIdentity step behind a
+                    //    "Verification complete" popup that can't move them forward.
+                    switch currentStatus.applicantStatus {
+                    case .approved, .pendingEdd:
+                        print("✅ Already verified (\(currentStatus.status)) — advancing step")
                         await MainActor.run {
-                            self.state = .idle
-                            self.showError("We are unable to service investors from your country at this time.")
+                            self.userData.isIdentityVerified = true
+                            self.state = .success
+                            VerificationBannerManager.shared.dispatchUI(for: currentStatus)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                self.moveToNextStep()
+                            }
                         }
                         return
-                    } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 409 {
-                        // Applicant already submitted pre-screening — fine, fall through to /session.
-                        print("ℹ️ Pre-screening already submitted — continuing to session")
+
+                    // 3. Other non-startable states — surface the matching sheet or
+                    //    popup (rejected, frozen, re-verification…) and do NOT open
+                    //    Ondato. Backend would 409 SESSION_ALREADY_EXISTS anyway.
+                    case .kycRejected, .eddRejected, .frozen, .reVerificationRequired:
+                        await MainActor.run {
+                            self.state = .idle
+                            VerificationBannerManager.shared.dispatchUI(for: currentStatus)
+                        }
+                        return
+
+                    default:
+                        break
                     }
 
-                    // 2. Create the Ondato verification session and grab its `redirectUrl`.
-                    //    The new backend is built for Ondato's hosted web flow — we open the
-                    //    URL in SFSafariViewController. This is resumable, recovers from
-                    //    abandoned sessions, and avoids the native SDK's "session already
-                    //    consumed" failure mode. If we get 409 SESSION_ALREADY_EXISTS, we
-                    //    fall back to /status to grab the existing redirectUrl.
-                    print("🔐 Creating Ondato session...")
-                    let redirectUrl: String
-                    do {
-                        let session = try await edgeFunctionsService.createKycSession()
-                        print("✅ Got Ondato session: \(session.sessionId)")
-                        redirectUrl = session.redirectUrl
-                    } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 409 {
-                        print("ℹ️ Session already exists, fetching from /kyc/status")
-                        let status = try await edgeFunctionsService.getKycStatus()
-                        guard let existing = status.ondatoRedirectUrl else {
-                            throw EdgeFunctionError.invalidResponse("Existing session has no redirectUrl")
-                        }
-                        print("✅ Reusing existing Ondato redirect URL")
-                        redirectUrl = existing
+                    // 3. Submit pre-screening only when the applicant can accept it
+                    //    (DRAFT or PRE_SCREENING_FAILED). For KYC_IN_PROGRESS the
+                    //    backend returns 409 on pre-screening but will happily mint
+                    //    a fresh session below.
+                    let needsPreScreening = currentStatus.applicantStatus == .draft
+                        || currentStatus.applicantStatus == .preScreeningFailed
+                        || currentStatus.applicantStatus == nil
+                    if currentStatus.applicantStatus == nil {
+                        print("⚠️ Unknown KYC status '\(currentStatus.status)' — attempting pre-screening path")
                     }
+                    if needsPreScreening {
+                        print("🔐 Submitting KYC pre-screening...")
+                        let preScreening = buildPreScreeningRequest()
+                        do {
+                            let preScreeningStatus = try await edgeFunctionsService.kycPreScreening(preScreening)
+                            print("✅ Pre-screening status: \(preScreeningStatus.status)")
+                        } catch let EdgeFunctionError.httpError(statusCode, body)
+                                    where statusCode == 422 && body.contains("CITIZENSHIP_BLOCKED") {
+                            await MainActor.run {
+                                self.state = .idle
+                                self.showError("We are unable to service investors from your country at this time.")
+                            }
+                            return
+                        } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 409 {
+                            // Status changed between /status and /pre-screening — fine, session call will handle it.
+                            print("ℹ️ Pre-screening rejected (409) — state moved on, continuing to session")
+                        }
+                    }
+
+                    // 4. Always mint a fresh Ondato session. Backend supersedes any
+                    //    existing unresolved session and returns a new redirectUrl —
+                    //    Ondato URLs are single-use, so reusing one from /status is
+                    //    unsafe and we never fall back to that.
+                    print("🔐 Creating Ondato session...")
+                    let session = try await edgeFunctionsService.createKycSession()
+                    print("✅ Got Ondato session: \(session.sessionId)")
 
                     await MainActor.run {
-                        self.presentOndatoWebFlow(with: redirectUrl)
+                        self.presentOndatoWebFlow(with: session.redirectUrl)
                     }
 
                 default:
