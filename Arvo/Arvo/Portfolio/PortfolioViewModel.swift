@@ -80,7 +80,8 @@ class PortfolioViewModel: ObservableObject {
                 description: "1 Bed in Canal Front Residences 4, Dubai Water Canal",
                 investmentAmount: 125000,
                 imageURL: sampleImageURLs[0],
-                investmentStrategy: .capitalAppreciation
+                investmentStrategy: .capitalAppreciation,
+                withdrawalSecondsRemaining: 47 * 3600 + 59 * 60 + 12
             ),
             PortfolioInvestment(
                 id: UUID(),
@@ -147,14 +148,17 @@ struct PortfolioInvestment: Identifiable, Hashable {
     let investmentAmount: Double
     let imageURL: String?
     let investmentStrategy: InvestmentStrategy
-    
+    /// Seconds remaining in the 48h withdrawal window. nil = not withdrawable.
+    let withdrawalSecondsRemaining: Int?
+
     init(
         id: UUID,
         status: InvestmentStatus,
         description: String,
         investmentAmount: Double,
         imageURL: String? = nil,
-        investmentStrategy: InvestmentStrategy = .balanced
+        investmentStrategy: InvestmentStrategy = .balanced,
+        withdrawalSecondsRemaining: Int? = nil
     ) {
         self.id = id
         self.status = status
@@ -162,7 +166,10 @@ struct PortfolioInvestment: Identifiable, Hashable {
         self.investmentAmount = investmentAmount
         self.imageURL = imageURL
         self.investmentStrategy = investmentStrategy
+        self.withdrawalSecondsRemaining = withdrawalSecondsRemaining
     }
+
+    var canWithdraw: Bool { (withdrawalSecondsRemaining ?? 0) > 0 }
 }
 
 enum InvestmentStatus: String {

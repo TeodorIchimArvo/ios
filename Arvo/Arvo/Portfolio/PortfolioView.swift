@@ -17,7 +17,8 @@ struct PortfolioView: View {
     @State private var showCalculator = false
     @State private var showEarnMore = false
     @State private var isBottomSheetExpanded: Bool = true // Default to expanded
-    
+    @State private var withdrawSuccessAmount: Double? = nil
+
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
@@ -90,7 +91,13 @@ struct PortfolioView: View {
                 case .pendingInvestmentDetail:
                     PendingInvestmentDetailView(generalSelectedTab: $generalSelectedTab)
                 case .investmentDetail(let investment):
-                    InvestmentDetailView(generalSelectedTab: $generalSelectedTab, investment: investment)
+                    InvestmentDetailView(
+                        generalSelectedTab: $generalSelectedTab,
+                        investment: investment,
+                        onWithdrew: { amount in
+                            withdrawSuccessAmount = amount
+                        }
+                    )
                 }
             }
             .sheet(isPresented: $showCalculator) {
@@ -105,6 +112,25 @@ struct PortfolioView: View {
             .onAppear {
                 viewModel.loadPortfolio()
             }
+            .overlay(alignment: .bottom) {
+                if let amount = withdrawSuccessAmount {
+                    WithdrawSuccessToast(
+                        amount: amount,
+                        onGoToWallet: {
+                            withdrawSuccessAmount = nil
+                            generalSelectedTab = .wallet
+                        },
+                        onDismiss: { withdrawSuccessAmount = nil }
+                    )
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task(id: amount) {
+                        try? await Task.sleep(nanoseconds: 4_000_000_000)
+                        withAnimation(.easeInOut) { withdrawSuccessAmount = nil }
+                    }
+                }
+            }
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: withdrawSuccessAmount)
         }
     }
     
