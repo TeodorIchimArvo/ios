@@ -17,7 +17,7 @@ struct PortfolioView: View {
     @State private var showCalculator = false
     @State private var showEarnMore = false
     @State private var isBottomSheetExpanded: Bool = true // Default to expanded
-
+    
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
@@ -137,7 +137,7 @@ struct PortfolioView: View {
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                     .background(Color.white)
-
+                
                 // Blurred image with gradient mask
                 Image(designSystem: "portfolio-empty-bg")
                     .resizable()
@@ -176,13 +176,13 @@ struct PortfolioView: View {
                 .font(.blinkerBold(size: 24))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
-
+            
             // Sub-headline
             Text("Explore properties and start building your portfolio")
                 .font(.blinker(size: 16))
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
-
+            
             // CTA Button
             PrimaryButton(
                 title: "Go to Properties",
@@ -204,7 +204,7 @@ struct PortfolioView: View {
                 // Portfolio Value Card with Action Buttons
                 portfolioValueCard
                     .padding(.top, 24)
-
+                
                 // Net Rental Return Section
                 expectedReturnSection
                     .padding(.top, 24)
@@ -237,22 +237,22 @@ struct PortfolioView: View {
                 Text("Portfolio Value")
                     .font(.blinker(size: 16))
                     .foregroundColor(Color(red: 37/255, green: 35/255, blue: 34/255))
-
+                
                 CurrencyText.semiBold(value: viewModel.portfolioValue, size: 36, color: Color(red: 37/255, green: 35/255, blue: 34/255))
             }
             .padding(.top, 20)
-
+            
             // Principal Invested
             HStack(spacing: 4) {
                 Spacer()
-
+                
                 Text("Principal Invested")
                     .font(.blinker(size: 14))
                     .foregroundColor(labelMuted)
-
+                
                 HStack(spacing: 4) {
                     CurrencyText.semiBold(value: viewModel.principalInvested, size: 14, color: valueDark)
-
+                    
                     Text("+\(Int(viewModel.principalGrowthPercentage))%")
                         .font(.blinkerSemiBold(size: 12))
                         .foregroundColor(badgeText)
@@ -261,17 +261,17 @@ struct PortfolioView: View {
                         .background(badgeBg)
                         .cornerRadius(4)
                 }
-
+                
                 Spacer()
             }
             .padding(.top, 8)
             .padding(.bottom, 20)
-
+            
             // Separator
             Rectangle()
                 .fill(Color.gray.opacity(0.2))
                 .frame(height: 1)
-
+            
             // Action Buttons
             actionButtonsView
                 .padding(.vertical, 18)
@@ -285,7 +285,7 @@ struct PortfolioView: View {
                 .stroke(Color.gray.opacity(0.2), lineWidth: 1)
         )
     }
-
+    
     // MARK: - Action Buttons
     private var actionButtonsView: some View {
         HStack(spacing: 16) {
@@ -297,7 +297,7 @@ struct PortfolioView: View {
             ) {
                 generalSelectedTab = .properties
             }
-
+            
             actionButton(
                 title: "Deposit",
                 iconName: "plus",
@@ -305,7 +305,7 @@ struct PortfolioView: View {
             ) {
                 // Handle deposit
             }
-
+            
             actionButton(
                 title: "Calculate",
                 iconName: "calculator",
@@ -315,7 +315,7 @@ struct PortfolioView: View {
             ) {
                 showCalculator = true
             }
-
+            
             actionButton(
                 title: "View Map",
                 iconName: "location-pin",
@@ -347,7 +347,7 @@ struct PortfolioView: View {
                             RoundedRectangle(cornerRadius: cornerRadius)
                                 .stroke(isPrimary ? Color.clear : Color.outline1.opacity(0.4), lineWidth: 1)
                         )
-
+                    
                     if useDesignSystemIcon {
                         Image(designSystem: iconName)
                             .resizable()
@@ -360,7 +360,7 @@ struct PortfolioView: View {
                             .foregroundColor(isPrimary ? .white : .buttonDarkGray)
                     }
                 }
-
+                
                 Text(title)
                     .font(.blinker(size: 14))
                     .foregroundColor(Color.textVeryDarkGray)
@@ -378,25 +378,25 @@ struct PortfolioView: View {
                 Text("Net Rental Return")
                     .font(.blinkerBold(size: 18))
                     .foregroundColor(.black)
-
+                
                 Spacer()
-
+                
                 Text("\(String(format: "%.2f", viewModel.expectedAnnualReturn))%")
                     .font(.blinkerBold(size: 18))
                     .foregroundColor(.black)
             }
-
+            
             VStack(spacing: 12) {
                 metricRow(
                     label: "Monthly Rent Received",
                     value: formatCurrency(viewModel.monthlyRentReceived)
                 )
-
+                
                 metricRow(
                     label: "Total Rent Received",
                     value: formatCurrency(viewModel.totalRentReceived)
                 )
-
+                
                 metricRow(
                     label: "Total Value Growth",
                     value: formatCurrency(viewModel.totalValueGrowth)
@@ -411,15 +411,15 @@ struct PortfolioView: View {
                 .stroke(Color.gray.opacity(0.2), lineWidth: 1)
         )
     }
-
+    
     private func metricRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
                 .font(.blinker(size: 16))
                 .foregroundColor(Color(red: 37/255, green: 35/255, blue: 34/255)) // #252322
-
+            
             Spacer()
-
+            
             Text(value)
                 .font(.blinkerSemiBold(size: 16))
                 .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255)) // #4c4744
@@ -440,7 +440,7 @@ struct PortfolioView: View {
             showEarnMore = true
         }
     }
-
+    
     // MARK: - Investments Summary Section
     private var investmentsSummarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -460,7 +460,7 @@ struct PortfolioView: View {
                         Text("View Charts")
                             .font(.blinkerSemiBold(size: 16))
                             .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255)) // #4c4744
-
+                        
                         Image(systemName: "chevron.right")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255))
@@ -477,25 +477,25 @@ struct PortfolioView: View {
                     Text("Properties")
                         .font(.blinker(size: 14))
                         .foregroundColor(statsLabelColor)
-
+                    
                     Text("\(viewModel.propertiesCount)")
                         .font(.blinkerSemiBold(size: 16))
                         .foregroundColor(statsValueColor)
                 }
                 .frame(width: 80, alignment: .leading)
-
+                
                 // Occupancy Rate
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Occupancy Rate")
                         .font(.blinker(size: 14))
                         .foregroundColor(statsLabelColor)
-
+                    
                     Text("\(Int(viewModel.occupancyRate))%")
                         .font(.blinkerSemiBold(size: 16))
                         .foregroundColor(statsValueColor)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-
+                
                 // Annual Investment Limit
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Annual Invest. Limit")
@@ -503,7 +503,7 @@ struct PortfolioView: View {
                         .foregroundColor(statsLabelColor)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
-
+                    
                     HStack(spacing: 2) {
                         CurrencyText(
                             value: Int(viewModel.annualInvestmentLimit),
@@ -513,7 +513,7 @@ struct PortfolioView: View {
                             iconPosition: .leading,
                             spacing: 0
                         )
-
+                        
                         Image(systemName: "questionmark.circle")
                             .font(.system(size: 12))
                             .foregroundColor(statsLabelColor)
@@ -529,7 +529,7 @@ struct PortfolioView: View {
             )
         }
     }
-
+    
     // MARK: - Investments List
     private var investmentsList: some View {
         VStack(spacing: 12) {
@@ -652,47 +652,47 @@ struct PortfolioView: View {
 struct RewardsPointsSectionView: View {
     let points: String
     let goToRewardsAction: () -> Void
-
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Earn Points. Build Your Portfolio")
                 .font(.blinkerSemiBold(size: 16))
-                .foregroundColor(.white)
+                .foregroundColor(.sand2)
                 .shadow(color: .black.opacity(0.3), radius: 0.4, y: 0.2)
-
+            
             HStack {
-                earnPointsTag(designSystemIcon: "chart-line", title: "Investing")
+                earnPointsTag(designSystemIcon: "fi-investing", title: "Investing")
                 Spacer()
-                earnPointsTag(systemIcon: "person.2", title: "Refer Friends")
+                earnPointsTag(designSystemIcon: "fi-referral", title: "Refer Friends")
                 Spacer()
-                earnPointsTag(designSystemIcon: "award", title: "Achievements")
+                earnPointsTag(designSystemIcon: "fi-rewards", title: "Achievements")
             }
-
+            
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Points Balance")
                         .font(.blinker(size: 16))
-                        .foregroundColor(.white)
-
+                        .foregroundColor(KYCColors.sand4)
+                    
                     HStack(spacing: 6) {
                         Image.arvoLogo
                             .resizable()
                             .frame(width: 19, height: 20)
-
+                        
                         Text(points)
                             .font(.blinkerSemiBold(size: 24))
-                            .foregroundColor(.white)
+                            .foregroundColor(.sand2)
                     }
                 }
-
+                
                 Spacer()
-
+                
                 Button(action: goToRewardsAction) {
                     HStack(spacing: 4) {
                         Text("Go To Rewards")
                             .font(.blinkerSemiBold(size: 16))
                             .foregroundColor(.textVeryDarkGray)
-
+                        
                         Image(systemName: "arrow.right")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(.textVeryDarkGray)
@@ -711,18 +711,24 @@ struct RewardsPointsSectionView: View {
         }
         .padding(12)
         .background(
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    Color(red: 255/255, green: 110/255, blue: 65/255),
-                    Color.primaryOrange
-                ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            Image.portfolioCardBackground
+                .resizable()
+                .scaledToFill()
         )
         .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .inset(by: 0.5)
+                .stroke(Color(red: 0.85, green: 0.85, blue: 0.85), lineWidth: 1)
+        )
+        .shadow(color: Color(hex: "#171717").opacity(0.04), radius: 0, x: 0, y: 0)
+        .shadow(color: Color(hex: "#171717").opacity(0.04), radius: 0.5, x: 0, y: 1)
+        .shadow(color: Color(hex: "#171717").opacity(0.04), radius: 1.5, x: 0, y: 3)
+        .shadow(color: Color(hex: "#171717").opacity(0.04), radius: 3, x: 0, y: 6)
+        .shadow(color: Color(hex: "#171717").opacity(0.04), radius: 5, x: 0, y: 10)
+        .shadow(color: Color(hex: "#171717").opacity(0.04), radius: 10, x: 0, y: 20)
     }
-
+    
     private func earnPointsTag(designSystemIcon: String? = nil, systemIcon: String? = nil, title: String) -> some View {
         HStack(spacing: 2) {
             if let dsIcon = designSystemIcon {
@@ -730,17 +736,17 @@ struct RewardsPointsSectionView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 20, height: 20)
-                    .foregroundColor(.white)
+                    .foregroundColor(.sand2)
             } else if let sfIcon = systemIcon {
                 Image(systemName: sfIcon)
                     .font(.system(size: 14))
-                    .foregroundColor(.white)
+                    .foregroundColor(.sand2)
                     .frame(width: 20, height: 20)
             }
-
+            
             Text(title)
                 .font(.blinker(size: 14))
-                .foregroundColor(.white)
+                .foregroundColor(.sand2)
         }
     }
 }

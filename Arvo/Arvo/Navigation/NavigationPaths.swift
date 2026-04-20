@@ -41,6 +41,8 @@ enum WalletNavigation: Hashable {
     case addCard
     case addBank
     case depositFunds
+    case cart
+    case rewards
 }
 
 enum PortfolioNavigation: Hashable {

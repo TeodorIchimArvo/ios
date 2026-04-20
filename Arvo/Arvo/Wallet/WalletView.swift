@@ -12,7 +12,6 @@ struct WalletView: View {
     @Binding var path: [WalletNavigation]
     @Binding var generalSelectedTab: AppTab
     @State private var transactionGroups: [TransactionGroup] = []
-    @State private var showEarnMore = false
     
     var body: some View {
         NavigationStack(path: $path) {
@@ -20,16 +19,15 @@ struct WalletView: View {
                 // Fixed Header Section
                 headerView
                 
-                // Fixed Wallet Balance Card
-                walletBalanceCard
-                    .padding(.horizontal, 16)
-                    .padding(.top, 24)
-                
-                // Scrollable Transactions Section
+                // Scrollable Wallet Content
                 ScrollView {
                     VStack(spacing: 0) {
+                        walletBalanceCard
+                            .padding(.horizontal, 16)
+                            .padding(.top, 24)
+                        
                         RewardsPointsSectionView(points: "500") {
-                            showEarnMore = true
+                            path.append(.rewards)
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
@@ -44,9 +42,6 @@ struct WalletView: View {
             }
             .background(Color(hex: "#F4F4F1")) // Light beige background
             .navigationBarHidden(true)
-            .sheet(isPresented: $showEarnMore) {
-                EarnMoreSheet()
-            }
             .navigationDestination(for: WalletNavigation.self) { navigation in
                 switch navigation {
                 case .transactionDetails(let transaction):
@@ -59,6 +54,10 @@ struct WalletView: View {
                     AddBankAccountView()
                 case .depositFunds:
                     DepositFundsView(path: $path)
+                case .cart:
+                    CartView()
+                case .rewards:
+                    RewardsView(path: $path)
                 }
             }
         }
@@ -70,21 +69,28 @@ struct WalletView: View {
     // MARK: - Header View
     private var headerView: some View {
         HStack {
-            Text("Arvo Wallet")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(Color(hex: "#252322"))
+            HStack(spacing: 8) {
+                Image.stepIconContainer
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 32, height: 32)
+
+                Text("Arvo Wallet")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(.sand2)
+            }
             
             Spacer()
             
             HStack(spacing: 12) {
                 // Bell notification button
-                CircledButton(type: .bell, badgeCount: 9) {
+                CircledButton(type: .bell, badgeCount: 0) {
                     // Handle bell tap
                 }
                 
                 // Cart notification button
-                CircledButton(type: .cart, badgeCount: 9) {
-                    // Handle cart tap
+                CircledButton(type: .cart, badgeCount: 0) {
+                    path.append(.cart)
                 }
             }
         }
@@ -116,6 +122,9 @@ struct WalletView: View {
             .padding(.bottom, 14)
             
             Divider()
+                .overlay {
+                    Color(hex: "#827B77").opacity(0.4)
+                }
             // Action Buttons
             HStack(spacing: 0) {
                 Spacer()
@@ -153,7 +162,7 @@ struct WalletView: View {
         //.shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .overlay {
             RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.filterBorderGray, lineWidth: 1)
+                .stroke(Color(hex: "#827B77").opacity(0.4), lineWidth: 1)
         }
     }
     
@@ -196,7 +205,7 @@ struct WalletView: View {
             HStack {
                 Text("Transactions")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(.buttonDarkGray)
+                    .foregroundColor(.sand2)
                 
                 Spacer()
                 
@@ -206,7 +215,7 @@ struct WalletView: View {
                     HStack(spacing: 4) {
                         Text("Manage Cards & Banks")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(Color(hex: "#4C4744"))
+                            .foregroundColor(.sand2)
                         
                         Image(systemName: "chevron.right")
                             .font(.system(size: 12, weight: .medium))
@@ -409,8 +418,4 @@ struct TransactionItemView: View {
         formatter.dateFormat = "MMM d, yyyy"
         return formatter.string(from: date)
     }
-}
-
-#Preview {
-    WalletView(path: .constant([]), generalSelectedTab: .constant(.wallet))
 }

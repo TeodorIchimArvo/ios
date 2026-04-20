@@ -23,6 +23,9 @@ extension Image {
     /// Sparkles icon from the design system
     public static let sparkles = Image("sparkles", bundle: Bundle.module)
 
+    /// Step icon container image from the design system
+    public static let stepIconContainer = Image("step-icon-container", bundle: Bundle.module)
+
     /// Close icon from the design system
     public static let close = Image("close", bundle: Bundle.module)
 
@@ -133,6 +136,9 @@ extension Image {
     // MARK: - Background Images
     /// Onboarding background from the design system
     public static let onboardingBackground = Image("onboarding_background", bundle: Bundle.module)
+    
+    /// Portfolio card background illustration from the design system
+    public static let portfolioCardBackground = Image("portfolio-card-background", bundle: Bundle.module)
 
     // MARK: - Loader Icons
     /// Loader 1 from the design system
