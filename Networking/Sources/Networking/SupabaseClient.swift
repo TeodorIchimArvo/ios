@@ -104,14 +104,14 @@ public struct SupabaseConfig {
 //        #if DEBUG
         let env: Environment = .development
         guard let url = plist["DEV_SUPABASE_URL"] as? String,
-              let key = plist["DEV_SUPABASE_ANON_KEY"] as? String else {
+              let key = plist["DEV_SUPABASE_PUBLISHABLE_KEY"] as? String else {
             fatalError("DEV_SUPABASE_URL and DEV_SUPABASE_ANON_KEY must be set in SupabaseConfig.plist for DEBUG builds")
         }
         let backendKey = "DEV_BACKEND_CORE_URL"
 //        #else
 //        let env: Environment = .production
 //        guard let url = plist["PROD_SUPABASE_URL"] as? String,
-//              let key = plist["PROD_SUPABASE_ANON_KEY"] as? String else {
+//              let key = plist["PROD_SUPABASE_PUBLISHABLE_KEY"] as? String else {
 //            fatalError("PROD_SUPABASE_URL and PROD_SUPABASE_ANON_KEY must be set in SupabaseConfig.plist for RELEASE builds")
 //        }
 //        let backendKey = "PROD_BACKEND_CORE_URL"

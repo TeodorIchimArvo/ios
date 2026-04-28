@@ -60,5 +60,8 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
-Arvo/.DS_Store
 .cursor/*
+
+# macOS
+.DS_Store
+**/.DS_Store

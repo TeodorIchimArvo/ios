@@ -2,18 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Development Environment (DEBUG builds) -->
 	<key>DEV_SUPABASE_URL</key>
 	<string>https://pkvkyfrlohttdebicbfl.supabase.co</string>
-	<key>DEV_SUPABASE_ANON_KEY</key>
-	<string>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrdmt5ZnJsb2h0dGRlYmljYmZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTgxMTIwODQsImV4cCI6MjA3MzY4ODA4NH0.ri6pMt2a-3UvAHaNrrYV-gj_yKI-dqV9I7PQ_1ZJtSw</string>
+	<key>DEV_SUPABASE_PUBLISHABLE_KEY</key>
+	<string>sb_publishable_3XUv21BHPMsB7CFxQ9Umbw_VRbZOjiR</string>
 	<key>DEV_BACKEND_CORE_URL</key>
 	<string>https://arvo-backend-core-dev.fly.dev</string>
-
-	<!-- Production Environment (RELEASE builds) -->
 	<key>PROD_SUPABASE_URL</key>
 	<string>https://bqyeksqohrtyhvjinxor.supabase.co</string>
-	<key>PROD_SUPABASE_ANON_KEY</key>
+	<key>PROD_SUPABASE_PUBLISHABLE_KEY</key>
 	<string>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxeWVrc3FvaHJ0eWh2amlueG9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTgxMDIxNDIsImV4cCI6MjA3MzY3ODE0Mn0.VfCqfJ43P0kW49c4xS_dq71uNLlp4jGm68-ABVA7lbs</string>
 	<key>PROD_BACKEND_CORE_URL</key>
 	<string></string>
