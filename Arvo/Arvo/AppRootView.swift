@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import DesignSystem
 import Networking
 
 struct AppRootView: View {
@@ -13,6 +14,7 @@ struct AppRootView: View {
     @EnvironmentObject private var onboardingManager: OnboardingManager
     @StateObject private var verificationManager = VerificationBannerManager.shared
     @State private var isInitialized = false
+    @State private var selectedTab: AppTab = .properties
     
     var body: some View {
         ZStack {
@@ -21,7 +23,7 @@ struct AppRootView: View {
                 LoadingView()
             } else {
                 // Always render TabsHolderView - it stays loaded
-                TabsHolderView()
+                TabsHolderView(selectedTab: $selectedTab)
                     .blur(radius: shouldShowOnboarding ? 8 : 0)
                     .allowsHitTesting(!shouldShowOnboarding)
                     .animation(.easeInOut(duration: 0.3), value: shouldShowOnboarding)
@@ -99,6 +101,15 @@ struct AppRootView: View {
             // Re-evaluate app state when authentication changes
             if isInitialized {
                 checkAppState()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .userShouldLogOut)) { _ in
+            // Switch to properties tab so it's visible behind the onboarding overlay,
+            // then clear the Supabase session. Existing isAuthenticated handler routes
+            // back to onboarding.
+            selectedTab = .properties
+            Task {
+                try? await authService.signOut()
             }
         }
     }

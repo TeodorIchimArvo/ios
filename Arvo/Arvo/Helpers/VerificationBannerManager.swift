@@ -137,14 +137,14 @@ public class VerificationBannerManager: ObservableObject {
             let status = try await edgeFunctionsService.getKycStatus()
             print("📋 KYC status from backend: \(status.status)")
             dispatchUI(for: status)
-        } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 404 {
+        } catch NetworkingError.notFound {
             // No applicant yet — user hasn't started KYC. Show the "Get Verified" banner.
             print("📋 No applicant on backend — showing Get Verified banner")
             withAnimation(.easeInOut(duration: 0.3)) {
                 shouldShowBanner = true
             }
         } catch {
-            print("❌ Failed to fetch /kyc/status: \(error.localizedDescription)")
+            print("❌ Failed to fetch /api/v2/kyc/status: \(error.localizedDescription)")
             // Conservative fallback: show the banner so the user can retry
             withAnimation(.easeInOut(duration: 0.3)) {
                 shouldShowBanner = true
@@ -165,9 +165,9 @@ public class VerificationBannerManager: ObservableObject {
         }
 
         switch applicantStatus {
-        case .draft:
-            // User started but hasn't submitted pre-screening yet — prompt them
-            print("📋 Status: DRAFT → Get Verified banner")
+        case .draft, .termsAccepted:
+            // User started or accepted T&C but hasn't submitted pre-screening yet — prompt them
+            print("📋 Status: \(applicantStatus.rawValue) → Get Verified banner")
             withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }
 
         case .preScreeningFailed:

@@ -1142,6 +1142,7 @@ public class OnboardingViewModel: ObservableObject {
                     //    backend returns 409 on pre-screening but will happily mint
                     //    a fresh session below.
                     let needsPreScreening = currentStatus.applicantStatus == .draft
+                        || currentStatus.applicantStatus == .termsAccepted
                         || currentStatus.applicantStatus == .preScreeningFailed
                         || currentStatus.applicantStatus == nil
                     if currentStatus.applicantStatus == nil {
@@ -1432,7 +1433,7 @@ public class OnboardingViewModel: ObservableObject {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         self.moveToNextStep()
                     }
-                case .kycInProgress, .draft, .none:
+                case .kycInProgress, .draft, .termsAccepted, .none:
                     // Webhook still processing or user gave up — leave them here
                     // and let the banner manager surface the in-progress popup.
                     print("ℹ️ Status still \(status.status) after polling — surfacing in-progress UI")

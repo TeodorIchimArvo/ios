@@ -16,12 +16,14 @@ public class EdgeFunctionsService: ObservableObject {
     
     private let supabaseManager = SupabaseClientManager.shared
     private let functions: FunctionsClient
-    
+    private let client: NetworkClient
+
     @Published public var isLoading: Bool = false
     @Published public var errorMessage: String?
-    
-    private init() {
+
+    private init(client: NetworkClient = DefaultNetworkClient.shared) {
         self.functions = supabaseManager.functions
+        self.client = client
     }
     
     // MARK: - Shared Header Preparation
@@ -339,10 +341,7 @@ public class EdgeFunctionsService: ObservableObject {
 
     /// Poll the user's KYC status. Call after Ondato completes.
     public func getKycStatus() async throws -> KYCStatusResponse {
-        return try await invokeBackendCore(
-            path: "/kyc/status",
-            method: "GET"
-        )
+        try await client.request(request: GetKycStatusEndpoint(), responseType: KYCStatusResponse.self)
     }
 
     /// Fetch the list of countries the platform cannot service.
@@ -381,6 +380,179 @@ public class EdgeFunctionsService: ObservableObject {
         )
     }
 
+    // MARK: - Terms & Conditions (backend-core)
+
+    /// Fetch the current published Terms & Conditions version.
+    /// Mirrors `GET /terms/current` (public — no auth required).
+    public func getCurrentTerms() async throws -> TermsResponse {
+        try await client.request(request: GetCurrentTermsEndpoint(), responseType: TermsResponse.self)
+    }
+
+    /// Record that the authenticated user has accepted the current Terms.
+    /// Required before pre-screening; pre-screening returns 409 otherwise.
+    /// Mirrors `POST /terms/accept`.
+    public func acceptTerms() async throws -> AcceptTermsResponse {
+        try await client.request(request: AcceptTermsEndpoint(), responseType: AcceptTermsResponse.self)
+    }
+
+    // MARK: - KYC EDD session (backend-core)
+
+    /// Create an Ondato EDD session for the active EDD case.
+    /// Only valid while the newest EDD case is in `PENDING_USER`.
+    /// Mirrors `POST /api/v2/kyc/edd/session`.
+    public func createKycEddSession() async throws -> KYCSessionResponse {
+        try await client.request(request: CreateKycEddSessionEndpoint(), responseType: KYCSessionResponse.self)
+    }
+
+    // MARK: - Property analytics (backend-core)
+
+    /// Record a property detail-view click for the authenticated user.
+    /// Returns 204 No Content on success. Admin/ops users are silently ignored
+    /// by the backend.
+    /// Mirrors `POST /properties/{propertyId}/clicks`.
+    public func recordPropertyClick(propertyId: UUID) async throws {
+        try await client.request(request: RecordPropertyClickEndpoint(propertyId: propertyId))
+    }
+
+    // MARK: - Wallet transactions (backend-core)
+
+    /// List the authenticated investor's paginated wallet transactions.
+    /// Mirrors `GET /api/v1/wallet/transactions?limit&page`.
+    public func listWalletTransactions(limit: Int = 12, page: Int = 1) async throws -> GetWalletTransactionsResponse {
+        try await client.request(
+            request: ListWalletTransactionsEndpoint(limit: limit, page: page),
+            responseType: GetWalletTransactionsResponse.self
+        )
+    }
+
+    // MARK: - Saved Cards (backend-core)
+
+    /// List the authenticated investor's reusable saved cards
+    /// (excludes deleted, failed, or pending-verification rows).
+    /// Mirrors `GET /api/v1/saved-cards`.
+    public func listSavedCards() async throws -> [TapSavedCardDto] {
+        try await client.request(request: ListSavedCardsEndpoint(), responseType: [TapSavedCardDto].self)
+    }
+
+    /// Start Tap card-save verification for a freshly tokenised card.
+    /// When `redirectUrl` is returned the user must complete 3DS, then poll
+    /// `getSavedCard(by:)`.
+    /// Mirrors `POST /api/v1/saved-cards`.
+    public func createSavedCard(tokenId: String) async throws -> PspInstructionsDto {
+        let endpoint = CreateSavedCardEndpoint(body: SaveCardRequest(tokenId: tokenId))
+        return try await client.request(request: endpoint, responseType: PspInstructionsDto.self)
+    }
+
+    /// Look up a saved-card resource by exactly one of: Arvo id, Tap verifyId, Tap cardId.
+    /// Used to recover state after a 3DS redirect.
+    /// Mirrors `GET /api/v1/saved-cards/by`.
+    public func getSavedCard(id: UUID? = nil, verifyId: String? = nil, cardId: String? = nil) async throws -> TapSavedCardDto {
+        let endpoint = GetSavedCardEndpoint(id: id, verifyId: verifyId, cardId: cardId)
+        return try await client.request(request: endpoint, responseType: TapSavedCardDto.self)
+    }
+
+    /// Soft-delete a saved card so it disappears from future lists.
+    /// Returns 204 No Content.
+    /// Mirrors `DELETE /api/v1/saved-cards/{id}`.
+    public func deleteSavedCard(id: UUID) async throws {
+        try await client.request(request: DeleteSavedCardEndpoint(id: id))
+    }
+
+    // MARK: - Deposits (backend-core)
+
+    /// Create a wallet top-up intent. Returns either PSP instructions (for
+    /// CARD/SAVED_CARD/APPLE_PAY/GOOGLE_PAY) or wire instructions (for WIRE).
+    /// Mirrors `POST /api/v1/deposits`.
+    public func createDeposit(
+        idempotencyKey: String,
+        amount: PositiveAedMoneyValue,
+        source: DepositPaymentSource
+    ) async throws -> CreateDepositResponse {
+        let body = CreateDepositRequest(idempotencyKey: idempotencyKey, amount: amount, source: source)
+        return try await client.request(request: CreateDepositEndpoint(body: body), responseType: CreateDepositResponse.self)
+    }
+
+    /// Recover the state of a Tap-backed deposit after checkout / 3DS redirect.
+    /// Pass exactly one of `id` (preferred) or `chargeId` (fallback when local
+    /// state was lost during redirect).
+    /// Mirrors `GET /api/v1/deposits/tap`.
+    public func getTapDeposit(id: UUID? = nil, chargeId: String? = nil) async throws -> TapDepositDto {
+        let endpoint = GetTapDepositEndpoint(id: id, chargeId: chargeId)
+        return try await client.request(request: endpoint, responseType: TapDepositDto.self)
+    }
+
+    // MARK: - Cart Items (backend-core)
+
+    /// List the authenticated investor's cart together with funding and
+    /// eligibility snapshots.
+    /// Mirrors `GET /api/v1/cart-items`.
+    public func listCartItems() async throws -> [CartItemDetailedDto] {
+        try await client.request(request: ListCartItemsEndpoint(), responseType: [CartItemDetailedDto].self)
+    }
+
+    /// Add a property to the cart, or replace the existing amount for that
+    /// property. Backend enforces funding state and AED whole-amount rules.
+    /// Mirrors `POST /api/v1/cart-items`.
+    public func addCartItem(propertyId: UUID, amount: PositiveWholeAedMoneyValue) async throws -> CartItemDetailedDto {
+        let body = AddCartItemRequest(propertyId: propertyId, amount: amount)
+        return try await client.request(request: AddCartItemEndpoint(body: body), responseType: CartItemDetailedDto.self)
+    }
+
+    /// Remove every cart item for the authenticated investor (idempotent).
+    /// Mirrors `DELETE /api/v1/cart-items`.
+    public func clearCart() async throws {
+        try await client.request(request: ClearCartEndpoint())
+    }
+
+    /// Remove a single cart item.
+    /// Mirrors `DELETE /api/v1/cart-items/{cartItemId}`.
+    public func deleteCartItem(cartItemId: UUID) async throws {
+        try await client.request(request: DeleteCartItemEndpoint(cartItemId: cartItemId))
+    }
+
+    // MARK: - Orders & Checkout (backend-core)
+
+    /// List the authenticated investor's order history.
+    /// Mirrors `GET /api/v1/orders`.
+    public func listOrders() async throws -> [OrderDetailedDto] {
+        try await client.request(request: ListOrdersEndpoint(), responseType: [OrderDetailedDto].self)
+    }
+
+    /// Snapshot the current cart into a pending order. Idempotent on
+    /// `idempotencyKey`.
+    /// Mirrors `POST /api/v1/orders`.
+    public func createOrder(idempotencyKey: String) async throws -> OrderDetailedDto {
+        let body = CreateOrderRequest(idempotencyKey: idempotencyKey)
+        return try await client.request(request: CreateOrderEndpoint(body: body), responseType: OrderDetailedDto.self)
+    }
+
+    /// Fetch a single order with its investments and optional payment.
+    /// Mirrors `GET /api/v1/orders/{orderId}`.
+    public func getOrder(orderId: UUID) async throws -> OrderDetailedDto {
+        try await client.request(request: GetOrderEndpoint(orderId: orderId), responseType: OrderDetailedDto.self)
+    }
+
+    /// Cancel a pending order, releasing locked shares.
+    /// 204 on success; idempotent. Returns 409 for non-pending terminal orders.
+    /// Mirrors `DELETE /api/v1/orders/{orderId}`.
+    public func cancelOrder(orderId: UUID) async throws {
+        try await client.request(request: CancelOrderEndpoint(orderId: orderId))
+    }
+
+    /// Choose the funding route for a pending order and start checkout.
+    /// Returns the order plus PSP or wire instructions when applicable.
+    /// Mirrors `POST /api/v1/orders/{orderId}/checkout`.
+    public func createCheckout(
+        orderId: UUID,
+        source: CheckoutPaymentSource,
+        applyRewards: Bool = false
+    ) async throws -> CreateCheckoutResponse {
+        let body = CreateCheckoutRequest(applyRewards: applyRewards, source: source)
+        return try await client.request(
+            request: CreateCheckoutEndpoint(orderId: orderId, body: body),
+            responseType: CreateCheckoutResponse.self
+        )
+    }
 
     /// Final verification check
     public func verifyKYC() async throws -> EmptyResponse {
@@ -544,6 +716,9 @@ public class EdgeFunctionsService: ObservableObject {
 
     /// Generic call to the Arvo backend core API (Fly.dev), distinct from Supabase edge functions.
     /// Auth is the user's Supabase access token. JSON request/response.
+    ///
+    /// Used only by the un-migrated KYC v1 / user preferences / countries methods on this service.
+    /// New endpoints should go through `NetworkClient` (see `Core/NetworkClient.swift`).
     private func invokeBackendCore<T: Decodable>(
         path: String,
         method: String = "GET",
@@ -931,10 +1106,11 @@ public struct KYCSessionResponse: Codable {
     public let redirectUrl: String     // hosted Ondato web URL fallback
 }
 
-/// Authoritative applicant state, mirrors `co.arvo.domain.kyc.model.ApplicantStatus`
-/// from backend-core. The raw value is the exact string returned by the backend.
+/// Authoritative applicant state. Mirrors `ApplicantState` from the backend-core
+/// public spec. The raw value is the exact string returned by the backend.
 public enum KYCApplicantStatus: String, Codable {
     case draft = "DRAFT"
+    case termsAccepted = "TERMS_ACCEPTED"
     case preScreeningFailed = "PRE_SCREENING_FAILED"
     case kycInProgress = "KYC_IN_PROGRESS"
     case kycRejected = "KYC_REJECTED"
@@ -945,21 +1121,64 @@ public enum KYCApplicantStatus: String, Codable {
     case reVerificationRequired = "RE_VERIFICATION_REQUIRED"
 }
 
-/// Response from `GET /kyc/status` and `POST /kyc/pre-screening`.
+/// Nested EDD block on `KYCStatusResponse`. Present only once the applicant is
+/// in or past EDD (`PENDING_EDD`, `EDD_REJECTED`, `APPROVED` after EDD).
+/// All three string fields are stored raw so an unknown new BE value decodes
+/// gracefully — typed accessors return `nil` for unknowns.
+public struct KYCEddResponse: Codable, Hashable {
+    public let state: String              // EddStatus raw — PENDING / APPROVED / REJECTED
+    public let providerDecision: String   // EddProviderDecision raw — AWAITING / APPROVED / REJECTED
+    public let actionRequired: String     // KycEddActionRequired raw — COMPLETE_EDD / UNDER_REVIEW / WAITING_FINAL_APPROVAL / NONE
+    public let throttledUntil: String?    // present only while /api/v2/kyc/edd/session is throttled
+
+    public var typedState: KYCEddState? { KYCEddState(rawValue: state) }
+    public var typedProviderDecision: KYCEddProviderDecision? { KYCEddProviderDecision(rawValue: providerDecision) }
+    public var typedActionRequired: KYCEddActionRequired? { KYCEddActionRequired(rawValue: actionRequired) }
+}
+
+public enum KYCEddState: String, Codable {
+    case pending = "PENDING"
+    case approved = "APPROVED"
+    case rejected = "REJECTED"
+}
+
+public enum KYCEddProviderDecision: String, Codable {
+    case awaiting = "AWAITING"
+    case approved = "APPROVED"
+    case rejected = "REJECTED"
+}
+
+public enum KYCEddActionRequired: String, Codable {
+    case completeEdd = "COMPLETE_EDD"
+    case underReview = "UNDER_REVIEW"
+    case waitingFinalApproval = "WAITING_FINAL_APPROVAL"
+    case none = "NONE"
+}
+
+/// Response from `GET /api/v2/kyc/status` and `POST /api/v2/kyc/pre-screening`.
+/// Mirrors `KycStatusResponse` from the public spec.
 public struct KYCStatusResponse: Codable {
-    public let status: String          // raw enum string — see `applicantStatus` for typed access
-    public let riskTier: String?
-    public let ondatoRedirectUrl: String?
+    /// `ApplicantState` raw value. See `applicantStatus` for typed access.
+    public let state: String
+    /// EDD details. Present once the applicant is in or past EDD.
+    public let edd: KYCEddResponse?
     public let verifiedAt: String?
     public let reVerificationDueAt: String?
-    public let pendingEdd: Bool
-    public let frozen: Bool
+    /// New on `/api/v2/kyc/status` — when the user's KYC document expires.
+    public let documentExpiresOn: String?
+    /// New on `/api/v2/kyc/status` — present only while `/api/v2/kyc/session` is
+    /// temporarily throttled (HTTP 429).
+    public let throttledUntil: String?
 
-    /// Typed view of `status`. Returns `nil` if the backend introduces a value
+    /// Typed view of `state`. Returns `nil` if the backend introduces a value
     /// the client doesn't know about yet — callers should fall through gracefully.
     public var applicantStatus: KYCApplicantStatus? {
-        return KYCApplicantStatus(rawValue: status)
+        KYCApplicantStatus(rawValue: state)
     }
+
+    /// Compatibility alias so callers that read the raw enum string for
+    /// logging or equality keep working without per-call rewrites.
+    public var status: String { state }
 }
 
 /// Item from `GET /kyc/blocked-countries`.

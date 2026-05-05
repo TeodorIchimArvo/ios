@@ -11,7 +11,7 @@ import DesignSystem
 struct TabsHolderView: View {
 
     @ObservedObject private var verificationManager = VerificationBannerManager.shared
-    @State private var selectedTab: AppTab = .properties
+    @Binding var selectedTab: AppTab
     @State private var propertiesNavigationStack: [PropertiesNavigation] = []
     @State private var walletNavigationStack: [WalletNavigation] = []
     @State private var portfolioNavigationStack: [PortfolioNavigation] = []

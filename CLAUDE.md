@@ -309,6 +309,7 @@ To ensure high efficiency and minimize hallucinations, agents must adhere to the
 | `/spec <feature>` | Specification with atomic requirements, acceptance criteria, and test plan. |
 | `/new-feature <name>` | Scaffolds MVVM feature: View, ViewModel, Protocol, navigation. Bundled `templates.md`. |
 | `/new-component <name>` | Creates DesignSystem component with public API and design tokens. Bundled `template.md`. |
+| `/new-endpoint <name>` | Scaffolds a `RequestType`-conforming endpoint under `Networking/Sources/Networking/Core/Requests/` and the matching façade method on `EdgeFunctionsService`. Bundled `template.md` covers the seven common shapes (GET/POST/DELETE × with/without body / query / path params). |
 | `/create-test <file>` | Generates XCTest files with AAA pattern and mocking. Bundled `patterns.md`. |
 | `/figma-to-code <url>` | Converts Figma designs to SwiftUI via MCP. Bundled `component-map.md` for inventory. |
 | `/fix-ui <url> <file>` | Fixes UI discrepancies between SwiftUI implementation and Figma design. Compares and corrects spacing, typography, colors, layout. |
