@@ -157,17 +157,21 @@ struct PropertyDetailView: View {
                 holdingPeriodMinLabel: "1 year",
                 holdingPeriodMaxLabel: "5 years",
                 holdingPeriodSuffix: "years",
-                rentalReturnTitleText: "Rental Return",
+                rentalReturnTitleText: "Net Rental Return (%)",
                 rentalReturnValueText: formattedRentalReturnAmount,
-                valueGrowthTitleText: "Value Growth",
+                valueGrowthTitleText: "Value Growth (%)",
                 valueGrowthValueText: formattedValueGrowthAmount,
-                totalReturnTitleText: "Total Return on Investment",
+                totalReturnTitleText: "Total Return",
                 totalReturnValueText: formattedTotalReturn,
                 disclaimerText: "Above figures are approximates and not guaranteed",
                 initialInvestmentValue: $initialInvestment,
                 holdingPeriodValue: $holdingPeriod,
+                netRentalReturnPercent: $netRentalReturn,
+                valueGrowthPercent: $annualPropertyValueGrowth,
                 onInvestmentChanged: { _ in calculateInvestmentReturns() },
-                onHoldingPeriodChanged: { _ in calculateInvestmentReturns() }
+                onHoldingPeriodChanged: { _ in calculateInvestmentReturns() },
+                onNetRentalReturnChanged: { _ in calculateInvestmentReturns() },
+                onValueGrowthChanged: { _ in calculateInvestmentReturns() }
             )
             .presentationDetents([.height(520)])
             .presentationDragIndicator(.hidden)

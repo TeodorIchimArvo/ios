@@ -1120,4 +1120,3 @@ public enum EdgeFunctionError: Error, LocalizedError {
         }
     }
 }
-

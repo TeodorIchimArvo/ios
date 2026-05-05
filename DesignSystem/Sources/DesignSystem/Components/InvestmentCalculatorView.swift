@@ -1,7 +1,16 @@
 import SwiftUI
 
 public struct InvestmentCalculatorView: View {
-    @FocusState private var isInvestmentFieldFocused: Bool
+    enum FocusedField: Hashable {
+        case investment
+        case netRentalReturn
+        case valueGrowth
+    }
+
+    @FocusState private var focusedField: FocusedField?
+
+    @State private var netRentalReturnPercentText: String = ""
+    @State private var valueGrowthPercentText: String = ""
 
     // MARK: - Text Parameters
     let titleText: String
@@ -21,6 +30,8 @@ public struct InvestmentCalculatorView: View {
     // MARK: - Bindings
     @Binding var initialInvestmentValue: Double
     @Binding var holdingPeriodValue: Double
+    @Binding var netRentalReturnPercent: Double
+    @Binding var valueGrowthPercent: Double
 
     // MARK: - Slider Configuration
     let holdingPeriodMin: Double
@@ -30,6 +41,8 @@ public struct InvestmentCalculatorView: View {
     // MARK: - Callbacks
     let onInvestmentChanged: ((Double) -> Void)?
     let onHoldingPeriodChanged: ((Double) -> Void)?
+    let onNetRentalReturnChanged: ((Double) -> Void)?
+    let onValueGrowthChanged: ((Double) -> Void)?
 
     public init(
         titleText: String,
@@ -47,11 +60,15 @@ public struct InvestmentCalculatorView: View {
         disclaimerText: String,
         initialInvestmentValue: Binding<Double>,
         holdingPeriodValue: Binding<Double>,
+        netRentalReturnPercent: Binding<Double>,
+        valueGrowthPercent: Binding<Double>,
         holdingPeriodMin: Double = 1,
         holdingPeriodMax: Double = 5,
         holdingPeriodStep: Double = 1,
         onInvestmentChanged: ((Double) -> Void)? = nil,
-        onHoldingPeriodChanged: ((Double) -> Void)? = nil
+        onHoldingPeriodChanged: ((Double) -> Void)? = nil,
+        onNetRentalReturnChanged: ((Double) -> Void)? = nil,
+        onValueGrowthChanged: ((Double) -> Void)? = nil
     ) {
         self.titleText = titleText
         self.initialInvestmentTitleText = initialInvestmentTitleText
@@ -68,11 +85,21 @@ public struct InvestmentCalculatorView: View {
         self.disclaimerText = disclaimerText
         self._initialInvestmentValue = initialInvestmentValue
         self._holdingPeriodValue = holdingPeriodValue
+        self._netRentalReturnPercent = netRentalReturnPercent
+        self._valueGrowthPercent = valueGrowthPercent
         self.holdingPeriodMin = holdingPeriodMin
         self.holdingPeriodMax = holdingPeriodMax
         self.holdingPeriodStep = holdingPeriodStep
         self.onInvestmentChanged = onInvestmentChanged
         self.onHoldingPeriodChanged = onHoldingPeriodChanged
+        self.onNetRentalReturnChanged = onNetRentalReturnChanged
+        self.onValueGrowthChanged = onValueGrowthChanged
+        self._netRentalReturnPercentText = State(
+            initialValue: Self.formatPercent(netRentalReturnPercent.wrappedValue)
+        )
+        self._valueGrowthPercentText = State(
+            initialValue: Self.formatPercent(valueGrowthPercent.wrappedValue)
+        )
     }
 
     public var body: some View {
@@ -88,15 +115,17 @@ public struct InvestmentCalculatorView: View {
                 }
 
                 VStack(spacing: 12) {
-                    resultsCard
+                    resultsRow
                     totalReturnCard
                 }
 
                 disclaimerCard
             }
-            .padding(.horizontal, 16)
             .padding(.vertical, 12)
+            
+            Spacer()
         }
+        .padding(.horizontal, 16)
         .background(Color.uiBackground)
         .clipShape(
             UnevenRoundedRectangle(
@@ -106,6 +135,124 @@ public struct InvestmentCalculatorView: View {
         )
         .onChange(of: holdingPeriodValue) {
             dismissKeyboard()
+        }
+        .onChange(of: netRentalReturnPercentText) { _, newValue in
+            syncPercentText(
+                newValue,
+                text: $netRentalReturnPercentText,
+                value: $netRentalReturnPercent,
+                onChanged: onNetRentalReturnChanged
+            )
+        }
+        .onChange(of: valueGrowthPercentText) { _, newValue in
+            syncPercentText(
+                newValue,
+                text: $valueGrowthPercentText,
+                value: $valueGrowthPercent,
+                onChanged: onValueGrowthChanged
+            )
+        }
+        .onChange(of: netRentalReturnPercent) { _, newValue in
+            formatPercentTextIfBlurred(newValue,
+                                       text: $netRentalReturnPercentText,
+                                       fieldKey: .netRentalReturn)
+        }
+        .onChange(of: valueGrowthPercent) { _, newValue in
+            formatPercentTextIfBlurred(newValue,
+                                       text: $valueGrowthPercentText,
+                                       fieldKey: .valueGrowth)
+        }
+        .onChange(of: focusedField) { _, _ in
+            formatPercentTextIfBlurred(netRentalReturnPercent,
+                                       text: $netRentalReturnPercentText,
+                                       fieldKey: .netRentalReturn)
+            formatPercentTextIfBlurred(valueGrowthPercent,
+                                       text: $valueGrowthPercentText,
+                                       fieldKey: .valueGrowth)
+        }
+    }
+
+    // MARK: - Percent Formatting Helpers
+
+    static func formatPercent(_ value: Double) -> String {
+        if value.truncatingRemainder(dividingBy: 1) == 0 {
+            return String(Int(value))
+        }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 2
+        formatter.decimalSeparator = "."
+        formatter.usesGroupingSeparator = false
+        return formatter.string(from: NSNumber(value: value)) ?? String(value)
+    }
+
+    static func sanitizePercentInput(_ input: String) -> String {
+        var sawDot = false
+        var result = ""
+        for character in input {
+            if character.isNumber {
+                result.append(character)
+                continue
+            }
+            if (character == "." || character == ",") && !sawDot {
+                result.append(".")
+                sawDot = true
+            }
+        }
+        return String(result.prefix(6))
+    }
+
+    static func parsePercent(_ input: String) -> Double {
+        if input.isEmpty || input == "." {
+            return 0
+        }
+        guard let value = Double(input) else { return 0 }
+        return max(0, min(value, 100))
+    }
+
+    @ViewBuilder
+    private func dirhamIcon(size: CGFloat, tint: Color? = nil) -> some View {
+        if let tint {
+            Image.dirhamSign
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+                .foregroundStyle(tint)
+        } else {
+            Image.dirhamSign
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+        }
+    }
+
+    private func formatPercentTextIfBlurred(
+        _ value: Double,
+        text: Binding<String>,
+        fieldKey: FocusedField
+    ) {
+        if focusedField != fieldKey {
+            text.wrappedValue = Self.formatPercent(value)
+        }
+    }
+
+    private func syncPercentText(
+        _ newValue: String,
+        text: Binding<String>,
+        value: Binding<Double>,
+        onChanged: ((Double) -> Void)?
+    ) {
+        let cleaned = Self.sanitizePercentInput(newValue)
+        if cleaned != newValue {
+            text.wrappedValue = cleaned
+            return
+        }
+        let parsed = Self.parsePercent(cleaned)
+        if value.wrappedValue != parsed {
+            value.wrappedValue = parsed
+            onChanged?(parsed)
         }
     }
 
@@ -117,19 +264,17 @@ public struct InvestmentCalculatorView: View {
             .frame(width: 64, height: 4)
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
-            .padding(.bottom, 12)
+            .padding(.bottom, 16)
     }
 
     // MARK: - Header
 
     private var headerSection: some View {
-        HStack {
-            Text(titleText)
-                .font(.blinkerSemiBold(size: 24))
-                .foregroundStyle(Color.textVeryDarkGray)
-            Spacer()
-        }
-        .padding(16)
+        Text(titleText)
+            .font(.blinkerSemiBold(size: 24))
+            .foregroundStyle(Color.textVeryDarkGray)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 6)
     }
 
     // MARK: - Initial Investment
@@ -141,59 +286,40 @@ public struct InvestmentCalculatorView: View {
                 .foregroundStyle(Color.textVeryDarkGray)
 
             HStack(spacing: 2) {
-                Image.dirhamSign
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 18, height: 18)
+                dirhamIcon(size: 18)
 
                 TextField(
                     "",
                     text: Binding(
                         get: {
-                            if isInvestmentFieldFocused {
+                            if focusedField == .investment {
                                 return String(format: "%.0f", initialInvestmentValue)
                             }
-                            let formatter = NumberFormatter()
-                            formatter.numberStyle = .decimal
-                            formatter.maximumFractionDigits = 0
-                            return formatter.string(from: NSNumber(value: initialInvestmentValue)) ?? ""
+                            return initialInvestmentValue.formatted(.number.precision(.fractionLength(0)))
                         },
                         set: { newValue in
                             let numericString = newValue.filter { "0123456789".contains($0) }
-                            if numericString.isEmpty {
-                                initialInvestmentValue = 0
-                            } else if let value = Double(numericString) {
-                                initialInvestmentValue = max(0, min(value, 100_000_000))
-                            }
+                            initialInvestmentValue = max(0, min(Double(numericString) ?? 0, 100_000_000))
                             onInvestmentChanged?(initialInvestmentValue)
                         }
                     )
                 )
                 .keyboardType(.numberPad)
-                .focused($isInvestmentFieldFocused)
+                .focused($focusedField, equals: .investment)
                 .font(.blinkerSemiBold(size: 16))
                 .foregroundStyle(Color.textVeryDarkGray)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 10)
             .frame(height: 44)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.cardOutlineBright, lineWidth: 1)
-            )
+            .outlinedCard()
         }
     }
 
     // MARK: - Helpers
 
     private func dismissKeyboard() {
-        isInvestmentFieldFocused = false
-        UIApplication.shared.sendAction(
-            #selector(UIResponder.resignFirstResponder),
-            to: nil, from: nil, for: nil
-        )
+        focusedField = nil
     }
 
     // MARK: - Holding Period
@@ -203,12 +329,11 @@ public struct InvestmentCalculatorView: View {
             HStack {
                 Text(holdingPeriodTitleText)
                     .font(.blinker(size: 14))
-                    .foregroundStyle(Color.textVeryDarkGray)
                 Spacer()
                 Text("\(Int(holdingPeriodValue)) \(holdingPeriodSuffix)")
                     .font(.blinkerSemiBold(size: 16))
-                    .foregroundStyle(Color.textVeryDarkGray)
             }
+            .foregroundStyle(Color.textVeryDarkGray)
 
             Slider(
                 value: $holdingPeriodValue,
@@ -221,76 +346,99 @@ public struct InvestmentCalculatorView: View {
 
             HStack {
                 Text(holdingPeriodMinLabel)
-                    .font(.blinker(size: 14))
-                    .foregroundStyle(Color.textDarkBrownGray)
                 Spacer()
                 Text(holdingPeriodMaxLabel)
-                    .font(.blinker(size: 14))
-                    .foregroundStyle(Color.textDarkBrownGray)
             }
+            .font(.blinker(size: 14))
+            .foregroundStyle(Color.textDarkBrownGray)
         }
     }
 
-    // MARK: - Results Card
+    // MARK: - Results Row
 
-    private var resultsCard: some View {
-        VStack(spacing: 4) {
-            resultRow(title: rentalReturnTitleText, value: rentalReturnValueText)
-            resultRow(title: valueGrowthTitleText, value: valueGrowthValueText)
+    private var resultsRow: some View {
+        HStack(alignment: .top, spacing: 12) {
+            percentEstimateCard(
+                title: rentalReturnTitleText,
+                percentText: $netRentalReturnPercentText,
+                fieldKey: .netRentalReturn,
+                estimateText: rentalReturnValueText
+            )
+            percentEstimateCard(
+                title: valueGrowthTitleText,
+                percentText: $valueGrowthPercentText,
+                fieldKey: .valueGrowth,
+                estimateText: valueGrowthValueText
+            )
         }
-        .padding(12)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.cardOutlineBright, lineWidth: 1)
-        )
     }
 
-    private func resultRow(title: String, value: String) -> some View {
-        HStack {
+    private func percentEstimateCard(
+        title: String,
+        percentText: Binding<String>,
+        fieldKey: FocusedField,
+        estimateText: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.blinker(size: 14))
-                .foregroundStyle(Color.textDarkBrownGray)
-            Spacer()
+                .foregroundStyle(Color.textVeryDarkGray)
+
             HStack(spacing: 2) {
-                Image.dirhamSign
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 16, height: 16)
-                Text(value)
-                    .font(.blinkerSemiBold(size: 16))
-                    .foregroundStyle(Color.textDarkBrownGray)
+                HStack(spacing: 0) {
+                    TextField("0", text: percentText)
+                        .keyboardType(.decimalPad)
+                        .focused($focusedField, equals: fieldKey)
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundStyle(Color.textVeryDarkGray)
+                        .fixedSize()
+                    Text("%")
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundStyle(Color.textVeryDarkGray)
+                }
+
+                Spacer()
+
+                HStack(spacing: 2) {
+                    Text("≈")
+                    dirhamIcon(size: 16, tint: Color.outline1)
+                    Text(estimateText)
+                }
+                .font(.blinkerSemiBold(size: 16))
+                .foregroundStyle(Color.outline1)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .outlinedCard()
+            .contentShape(Rectangle())
+            .onTapGesture {
+                focusedField = fieldKey
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Total Return Card
 
     private var totalReturnCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 6) {
             Text(totalReturnTitleText)
                 .font(.blinkerSemiBold(size: 18))
                 .foregroundStyle(Color.textVeryDarkGray)
 
+            Spacer()
+
             HStack(spacing: 2) {
-                Image.dirhamSign
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 24, height: 24)
+                dirhamIcon(size: 24, tint: Color.primaryGreen)
                 Text(totalReturnValueText)
                     .font(.blinkerSemiBold(size: 24))
-                    .foregroundStyle(Color.secondaryGreen2)
+                    .foregroundStyle(Color.primaryGreen)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(12)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.cardOutlineBright, lineWidth: 1)
-        )
+        .outlinedCard()
     }
 
     // MARK: - Disclaimer
@@ -303,7 +451,14 @@ public struct InvestmentCalculatorView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(12)
-            .background(Color.cardBackgroundLight)
+            .outlinedCard(background: Color.cardBackgroundLight)
+    }
+}
+
+private extension View {
+    func outlinedCard(background: Color = .white) -> some View {
+        self
+            .background(background)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
@@ -317,6 +472,8 @@ public struct InvestmentCalculatorView: View {
 struct InvestmentCalculatorPreviewHost: View {
     @State private var investment: Double = 10000
     @State private var holdingPeriod: Double = 3
+    @State private var netRentalReturn: Double = 5
+    @State private var valueGrowth: Double = 7.5
 
     var body: some View {
         InvestmentCalculatorView(
@@ -326,15 +483,17 @@ struct InvestmentCalculatorPreviewHost: View {
             holdingPeriodMinLabel: "1 year",
             holdingPeriodMaxLabel: "5 years",
             holdingPeriodSuffix: "years",
-            rentalReturnTitleText: "Rental Return",
-            rentalReturnValueText: "1,821.00",
-            valueGrowthTitleText: "Value Growth",
-            valueGrowthValueText: "1,650.00",
-            totalReturnTitleText: "Total Return on Investment",
-            totalReturnValueText: "3,441.00",
+            rentalReturnTitleText: "Net Rental Return (%)",
+            rentalReturnValueText: "1,615.31",
+            valueGrowthTitleText: "Value Growth (%)",
+            valueGrowthValueText: "2,422.97",
+            totalReturnTitleText: "Total Return",
+            totalReturnValueText: "4,038.28",
             disclaimerText: "Above figures are approximates and not guaranteed",
             initialInvestmentValue: $investment,
-            holdingPeriodValue: $holdingPeriod
+            holdingPeriodValue: $holdingPeriod,
+            netRentalReturnPercent: $netRentalReturn,
+            valueGrowthPercent: $valueGrowth
         )
     }
 }

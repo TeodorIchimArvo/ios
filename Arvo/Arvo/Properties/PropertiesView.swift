@@ -191,6 +191,7 @@ struct PropertiesView: View {
                         .font(.blinker(size: 14))
                         .foregroundColor(.buttonDarkGray)
                         .multilineTextAlignment(.center)
+                    Spacer()
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 80)

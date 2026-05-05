@@ -343,8 +343,17 @@ public struct ScrollableBottomSheet<Content: View, Background: View>: View {
                     }
 
                     VStack(spacing: 0) {
-                        // Drag Handle (visual + tap to toggle)
+                        // Drag Handle (visual + tap to toggle + drag to resize)
                         dragHandle
+                            .gesture(
+                                DragGesture(minimumDistance: 5, coordinateSpace: .global)
+                                    .onChanged { value in
+                                        handleDragChanged(value.translation.height)
+                                    }
+                                    .onEnded { value in
+                                        handleDragEnded(value.translation.height, value.velocity.height)
+                                    }
+                            )
 
                         // Unified scroll view that coordinates content scroll + sheet drag
                         SheetScrollView(
@@ -426,6 +435,8 @@ public struct ScrollableBottomSheet<Content: View, Background: View>: View {
                 .padding(.top, 8)
         }
         .padding(.bottom, 16)
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
         .onTapGesture {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
                 isExpanded.toggle()

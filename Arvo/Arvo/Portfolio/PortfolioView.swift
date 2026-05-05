@@ -11,6 +11,7 @@ import MapTilerSDK
 
 struct PortfolioView: View {
     @Binding var path: [PortfolioNavigation]
+    @Binding var propertiesPath: [PropertiesNavigation]
     @Binding var generalSelectedTab: AppTab
     @StateObject private var viewModel = PortfolioViewModel()
     @StateObject private var mapViewModel = MapTilerViewModel()
@@ -93,6 +94,7 @@ struct PortfolioView: View {
                 case .investmentDetail(let investment):
                     InvestmentDetailView(
                         generalSelectedTab: $generalSelectedTab,
+                        propertiesPath: $propertiesPath,
                         investment: investment,
                         onWithdrew: { amount in
                             withdrawSuccessAmount = amount
@@ -672,7 +674,11 @@ struct PortfolioView: View {
 }
 
 #Preview {
-    PortfolioView(path: .constant([]), generalSelectedTab: .constant(.portfolio))
+    PortfolioView(
+        path: .constant([]),
+        propertiesPath: .constant([]),
+        generalSelectedTab: .constant(.portfolio)
+    )
 }
 
 struct RewardsPointsSectionView: View {

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import DesignSystem
+import Networking
 
 enum DocumentLanguage: String, CaseIterable, Identifiable {
     case english = "English"
@@ -22,6 +23,7 @@ struct InvestmentDocument: Identifiable, Hashable {
 struct InvestmentDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var generalSelectedTab: AppTab
+    @Binding var propertiesPath: [PropertiesNavigation]
     let investment: PortfolioInvestment
     var onWithdrew: ((Double) -> Void)? = nil
 
@@ -30,6 +32,7 @@ struct InvestmentDetailView: View {
     @State private var documentLanguage: DocumentLanguage = .english
     @State private var showWithdrawConfirmation: Bool = false
     @State private var withdrawCountdown: Int = 0
+    @State private var isGoToPropertyLoading: Bool = false
 
     // Mock data — swap for API when portfolio endpoints exist.
     private let propertyImages = [
@@ -268,12 +271,17 @@ struct InvestmentDetailView: View {
     // MARK: - Go to Property Button
     private var goToPropertyButton: some View {
         Button {
-            generalSelectedTab = .properties
-            dismiss()
+            Task { await handleGoToProperty() }
         } label: {
             HStack {
                 Text("Go to Property").font(.blinkerSemiBold(size: 16))
-                Image(systemName: "arrow.right").font(.system(size: 14, weight: .semibold))
+                if isGoToPropertyLoading {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: "arrow.right").font(.system(size: 14, weight: .semibold))
+                }
             }
             .foregroundColor(.textVeryDarkGray)
             .frame(maxWidth: .infinity)
@@ -284,6 +292,20 @@ struct InvestmentDetailView: View {
                 RoundedRectangle(cornerRadius: 12).stroke(Color.cardOutlineBright, lineWidth: 1)
             )
         }
+        .disabled(isGoToPropertyLoading)
+    }
+
+    private func handleGoToProperty() async {
+        isGoToPropertyLoading = true
+        defer { isGoToPropertyLoading = false }
+
+        if let propertyId = investment.propertyId,
+           let response = try? await PropertiesService.shared.fetchPropertiesListV2(),
+           let match = response.data.first(where: { UUID(uuidString: $0.id) == propertyId }) {
+            propertiesPath = [.propertyDetails(propertyCard: PropertyCardModel(from: match))]
+        }
+        generalSelectedTab = .properties
+        dismiss()
     }
 
     // MARK: - Property Value Card
@@ -625,6 +647,7 @@ private struct FlowLayout: Layout {
     NavigationStack {
         InvestmentDetailView(
             generalSelectedTab: .constant(.portfolio),
+            propertiesPath: .constant([]),
             investment: PortfolioInvestment(
                 id: UUID(),
                 status: .vacant,

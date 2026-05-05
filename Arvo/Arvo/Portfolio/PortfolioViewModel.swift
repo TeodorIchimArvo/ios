@@ -81,7 +81,8 @@ class PortfolioViewModel: ObservableObject {
                 investmentAmount: 125000,
                 imageURL: sampleImageURLs[0],
                 investmentStrategy: .capitalAppreciation,
-                withdrawalSecondsRemaining: 47 * 3600 + 59 * 60 + 12
+                withdrawalSecondsRemaining: 47 * 3600 + 59 * 60 + 12,
+                propertyId: UUID(uuidString: "00000000-0000-0000-0000-000000000001")
             ),
             PortfolioInvestment(
                 id: UUID(),
@@ -89,7 +90,8 @@ class PortfolioViewModel: ObservableObject {
                 description: "1 Bed in Fairways North Tower, The Greens and Views",
                 investmentAmount: 85000,
                 imageURL: sampleImageURLs[1],
-                investmentStrategy: .balanced
+                investmentStrategy: .balanced,
+                propertyId: UUID(uuidString: "00000000-0000-0000-0000-000000000002")
             ),
             PortfolioInvestment(
                 id: UUID(),
@@ -97,7 +99,8 @@ class PortfolioViewModel: ObservableObject {
                 description: "1 Bed in Fairways North Tower, The Greens and Views",
                 investmentAmount: 2000,
                 imageURL: sampleImageURLs[2],
-                investmentStrategy: .highYield
+                investmentStrategy: .highYield,
+                propertyId: UUID(uuidString: "00000000-0000-0000-0000-000000000003")
             ),
             PortfolioInvestment(
                 id: UUID(),
@@ -105,7 +108,8 @@ class PortfolioViewModel: ObservableObject {
                 description: "1 Bed in Fairways North Tower, The Greens and Views",
                 investmentAmount: 12000,
                 imageURL: sampleImageURLs[3],
-                investmentStrategy: .capitalAppreciation
+                investmentStrategy: .capitalAppreciation,
+                propertyId: UUID(uuidString: "00000000-0000-0000-0000-000000000004")
             )
         ]
 
@@ -150,6 +154,8 @@ struct PortfolioInvestment: Identifiable, Hashable {
     let investmentStrategy: InvestmentStrategy
     /// Seconds remaining in the 48h withdrawal window. nil = not withdrawable.
     let withdrawalSecondsRemaining: Int?
+    /// Identifier of the underlying property; used to push PropertyDetailView from this investment.
+    let propertyId: UUID?
 
     init(
         id: UUID,
@@ -158,7 +164,8 @@ struct PortfolioInvestment: Identifiable, Hashable {
         investmentAmount: Double,
         imageURL: String? = nil,
         investmentStrategy: InvestmentStrategy = .balanced,
-        withdrawalSecondsRemaining: Int? = nil
+        withdrawalSecondsRemaining: Int? = nil,
+        propertyId: UUID? = nil
     ) {
         self.id = id
         self.status = status
@@ -167,6 +174,7 @@ struct PortfolioInvestment: Identifiable, Hashable {
         self.imageURL = imageURL
         self.investmentStrategy = investmentStrategy
         self.withdrawalSecondsRemaining = withdrawalSecondsRemaining
+        self.propertyId = propertyId
     }
 
     var canWithdraw: Bool { (withdrawalSecondsRemaining ?? 0) > 0 }

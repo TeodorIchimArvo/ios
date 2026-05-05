@@ -639,6 +639,8 @@ struct PropertyDetailOverviewSection: View {
     let onViewMap: () -> Void
     @Binding var initialInvestment: Double
     @Binding var holdingPeriod: Double
+    @Binding var netRentalReturnPercent: Double
+    @Binding var annualPropertyValueGrowthPercent: Double
     let rentalReturnAmount: Double
     let valueGrowthAmount: Double
     let totalReturnAmount: Double
@@ -787,17 +789,21 @@ struct PropertyDetailOverviewSection: View {
             holdingPeriodMinLabel: "1 year",
             holdingPeriodMaxLabel: "5 years",
             holdingPeriodSuffix: "years",
-            rentalReturnTitleText: "Rental Return",
+            rentalReturnTitleText: "Net Rental Return (%)",
             rentalReturnValueText: formattedRentalReturn,
-            valueGrowthTitleText: "Value Growth",
+            valueGrowthTitleText: "Value Growth (%)",
             valueGrowthValueText: formattedValueGrowth,
-            totalReturnTitleText: "Total Return on Investment",
+            totalReturnTitleText: "Total Return",
             totalReturnValueText: formattedTotalReturnOnInvestment,
             disclaimerText: "Above figures are approximates and not guaranteed",
             initialInvestmentValue: $initialInvestment,
             holdingPeriodValue: $holdingPeriod,
+            netRentalReturnPercent: $netRentalReturnPercent,
+            valueGrowthPercent: $annualPropertyValueGrowthPercent,
             onInvestmentChanged: { _ in onCalculateReturns() },
-            onHoldingPeriodChanged: { _ in onCalculateReturns() }
+            onHoldingPeriodChanged: { _ in onCalculateReturns() },
+            onNetRentalReturnChanged: { _ in onCalculateReturns() },
+            onValueGrowthChanged: { _ in onCalculateReturns() }
         )
     }
 
