@@ -1,3 +1,5 @@
 // Arvo Corporation signing
+#include "Version.xcconfig"
+
 DEVELOPMENT_TEAM = 3YFDHKYL2Y
 PRODUCT_BUNDLE_IDENTIFIER = dev.arvo.co

@@ -45,6 +45,7 @@ public struct VerificationCodeInput: View {
         .background(
             TextField("", text: $code)
                 .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
                 .focused($isFocused)
                 .opacity(0)
                 .onChange(of: code) { _, newValue in
@@ -53,6 +54,9 @@ public struct VerificationCodeInput: View {
                     }
                     cursorPosition = min(code.count, numberOfFields)
                     onCodeChange?(code)
+                    if code.count == numberOfFields {
+                        isFocused = false
+                    }
                 }
         )
         .onAppear {

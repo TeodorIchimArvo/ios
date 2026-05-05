@@ -17,25 +17,12 @@ public struct OnboardingView: View {
     }
     
     public var body: some View {
-        ZStack {
-            // Main content
-            VStack(spacing: 0) {
-                // Progress indicator (optional) - hide on email entry, sign-in and sign-up first screens
-                // Also hide for verification flow (rendered inside the card top bar instead)
-                if viewModel.configuration.steps.count > 1 &&
-                   viewModel.configuration.flowType != .verification &&
-                   !((viewModel.currentStep == .emailEntry || viewModel.currentStep == .signIn || viewModel.currentStep == .signUp) && viewModel.currentStepIndex == 0) {
-                    progressIndicator
-                        .padding(.top, 20)
-                        .padding(.horizontal, 20)
-                }
-
-                // Step content
-                stepContentView
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        VStack(spacing: 0) {
+            // Step content
+            stepContentView
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, viewModel.configuration.flowType == .verification ? 0 : 20)
+        .padding(.horizontal, viewModel.configuration.flowType == .verification ? 0 : 12)
         .background(backgroundView)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .contentShape(Rectangle())
@@ -62,18 +49,6 @@ public struct OnboardingView: View {
     // MARK: - Helper Functions
     private func dismissKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-    
-    // MARK: - Progress Indicator
-    private var progressIndicator: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<viewModel.configuration.steps.count, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(index <= viewModel.currentStepIndex ? Color.primaryOrange : Color.filterBorderGray)
-                    .frame(width: index == viewModel.currentStepIndex ? 24 : 16, height: 4)
-                    .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.3), value: viewModel.currentStepIndex)
-            }
-        }
     }
     
     // MARK: - Step Content View
@@ -140,8 +115,8 @@ public struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity)
             .background(Color.white)
-            .cornerRadius(16)
-            .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
+            .cornerRadius(20)
+            .shadow(color: .black.opacity(0.12), radius: 18, x: 0, y: 4)
         } else {
             // Regular step - full card with header and content
             KeyboardAwareCard(
@@ -221,7 +196,7 @@ public struct OnboardingView: View {
                                 Image.arvoLogo
                                     .resizable()
                                     .aspectRatio(contentMode: .fit)
-                                    .frame(width: 40, height: 40)
+                                    .frame(width: 35, height: 36)
 
                                 if viewModel.configuration.steps.count > 1 {
                                     (Text("STEP \(viewModel.currentStepIndex + 1)")
@@ -248,7 +223,7 @@ public struct OnboardingView: View {
                         // Header (tappable to dismiss keyboard)
                         header()
                             .padding(.top, isVerification ? 0 : (shouldUseCenterAlignment ? 20 : 8))
-                            .padding(.horizontal, isVerification ? 16 : 20)
+                            .padding(.horizontal, 16)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 dismissKeyboard()
@@ -265,7 +240,7 @@ public struct OnboardingView: View {
                                 VStack(spacing: 0) {
                                     // Content
                                     content()
-                                        .padding(.horizontal, isVerification ? 16 : 20)
+                                        .padding(.horizontal, 16)
                                         .padding(.top, isVerification ? 24 : 16)
                                         .background(
                                             GeometryReader { geometry in
@@ -276,7 +251,7 @@ public struct OnboardingView: View {
 
                                     // Actions
                                     actions()
-                                        .padding(.horizontal, isVerification ? 16 : 20)
+                                        .padding(.horizontal, 16)
                                         .padding(.top, isVerification ? 24 : 20)
                                         .padding(.bottom, isVerification ? 12 : 20)
                                 }
@@ -313,7 +288,7 @@ public struct OnboardingView: View {
                     .ignoresSafeArea(edges: isVerification ? .bottom : [])
             )
             .clipShape(cardShape(isVerification: isVerification))
-            .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
+            .shadow(color: .black.opacity(0.12), radius: 18, x: 0, y: 4)
             .scaleEffect(isAnimating ? 0.95 : 1.0)
             .animation(.easeInOut(duration: 0.1), value: isAnimating)
             .background(
@@ -365,7 +340,7 @@ public struct OnboardingView: View {
                     topTrailingRadius: 32
                 ))
             } else {
-                return AnyShape(RoundedRectangle(cornerRadius: 16))
+                return AnyShape(RoundedRectangle(cornerRadius: 20))
             }
         }
 
@@ -512,7 +487,8 @@ public struct OnboardingView: View {
             Image.arvoLogo
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 40, height: 40)
+                .frame(width: 35, height: 36)
+                .frame(maxWidth: .infinity, alignment: .center)
             
                 // Step counter (for verification flow with center alignment)
             if viewModel.configuration.flowType == .verification && viewModel.configuration.steps.count > 1 {
@@ -531,9 +507,9 @@ public struct OnboardingView: View {
             // Title (only if not empty)
             if !step.title.isEmpty {
                 Text(step.title)
-                    .font(isVerification ? .blinkerBold(size: 30) : .blinkerBold(size: 24))
-                    .tracking(isVerification ? -0.3 : 0)
-                    .foregroundColor(isVerification ? Color(red: 76/255, green: 71/255, blue: 68/255) : .black) // #4c4744
+                    .font(.blinkerBold(size: 30))
+                    .tracking(-0.3)
+                    .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255)) // #4c4744
                     .multilineTextAlignment(textAlignment)
                     .frame(maxWidth: .infinity, alignment: shouldUseCenterAlignment ? .center : .leading)
             }
@@ -609,8 +585,8 @@ public struct OnboardingView: View {
     
     // MARK: - Step Actions
     private func stepActions(for step: OnboardingStep) -> some View {
-        let isVerification = viewModel.configuration.flowType == .verification
-        return VStack(spacing: isVerification ? 12 : 12) {
+        let actionSpacing: CGFloat = step == .emailEntry ? 24 : 12
+        return VStack(spacing: actionSpacing) {
             // Primary action
             if step != .resetLinkSent {
                 primaryActionButton(for: step)
@@ -668,6 +644,7 @@ public struct OnboardingView: View {
                 title: title,
                 style: .primary,
                 state: (viewModel.state == .loading || !isValid) ? .disabled : .normal,
+                borderMode: .medium,
                 widthMode: .fullWidth,
                 action: {
                     guard isValid else { return }
@@ -682,7 +659,6 @@ public struct OnboardingView: View {
                     }
                 }
             )
-            .opacity(isValid ? 1.0 : 0.8)
         }
     }
     
@@ -694,9 +670,11 @@ public struct OnboardingView: View {
             // Social sign-in buttons for unified flow
             socialSignInButtons
         case .confirmCode:
-            // Resend timer is shown in the ConfirmCodeStepView itself
-            // Back button is handled by default back navigation at bottom
-            EmptyView()
+            if viewModel.configuration.flowType == .unified {
+                ConfirmCodeResendView(viewModel: viewModel)
+            } else {
+                EmptyView()
+            }
         case .notifications:
             PrimaryButton(
                 title: "Do this later",
@@ -783,45 +761,50 @@ public struct OnboardingView: View {
     
     // MARK: - Social Sign-in Buttons
     private var socialSignInButtons: some View {
-        VStack(spacing: 12) {
+        let separatorColor = Color(red: 214/255, green: 207/255, blue: 204/255) // #D6CFCC
+        let orColor = Color(red: 106/255, green: 99/255, blue: 95/255) // #6A635F
+        return VStack(spacing: 24) {
             // Separator
-            HStack {
+            HStack(spacing: 8) {
                 Rectangle()
-                    .fill(Color.gray.opacity(0.3))
+                    .fill(separatorColor)
                     .frame(height: 1)
-                
+
                 Text("or")
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundColor(.gray)
-                    .padding(.horizontal, 16)
-                
+                    .font(.blinker(size: 16))
+                    .foregroundColor(orColor)
+
                 Rectangle()
-                    .fill(Color.gray.opacity(0.3))
+                    .fill(separatorColor)
                     .frame(height: 1)
             }
-            .padding(.horizontal, 20)
-            
-            // Google Sign-in
-            PrimaryButton(
-                title: "Sign in with Google",
-                style: .secondary,
-                iconName: "google",
-                widthMode: .fullWidth,
-                action: {
-                    viewModel.handleAction(.signInWithGoogle)
-                }
-            )
 
-            // Apple Sign-in
-            PrimaryButton(
-                title: "Sign in with Apple",
-                style: .secondary,
-                iconName: "apple",
-                widthMode: .fullWidth,
-                action: {
-                    viewModel.handleAction(.signInWithApple)
-                }
-            )
+            VStack(spacing: 12) {
+                // Google Sign-in
+                PrimaryButton(
+                    title: "Sign in with Google",
+                    style: .secondary,
+                    iconName: "google",
+                    iconColored: true,
+                    borderMode: .medium,
+                    widthMode: .fullWidth,
+                    action: {
+                        viewModel.handleAction(.signInWithGoogle)
+                    }
+                )
+
+                // Apple Sign-in
+                PrimaryButton(
+                    title: "Sign in with Apple",
+                    style: .secondary,
+                    iconName: "apple",
+                    borderMode: .medium,
+                    widthMode: .fullWidth,
+                    action: {
+                        viewModel.handleAction(.signInWithApple)
+                    }
+                )
+            }
         }
         .frame(maxWidth: .infinity)
     }

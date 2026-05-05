@@ -41,22 +41,18 @@ struct ConfirmCodeStepView: View {
                     .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 8)
-            }
-
-            // Resend code timer/button (for unified flow)
-            if viewModel.configuration.flowType == .unified {
-                resendCodeView
-                    .padding(.top, 8)
+                    .padding(.top, -4)
             }
         }
     }
+}
 
-    // MARK: - Resend Code View
-    @ViewBuilder
-    private var resendCodeView: some View {
+// MARK: - Resend Code View
+struct ConfirmCodeResendView: View {
+    @ObservedObject var viewModel: OnboardingViewModel
+
+    var body: some View {
         if viewModel.resendCountdown > 0 {
-            // Show countdown timer
             (Text("Resend code in ")
                 .font(.blinker(size: 14))
                 .foregroundColor(.gray)
@@ -64,7 +60,6 @@ struct ConfirmCodeStepView: View {
                 .font(.blinkerSemiBold(size: 14))
                 .foregroundColor(.darkGray))
         } else {
-            // Show resend button
             Button(action: {
                 viewModel.resendOTP()
             }) {
@@ -76,10 +71,40 @@ struct ConfirmCodeStepView: View {
         }
     }
 
-    // Format countdown as MM:SS
     private var formattedCountdown: String {
         let minutes = viewModel.resendCountdown / 60
         let seconds = viewModel.resendCountdown % 60
         return String(format: "%02d:%02d", minutes, seconds)
     }
+}
+
+// MARK: - Previews
+#Preview("Default") {
+    let viewModel = OnboardingViewModel(configuration: .init(flowType: .unified))
+    viewModel.userData.email = "user@arvo.co"
+    return ConfirmCodeStepView(viewModel: viewModel)
+        .padding(24)
+}
+
+#Preview("With Error") {
+    let viewModel = OnboardingViewModel(configuration: .init(flowType: .unified))
+    viewModel.userData.email = "user@arvo.co"
+    viewModel.userData.verificationCode = "123"
+    viewModel.errorMessage = "Invalid verification code. Please try again."
+    return ConfirmCodeStepView(viewModel: viewModel)
+        .padding(24)
+}
+
+#Preview("Resend - Countdown") {
+    let viewModel = OnboardingViewModel(configuration: .init(flowType: .unified))
+    viewModel.resendCountdown = 45
+    return ConfirmCodeResendView(viewModel: viewModel)
+        .padding(24)
+}
+
+#Preview("Resend - Active") {
+    let viewModel = OnboardingViewModel(configuration: .init(flowType: .unified))
+    viewModel.resendCountdown = 0
+    return ConfirmCodeResendView(viewModel: viewModel)
+        .padding(24)
 }

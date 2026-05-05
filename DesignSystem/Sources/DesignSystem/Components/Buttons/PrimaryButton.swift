@@ -24,6 +24,7 @@ public enum PrimaryButtonState {
 
 public enum PrimaryButtonBorderMode {
     case rounded  // Fully rounded corners
+    case medium   // 12pt radius
     case square   // Little radius corners
 }
 
@@ -38,6 +39,7 @@ public struct PrimaryButton: View {
     let state: PrimaryButtonState
     let hasDropdown: Bool
     let iconName: String?
+    let iconColored: Bool
     let fontSize: CGFloat
     let borderMode: PrimaryButtonBorderMode
     let widthMode: PrimaryButtonWidthMode
@@ -52,6 +54,7 @@ public struct PrimaryButton: View {
         state: PrimaryButtonState = .normal,
         hasDropdown: Bool = false,
         iconName: String? = nil,
+        iconColored: Bool = false,
         fontSize: CGFloat = 16,
         borderMode: PrimaryButtonBorderMode = .square,
         widthMode: PrimaryButtonWidthMode = .fitContent,
@@ -63,6 +66,7 @@ public struct PrimaryButton: View {
         self.state = state
         self.hasDropdown = hasDropdown
         self.iconName = iconName
+        self.iconColored = iconColored
         self.fontSize = fontSize
         self.borderMode = borderMode
         self.widthMode = widthMode
@@ -84,11 +88,18 @@ public struct PrimaryButton: View {
                 }
                 
                 if let iconName = iconName {
-                    Image(iconName, bundle: Bundle.module)
-                        .resizable()
-                        .renderingMode(.template)
-                        .frame(width: 16, height: 16)
-                        .foregroundStyle(iconColor)
+                    if iconColored {
+                        Image(iconName, bundle: Bundle.module)
+                            .resizable()
+                            .renderingMode(.original)
+                            .frame(width: 16, height: 16)
+                    } else {
+                        Image(iconName, bundle: Bundle.module)
+                            .resizable()
+                            .renderingMode(.template)
+                            .frame(width: 16, height: 16)
+                            .foregroundStyle(iconColor)
+                    }
                 }
                 
                 Text(title)
@@ -133,7 +144,7 @@ public struct PrimaryButton: View {
         case (.primary, .pressed):
             return Color(.primaryOrange).opacity(0.8)
         case (.primary, .disabled):
-            return Color(.primaryOrange).opacity(0.5)
+            return Color(.primaryOrange).opacity(0.6)
 
         case (.destructive, .normal), (.destructive, .hover):
             return Color(.destructiveRed)
@@ -143,11 +154,11 @@ public struct PrimaryButton: View {
             return Color(.destructiveRed).opacity(0.5)
 
         case (.secondary, .normal), (.secondary, .hover):
-            return Color.white
+            return Color.clear
         case (.secondary, .pressed):
             return Color(.secondaryGray)
         case (.secondary, .disabled):
-            return Color(.secondaryGray).opacity(0.5)
+            return Color.clear
 
         case (.darkGray, .normal), (.darkGray, .hover):
             return Color(.buttonDarkGray)
@@ -175,7 +186,8 @@ public struct PrimaryButton: View {
         case .primary, .destructive, .darkGray, .plain:
             return .clear
         case .secondary:
-            return state == .disabled ? .gray.opacity(0.3) : .gray.opacity(0.2)
+            let outline = Color(red: 191/255, green: 191/255, blue: 186/255) // #BFBFBA
+            return state == .disabled ? outline.opacity(0.6) : outline
         }
     }
 
@@ -201,6 +213,8 @@ public struct PrimaryButton: View {
         switch borderMode {
         case .rounded:
             return 20  // Fully rounded corners
+        case .medium:
+            return 12  // Medium radius
         case .square:
             return 8   // Little radius corners
         }
