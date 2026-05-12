@@ -37,24 +37,38 @@ final class PaymentsComposition {
         DefaultDeleteSavedCardUseCase(repository: savedCardRepository)
     }
 
-    func addSavedCardUseCase(coordinator: TapCardSwiftUICoordinator) -> AddSavedCardUseCase {
-        DefaultAddSavedCardUseCase(
-            tokenizer: TapCardTokenizationGateway(coordinator: coordinator),
+    /// Returns the AddSavedCard use case together with the card tokenizer
+    /// driving the supplied coordinator. Callers hold the tokenizer so they
+    /// can invoke `cancel()` when the host view dismisses — otherwise an
+    /// in-flight `tokenize()` continuation stays wedged for the session.
+    func addSavedCardUseCase(
+        coordinator: TapCardSwiftUICoordinator
+    ) -> (useCase: AddSavedCardUseCase, tokenizer: CardTokenizationGateway) {
+        let tokenizer = TapCardTokenizationGateway(coordinator: coordinator)
+        let useCase = DefaultAddSavedCardUseCase(
+            tokenizer: tokenizer,
             repository: savedCardRepository,
             presenter: presenter,
             pollVerification: DefaultPollSavedCardVerificationUseCase(repository: savedCardRepository)
         )
+        return (useCase, tokenizer)
     }
 
-    func makeDepositUseCase(coordinator: TapCardSwiftUICoordinator) -> MakeDepositUseCase {
-        let cardTokenizer = TapCardTokenizationGateway(coordinator: coordinator)
-        let provider = DefaultPaymentSourceProvider(cardTokenizer: cardTokenizer, applePayTokenizer: applePayGateway)
-        return DefaultMakeDepositUseCase(
+    /// Returns the MakeDeposit use case together with the card tokenizer. The
+    /// tokenizer is exposed for the same reason as `addSavedCardUseCase` —
+    /// deposit flows that show a card form must call `cancel()` on dismissal.
+    func makeDepositUseCase(
+        coordinator: TapCardSwiftUICoordinator
+    ) -> (useCase: MakeDepositUseCase, tokenizer: CardTokenizationGateway) {
+        let tokenizer = TapCardTokenizationGateway(coordinator: coordinator)
+        let provider = DefaultPaymentSourceProvider(cardTokenizer: tokenizer, applePayTokenizer: applePayGateway)
+        let useCase = DefaultMakeDepositUseCase(
             sourceProvider: provider,
             repository: depositRepository,
             presenter: presenter,
             idempotency: idempotency
         )
+        return (useCase, tokenizer)
     }
 
     var isApplePayAvailable: Bool {

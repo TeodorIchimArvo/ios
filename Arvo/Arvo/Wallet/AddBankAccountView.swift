@@ -12,7 +12,18 @@ import SwiftUI
 struct AddBankAccountView: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: Field?
-    
+
+    /// Optional back-action override. When supplied, the back button calls
+    /// this closure instead of dismissing the surrounding sheet — used by
+    /// the in-sheet swap router so "back" returns to ChoosePaymentView.
+    var onBack: (() -> Void)?
+
+    /// Optional save-action override. When supplied, after a successful save
+    /// the form calls this closure (with the bank name) instead of dismissing
+    /// — lets the surrounding sheet swap back to manage and the wallet show a
+    /// success toast.
+    var onBankSaved: ((String) -> Void)?
+
     // Form State
     @State private var accountName: String = ""
     @State private var selectedCountry: String = "AE" // UAE code
@@ -24,7 +35,10 @@ struct AddBankAccountView: View {
     @State private var swiftCode: String = ""
     @State private var showCountryPicker: Bool = false
     @State private var showCurrencyPicker: Bool = false
-    
+
+    // KYC name expected from the user's Profile — populated on .task.
+    @State private var expectedKycName: String = ""
+
     // Validation State
     @State private var accountNameError: String? = nil
     @State private var bankNameError: String? = nil
@@ -32,6 +46,8 @@ struct AddBankAccountView: View {
     @State private var accountNumberError: String? = nil
     @State private var ibanError: String? = nil
     @State private var swiftCodeError: String? = nil
+
+    private let kycNameProvider: KycNameProvider = .makeDefault()
     
     @StateObject private var countryService = CountryService.shared
     private let repository = WalletRepository.shared
@@ -56,16 +72,17 @@ struct AddBankAccountView: View {
                 VStack(spacing: 0) {
                     formCardSection
                     termsAndConditionsSection
-                    Spacer()
-                    bottomButtonsSection
+                    saveButton
                 }
-                .background(Color.white)
-                .cornerRadius(20)
-                .padding(12)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .background(Color(hex: "#F4F4F1"))
         .navigationBarHidden(true)
+        .task {
+            expectedKycName = await kycNameProvider.currentName()
+            validateKycName()
+        }
         .sheet(isPresented: $showCountryPicker) {
             CountryPickerSheet(selectedCountry: $selectedCountry, countries: countryService.countries)
         }
@@ -74,20 +91,26 @@ struct AddBankAccountView: View {
         }
     }
     
+    private func handleBack() {
+        if let onBack {
+            onBack()
+        } else {
+            dismiss()
+        }
+    }
+
     private var addBankHeader: some View {
-        HStack {
+        HStack(spacing: 12) {
             CircledButton(type: .back) {
-                dismiss()
+                handleBack()
             }
-            Spacer()
             Text("Add a Bank Account")
                 .font(.system(size: 18, weight: .bold))
                 .foregroundColor(.buttonDarkGray)
             Spacer()
-            Color.clear.frame(width: 40, height: 40)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 8)
+        .padding(.top, 16)
         .padding(.bottom, 8)
     }
 
@@ -126,24 +149,16 @@ struct AddBankAccountView: View {
         }
     }
     
-    private var bottomButtonsSection: some View {
-        VStack(spacing: 12) {
-            PrimaryButton(
-                title: "Save Bank",
-                style: .primary,
-                state: isFormValid ? .normal : .disabled,
-                widthMode: .fullWidth,
-                action: {
-                    handleSaveBank()
-                }
-            )
-            PrimaryButton(
-                title: "Cancel",
-                style: .secondary,
-                widthMode: .fullWidth,
-                action: { dismiss() }
-            )
-        }
+    private var saveButton: some View {
+        PrimaryButton(
+            title: "Save Bank",
+            style: .primary,
+            state: isFormValid ? .normal : .disabled,
+            widthMode: .fullWidth,
+            action: {
+                handleSaveBank()
+            }
+        )
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .padding(.bottom, 16)
@@ -152,160 +167,87 @@ struct AddBankAccountView: View {
     // MARK: - Fields
     
     private var accountNameField: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Account Name")
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundColor(.sand6)
-                
-                TextField("", text: $accountName)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(Color.sand2)
+        VStack(alignment: .leading, spacing: 0) {
+            fieldShell(borderColor: accountNameBorderColor) {
+                fieldLabel("Account Name")
+                TextField("e.g. John Doe", text: $accountName)
+                    .font(.blinker(size: 16))
+                    .foregroundStyle(Color.textVeryDarkGray)
                     .focused($focusedField, equals: .accountName)
                     .onChange(of: accountName) { _, newValue in
                         if newValue.count > 50 {
                             accountName = String(newValue.prefix(50))
                         }
+                        validateKycName()
                     }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color(hex: "#FBFBF9"))
-            .cornerRadius(14)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(accountNameBorderColor, lineWidth: 1)
-            )
-            
-            Text("Account Name needs to be the same as Name in KYC. Max 50 characters")
-                .font(.system(size: 12, weight: .regular))
-                .foregroundColor(.sand6)
 
-            if let accountNameError = accountNameError {
+            if let accountNameError {
                 errorRow(message: accountNameError)
+            } else {
+                Text("Account Name needs to be the same as Name in KYC. Max 50 characters")
+                    .font(.blinker(size: 12))
+                    .foregroundColor(Color.cardOutline)
             }
         }
         .padding(.top, 16)
+    }
+
+    private func validateKycName() {
+        let normalized = KycNameProvider.normalizeWhitespace(accountName)
+        guard !normalized.isEmpty, !expectedKycName.isEmpty else {
+            accountNameError = nil
+            return
+        }
+        if normalized.caseInsensitiveCompare(expectedKycName) == .orderedSame {
+            accountNameError = nil
+        } else {
+            accountNameError = "Account Name needs to be the same as Name in KYC."
+        }
     }
     
     private var countryRegionField: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: {
-                showCountryPicker = true
-            }) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Country/ Region")
-                            .font(.system(size: 12, weight: .regular))
-                            .foregroundColor(.sand6)
-                        
-                        Text(getCountryName())
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundColor(.buttonDarkGray)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.sand5)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(Color(hex: "#FBFBF9"))
-                .cornerRadius(14)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(countryBorderColor, lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
+        Button(action: { showCountryPicker = true }) {
+            pickerShell(label: "Country/ Region", value: getCountryName(), borderColor: countryBorderColor)
         }
+        .buttonStyle(.plain)
         .padding(.top, 16)
     }
-    
+
     private var currencyField: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: {
-                showCurrencyPicker = true
-            }) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Currency of your bank account")
-                            .font(.system(size: 12, weight: .regular))
-                            .foregroundColor(.sand6)
-                        
-                        Text(selectedCurrency)
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundColor(.buttonDarkGray)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.sand5)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(Color(hex: "#FBFBF9"))
-                .cornerRadius(14)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(currencyBorderColor, lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
+        Button(action: { showCurrencyPicker = true }) {
+            pickerShell(label: "Currency of your bank account", value: selectedCurrency, borderColor: currencyBorderColor)
         }
+        .buttonStyle(.plain)
         .padding(.top, 16)
     }
     
     private var bankNameField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Bank Name")
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundColor(.sand6)
-                
-                TextField("", text: $bankName)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(Color.sand2)
+            fieldShell(borderColor: bankNameBorderColor) {
+                fieldLabel("Bank Name")
+                TextField("e.g. Emirates NBD", text: $bankName)
+                    .font(.blinker(size: 16))
+                    .foregroundStyle(Color.textVeryDarkGray)
                     .focused($focusedField, equals: .bankName)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color(hex: "#FBFBF9"))
-            .cornerRadius(14)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(bankNameBorderColor, lineWidth: 1)
-            )
-            
-            if let bankNameError = bankNameError {
+            if let bankNameError {
                 errorRow(message: bankNameError)
             }
         }
         .padding(.top, 16)
     }
-    
+
     private var branchNumberField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Branch Number")
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundColor(.sand6)
-                
-                TextField("", text: $branchNumber)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(Color.sand2)
+            fieldShell(borderColor: branchNumberBorderColor) {
+                fieldLabel("Branch Number")
+                TextField("e.g. Emirates Mall, Dubai", text: $branchNumber)
+                    .font(.blinker(size: 16))
+                    .foregroundStyle(Color.textVeryDarkGray)
                     .focused($focusedField, equals: .branchNumber)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color(hex: "#FBFBF9"))
-            .cornerRadius(14)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(branchNumberBorderColor, lineWidth: 1)
-            )
-            
-            if let branchNumberError = branchNumberError {
+            if let branchNumberError {
                 errorRow(message: branchNumberError)
             }
         }
@@ -316,69 +258,54 @@ struct AddBankAccountView: View {
     @ViewBuilder
     private var accountAndBankCodesGroup: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Account Number")
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundColor(.sand6)
-                
-                TextField("", text: $accountNumber)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(Color.sand2)
+            VStack(alignment: .leading, spacing: 8) {
+                fieldLabel("Account Number")
+                TextField("e.g. 1234567890123456", text: $accountNumber)
+                    .font(.blinker(size: 16))
+                    .foregroundStyle(Color.textVeryDarkGray)
                     .keyboardType(.numberPad)
                     .focused($focusedField, equals: .accountNumber)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            
-            Divider()
-                .background(accountAndCodesBorderColor)
-            
+
+            Divider().background(accountAndCodesBorderColor)
+
             HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("IBAN")
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundColor(.sand6)
-                    
-                    TextField("", text: $iban)
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundStyle(Color.sand2)
+                VStack(alignment: .leading, spacing: 8) {
+                    fieldLabel("IBAN")
+                    TextField("e.g. AE33BUKB20201555555555", text: $iban)
+                        .font(.blinker(size: 16))
+                        .foregroundStyle(Color.textVeryDarkGray)
                         .textInputAutocapitalization(.characters)
                         .focused($focusedField, equals: .iban)
-                        .onChange(of: iban) { _, newValue in
-                            iban = newValue.uppercased()
-                        }
+                        .onChange(of: iban) { _, newValue in iban = newValue.uppercased() }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                
-                Divider()
-                    .background(accountAndCodesBorderColor)
-                
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("SWIFT Code")
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundColor(.sand6)
-                    
-                    TextField("", text: $swiftCode)
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundStyle(Color.sand2)
+
+                Divider().background(accountAndCodesBorderColor)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    fieldLabel("SWIFT Code")
+                    TextField("e.g. EBILAEDXXX", text: $swiftCode)
+                        .font(.blinker(size: 16))
+                        .foregroundStyle(Color.textVeryDarkGray)
                         .textInputAutocapitalization(.characters)
                         .focused($focusedField, equals: .swiftCode)
-                        .onChange(of: swiftCode) { _, newValue in
-                            swiftCode = newValue.uppercased()
-                        }
+                        .onChange(of: swiftCode) { _, newValue in swiftCode = newValue.uppercased() }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(Color(hex: "#FBFBF9"))
-        .cornerRadius(14)
+        .background(Color.cardFillMedium)
+        .cornerRadius(12)
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: 12)
                 .stroke(accountAndCodesBorderColor, lineWidth: 1)
         )
         .padding(.top, 16)
@@ -393,36 +320,60 @@ struct AddBankAccountView: View {
     }
 
     private var accountNameBorderColor: Color {
-        let filled = !accountName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return (focusedField == .accountName || filled) ? .sand6 : Color(hex: "#D5D3D0")
+        if accountNameError != nil { return .primaryOrange }
+        return Self.fieldBorderColor
     }
-    
-    private var countryBorderColor: Color {
-        let filled = !selectedCountry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return filled ? .sand6 : Color(hex: "#D5D3D0")
+
+    private var countryBorderColor: Color { Self.fieldBorderColor }
+    private var currencyBorderColor: Color { Self.fieldBorderColor }
+    private var bankNameBorderColor: Color { Self.fieldBorderColor }
+    private var branchNumberBorderColor: Color { Self.fieldBorderColor }
+    private var accountAndCodesBorderColor: Color { Self.fieldBorderColor }
+
+    private static let fieldBorderColor = Color.cardOutline.opacity(0.6)
+
+    // MARK: - Shared field shells
+
+    @ViewBuilder
+    private func fieldShell<Content: View>(
+        borderColor: Color,
+        @ViewBuilder _ content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color.cardFillMedium)
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(borderColor, lineWidth: 1)
+        )
     }
-    
-    private var currencyBorderColor: Color {
-        let filled = !selectedCurrency.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return filled ? .sand6 : Color(hex: "#D5D3D0")
+
+    private func pickerShell(label: String, value: String, borderColor: Color) -> some View {
+        fieldShell(borderColor: borderColor) {
+            HStack {
+                VStack(alignment: .leading, spacing: 8) {
+                    fieldLabel(label)
+                    Text(value)
+                        .font(.blinker(size: 16))
+                        .foregroundColor(Color.textVeryDarkGray)
+                }
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(Color.cardOutline)
+            }
+        }
     }
-    
-    private var bankNameBorderColor: Color {
-        let filled = !bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return (focusedField == .bankName || filled) ? .sand6 : Color(hex: "#D5D3D0")
-    }
-    
-    private var branchNumberBorderColor: Color {
-        let filled = !branchNumber.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return (focusedField == .branchNumber || filled) ? .sand6 : Color(hex: "#D5D3D0")
-    }
-    
-    private var accountAndCodesBorderColor: Color {
-        let hasAccount = !accountNumber.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let hasIban = !iban.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let hasSwift = !swiftCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let isFocused = focusedField == .accountNumber || focusedField == .iban || focusedField == .swiftCode
-        return (hasAccount || hasIban || hasSwift || isFocused) ? .sand6 : Color(hex: "#D5D3D0")
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.blinker(size: 12))
+            .foregroundColor(Color.cardOutline)
     }
     
     @ViewBuilder
@@ -450,7 +401,8 @@ struct AddBankAccountView: View {
     }
     
     private var isFormValid: Bool {
-        return !accountName.isEmpty &&
+        return accountNameError == nil &&
+               !accountName.isEmpty &&
                !bankName.isEmpty &&
                !branchNumber.isEmpty &&
                !accountNumber.isEmpty &&
@@ -513,8 +465,12 @@ struct AddBankAccountView: View {
             
             // Save to repository
             repository.addBankAccount(newBankAccount)
-            
-            dismiss()
+
+            if let onBankSaved {
+                onBankSaved(bankName)
+            } else {
+                dismiss()
+            }
         }
     }
 }

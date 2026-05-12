@@ -140,6 +140,13 @@ Use extensions to separate protocol conformances into distinct blocks.
 - Provide default implementations via protocol extensions where it reduces duplication.
 - Design APIs against protocol types, not concrete classes.
 
+### Dependency injection
+- **Never reference `Foo.shared` inside a type's body.** Singletons and other shared instances must come in through the constructor. A type's methods, computed properties, and lazy property initializers must not contain `PaymentsComposition.shared.xxx`, `WalletRepository.shared.xxx`, `AuthService.shared.xxx`, etc.
+- The designated initializer takes the concrete dependencies it actually uses (use-case protocols, repositories, configuration values), not the composition root itself.
+- A convenience init may have `composition: PaymentsComposition = .shared` as a parameter with a default — the `.shared` appears only in the signature's default expression, never inside the type body. This still counts as "passed through constructor".
+- For SwiftUI views that own `@StateObject` view-models, dependencies flow down from the parent view (which itself receives them via `@EnvironmentObject` or its own init). The view must not reach for `.shared` either.
+- This makes types testable (mocks can be substituted), makes dependencies explicit at the call site, and decouples types from the composition root.
+
 ### Documentation
 - Use `///` doc comments on all public interfaces.
 - Document parameters, return values, and thrown errors.

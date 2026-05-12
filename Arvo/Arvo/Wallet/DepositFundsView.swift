@@ -54,19 +54,30 @@ struct DepositFundsView: View {
         }
         .background(Color(hex: "#F4F4F1"))
         .navigationBarHidden(true)
-        .sheet(isPresented: $showPaymentMethodPicker) {
-            NavigationStack {
-                ChoosePaymentView(
-                    onCardSelected: { card in
-                        selectedCard = card
-                        selectedBankAccount = nil
-                    },
-                    onBankAccountSelected: { bankAccount in
-                        selectedBankAccount = bankAccount
-                        selectedCard = nil
-                    }
-                )
-            }
+        .resizableSheet(
+            isPresented: $showPaymentMethodPicker,
+            cornerRadius: 28
+        ) {
+            PaymentMethodSheet(
+                onCardSelected: { card in
+                    selectedCard = card
+                    selectedBankAccount = nil
+                },
+                onBankAccountSelected: { bankAccount in
+                    selectedBankAccount = bankAccount
+                    selectedCard = nil
+                },
+                onApplePaySelected: {
+                    // TODO: route to MakeDepositUseCase with .applePay selection.
+                    selectedCard = nil
+                    selectedBankAccount = nil
+                },
+                onWireSelected: {
+                    // TODO: route to wire-transfer (WireInstructionsDto) flow.
+                    selectedCard = nil
+                    selectedBankAccount = nil
+                }
+            )
         }
         .overlay {
             if showSuccessModal {

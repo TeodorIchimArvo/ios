@@ -12,7 +12,10 @@ struct WalletView: View {
     @Binding var path: [WalletNavigation]
     @Binding var generalSelectedTab: AppTab
     @State private var transactionGroups: [TransactionGroup] = []
-    
+    @State private var showManageSheet: Bool = false
+    @State private var toastMessage: String?
+    @State private var toastDismissTask: Task<Void, Never>?
+
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
@@ -47,11 +50,16 @@ struct WalletView: View {
                 case .transactionDetails(let transaction):
                     TransactionDetailsView(transaction: transaction)
                 case .choosePaymentMethod:
-                    ChoosePaymentView()
+                    // Reachable only as a fallback; the wallet now presents
+                    // ChoosePaymentView via `.resizableSheet` below.
+                    EmptyView()
                 case .addCard:
-                    AddCardView()
+                    // Reachable only as a fallback; the wallet handles the
+                    // add-card path inside ManageCardsAndBanksSheet (and the
+                    // deposit flow inside PaymentMethodSheet) via swap-router.
+                    EmptyView()
                 case .addBank:
-                    AddBankAccountView()
+                    EmptyView()
                 case .depositFunds:
                     DepositFundsView(path: $path)
                 case .cart:
@@ -61,8 +69,37 @@ struct WalletView: View {
                 }
             }
         }
-        .onAppear {
+        .resizableSheet(
+            isPresented: $showManageSheet,
+            cornerRadius: 28, showsDragIndicator: false
+        ) {
+            ManageCardsAndBanksSheet(
+                repository: WalletRepository.shared,
+                onBankSaved: { bankName in
+                    showManageSheet = false
+                    showSuccessToast("\(bankName.uppercased()) has been added to Arvo Wallet")
+                }
+            )
+        }
+        .overlay(alignment: .bottom) {
+            if let toastMessage {
+                WalletToast(title: "Success", message: toastMessage)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: toastMessage)
+        .task {
             loadSampleTransactions()
+            await WalletRepository.shared.loadCards()
+        }
+    }
+
+    private func showSuccessToast(_ message: String) {
+        toastDismissTask?.cancel()
+        toastMessage = message
+        toastDismissTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            toastMessage = nil
         }
     }
     
@@ -210,10 +247,10 @@ struct WalletView: View {
                 Spacer()
                 
                 Button(action: {
-                    path.append(.choosePaymentMethod)
+                    showManageSheet = true
                 }) {
                     HStack(spacing: 4) {
-                        Text("Manage Cards & Banks")
+                        Text("Manage Debit Cards & Banks")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(.sand2)
                         

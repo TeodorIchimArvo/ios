@@ -45,12 +45,15 @@ public typealias PositiveWholeAedMoneyValue = MoneyValue
 
 // MARK: - Payment sources (discriminated unions)
 
-/// Mirrors `DepositPaymentSource` (CARD, SAVED_CARD, APPLE_PAY, GOOGLE_PAY, WIRE).
+/// Mirrors `DepositPaymentSource` (CARD, SAVED_CARD, APPLE_PAY, WIRE).
+/// Note: the backend spec also defines GOOGLE_PAY, but iOS never constructs
+/// it as a request — Google Pay isn't an Apple-device platform — so the case
+/// is omitted here. `DepositPaymentSource` is only ever encoded (request
+/// body), never decoded, so leaving it out is safe.
 public enum DepositPaymentSource: Codable, Hashable {
     case card(tokenId: String, saveCard: Bool)
     case savedCard(cardId: UUID)
     case applePay(tokenData: String)
-    case googlePay(tokenData: String)
     case wire
 
     private enum CodingKeys: String, CodingKey {
@@ -69,8 +72,6 @@ public enum DepositPaymentSource: Codable, Hashable {
             self = .savedCard(cardId: try container.decode(UUID.self, forKey: .cardId))
         case "APPLE_PAY":
             self = .applePay(tokenData: try container.decode(String.self, forKey: .tokenData))
-        case "GOOGLE_PAY":
-            self = .googlePay(tokenData: try container.decode(String.self, forKey: .tokenData))
         case "WIRE":
             self = .wire
         default:
@@ -91,9 +92,6 @@ public enum DepositPaymentSource: Codable, Hashable {
         case .applePay(let tokenData):
             try container.encode("APPLE_PAY", forKey: .method)
             try container.encode(tokenData, forKey: .tokenData)
-        case .googlePay(let tokenData):
-            try container.encode("GOOGLE_PAY", forKey: .method)
-            try container.encode(tokenData, forKey: .tokenData)
         case .wire:
             try container.encode("WIRE", forKey: .method)
         }
@@ -101,11 +99,11 @@ public enum DepositPaymentSource: Codable, Hashable {
 }
 
 /// Mirrors `CheckoutPaymentSource` (deposit sources plus WALLET).
+/// Note: GOOGLE_PAY is intentionally omitted — see `DepositPaymentSource`.
 public enum CheckoutPaymentSource: Codable, Hashable {
     case card(tokenId: String, saveCard: Bool)
     case savedCard(cardId: UUID)
     case applePay(tokenData: String)
-    case googlePay(tokenData: String)
     case wire
     case wallet
 
@@ -125,8 +123,6 @@ public enum CheckoutPaymentSource: Codable, Hashable {
             self = .savedCard(cardId: try container.decode(UUID.self, forKey: .cardId))
         case "APPLE_PAY":
             self = .applePay(tokenData: try container.decode(String.self, forKey: .tokenData))
-        case "GOOGLE_PAY":
-            self = .googlePay(tokenData: try container.decode(String.self, forKey: .tokenData))
         case "WIRE":
             self = .wire
         case "WALLET":
@@ -148,9 +144,6 @@ public enum CheckoutPaymentSource: Codable, Hashable {
             try container.encode(cardId, forKey: .cardId)
         case .applePay(let tokenData):
             try container.encode("APPLE_PAY", forKey: .method)
-            try container.encode(tokenData, forKey: .tokenData)
-        case .googlePay(let tokenData):
-            try container.encode("GOOGLE_PAY", forKey: .method)
             try container.encode(tokenData, forKey: .tokenData)
         case .wire:
             try container.encode("WIRE", forKey: .method)

@@ -2,10 +2,9 @@
 //  WalletModels.swift
 //  Arvo
 //
-//  Created by Farid Shabonov on 05.09.2025.
-//
 
 import Foundation
+import PaymentsDomain
 
 // MARK: - Transaction Models
 struct Transaction: Identifiable, Hashable {
@@ -18,14 +17,9 @@ struct Transaction: Identifiable, Hashable {
     let transactionId: String
     let depositedFrom: String?
     let property: Property?
-    
-    static func == (lhs: Transaction, rhs: Transaction) -> Bool {
-        lhs.id == rhs.id
-    }
-    
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
+
+    static func == (lhs: Transaction, rhs: Transaction) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 enum TransactionStatus: String, CaseIterable {
@@ -34,9 +28,9 @@ enum TransactionStatus: String, CaseIterable {
 }
 
 enum TransactionType: String, CaseIterable {
-    case deposit = "deposit" // Green left arrow
-    case withdrawal = "withdrawal" // Orange right arrow
-    case rentPayment = "rentPayment" // Grey stacked cylinders
+    case deposit = "deposit"
+    case withdrawal = "withdrawal"
+    case rentPayment = "rentPayment"
 }
 
 struct TransactionGroup: Identifiable {
@@ -44,10 +38,8 @@ struct TransactionGroup: Identifiable {
     let month: String
     let year: Int
     let transactions: [Transaction]
-    
-    var displayName: String {
-        return month.uppercased()
-    }
+
+    var displayName: String { month.uppercased() }
 }
 
 // MARK: - Property Models
@@ -66,20 +58,15 @@ struct PaymentMethod: Identifiable, Hashable {
     let type: PaymentMethodType
     let displayName: String
     let icon: String
-    
+
     enum PaymentMethodType {
         case card
         case bank
         case applePay
     }
-    
-    static func == (lhs: PaymentMethod, rhs: PaymentMethod) -> Bool {
-        lhs.id == rhs.id
-    }
-    
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
+
+    static func == (lhs: PaymentMethod, rhs: PaymentMethod) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 enum PaymentMethodCategory: CaseIterable {
@@ -89,25 +76,33 @@ enum PaymentMethodCategory: CaseIterable {
 }
 
 // MARK: - Card Model
+//
+// PCI scope: this struct holds *only* display metadata (brand + last 4 digits
+// + expiry month/year). The cardholder's PAN and CVV are never read by app
+// code — the Tap SDK tokenizes those fields out-of-process.
 struct Card: Identifiable, Hashable {
-    let id = UUID()
-    let cardholderName: String
-    let cardNumber: String // Last 4 digits
-    let expiryDate: String
-    let country: String
-    let fullCardNumber: String // Store full number (in real app, should be encrypted/tokenized)
-    let cvv: String // Store CVV (in real app, should not be stored)
-    
+    let id: UUID
+    let brand: String?
+    let lastFour: String?
+    let expMonth: Int?
+    let expYear: Int?
+
     var displayName: String {
-        "•••• \(cardNumber)"
+        guard let lastFour else { return brand ?? "Card" }
+        return "•••• \(lastFour)"
     }
-    
-    static func == (lhs: Card, rhs: Card) -> Bool {
-        lhs.id == rhs.id
-    }
-    
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
+
+    static func == (lhs: Card, rhs: Card) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+extension Card {
+    init(savedCard: SavedCard) {
+        self.id = savedCard.id
+        self.brand = savedCard.brand?.displayName
+        self.lastFour = savedCard.lastFour
+        self.expMonth = savedCard.expMonth
+        self.expYear = savedCard.expYear
     }
 }
 
@@ -122,16 +117,9 @@ struct BankAccount: Identifiable, Hashable {
     let accountNumber: String
     let iban: String
     let swiftCode: String
-    
-    var displayName: String {
-        "\(bankName) - \(accountNumber.suffix(4))"
-    }
-    
-    static func == (lhs: BankAccount, rhs: BankAccount) -> Bool {
-        lhs.id == rhs.id
-    }
-    
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
+
+    var displayName: String { "\(bankName) - \(accountNumber.suffix(4))" }
+
+    static func == (lhs: BankAccount, rhs: BankAccount) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
