@@ -28,6 +28,9 @@ let package = Package(
                 .product(name: "Functions", package: "supabase-swift"),
                 .product(name: "PostgREST", package: "supabase-swift"),
             ]),
-
+        .testTarget(
+            name: "NetworkingTests",
+            dependencies: ["Networking"]
+        ),
     ]
 )

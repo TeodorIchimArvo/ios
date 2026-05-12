@@ -71,5 +71,9 @@ public extension RequestType {
         return try encoder.encode(parameters)
     }
 
-    var decoder: JSONDecoder { JSONDecoder() }
+    var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601WithFractionalSeconds
+        return decoder
+    }
 }

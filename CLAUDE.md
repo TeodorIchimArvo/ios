@@ -181,10 +181,17 @@ These are aspirational standards. Existing code may not follow them. Do not refa
 - Services are `@MainActor` singletons. When adding new service methods, follow the existing patterns: async/await, Codable models, typed error enums.
 - `SupabaseClient.swift` initializes the shared Supabase client instance.
 
+### Payments
+- Local SPM at `Payments/`. Two targets: `PaymentsDomain` (pure Swift, zero framework imports — entities, value objects, ports, use cases) and `PaymentsInfrastructure` (Tap Card SDK adapter via `TapCardSwiftUIView`, PassKit Apple Pay gateway, `ASWebAuthenticationSession`-based 3DS presenter, `NetworkClient`-backed repositories, reusable `PayWithNewCardSheet` and `PaymentMethodPicker` UI).
+- Composition root lives in the Arvo target at `Arvo/Wallet/Composition/PaymentsComposition.swift`. ViewModels depend on use-case protocols only.
+- Card UI is rendered by Tap's `TapCardView` — Arvo never reads PAN/CVV (PCI SAQ-A scope). Apple Pay tokens flow as raw `PKPaymentToken.paymentData` JSON to the backend (`DepositPaymentSource.applePay(tokenData:)`); the backend exchanges them server-to-server with Tap.
+- Configuration loads from `Info.plist` only — `TapPublicKey`, `TapApplePayMerchantId`, `TapThreeDSCallbackScheme`. Missing keys crash at first use.
+
 ### Main App
-- Imports both local packages plus: MapTilerSDK, GoogleSignIn, GoogleSignInSwift, IdensicMobileSDK.
+- Imports the three local packages (`Networking`, `DesignSystem`, `Payments`) plus: MapTilerSDK, GoogleSignIn, GoogleSignInSwift, IdensicMobileSDK.
 - Feature flags defined in `Configuration/FeatureFlags.swift`.
 - Map configuration in `Configuration/MapTilerConfig.swift`.
+- Tap configuration in `Configuration/TapPaymentsConfig.swift`.
 
 ---
 

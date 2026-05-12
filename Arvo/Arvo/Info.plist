@@ -13,6 +13,26 @@
 				<string>arvo</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.arvo.tap.threeds</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>arvouae</string>
+			</array>
+		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Arvo uses the camera so the Tap Payments card form can scan a card on your behalf. Card details are tokenized by Tap and never reach Arvo.</string>
+	<key>TapPublicKey</key>
+	<string>pk_test_ODbG0jSx5KHyghm1BFqInLki</string>
+	<key>TapMerchantId</key>
+	<string>67985472</string>
+	<key>TapApplePayMerchantId</key>
+	<string>merchant.com.arvouae</string>
+	<key>TapThreeDSCallbackScheme</key>
+	<string>arvouae</string>
 </dict>
 </plist>

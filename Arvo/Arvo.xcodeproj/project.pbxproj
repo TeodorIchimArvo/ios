@@ -21,6 +21,8 @@
 		4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */; };
 		4CBA86A42F7A82BF009844FA /* OndatoAutocapture in Frameworks */ = {isa = PBXBuildFile; productRef = 4CBA86A32F7A82BF009844FA /* OndatoAutocapture */; };
 		4CBA86A62F7A82BF009844FA /* OndatoSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4CBA86A52F7A82BF009844FA /* OndatoSDK */; };
+		5A99001D2E6B0004005C7185 /* PaymentsDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 5A99001D2E6B0002005C7185 /* PaymentsDomain */; };
+		5A99001D2E6B0005005C7185 /* PaymentsInfrastructure in Frameworks */ = {isa = PBXBuildFile; productRef = 5A99001D2E6B0003005C7185 /* PaymentsInfrastructure */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +33,7 @@
 		4D00000100000002000000AA /* Arvo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Arvo.xcconfig; sourceTree = "<group>"; };
 		4D00000100000003000000AA /* Oligamy.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Oligamy.xcconfig; sourceTree = "<group>"; };
 		4D00000100000005000000AA /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+		5A99001D2E6B0001005C7185 /* Payments */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = Payments; path = ../Payments; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -62,6 +65,8 @@
 				4C12876A2E89A43D00C26F95 /* Supabase in Frameworks */,
 				4C1287662E89A43D00C26F95 /* Realtime in Frameworks */,
 				3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */,
+				5A99001D2E6B0004005C7185 /* PaymentsDomain in Frameworks */,
+				5A99001D2E6B0005005C7185 /* PaymentsInfrastructure in Frameworks */,
 				4CBA86A42F7A82BF009844FA /* OndatoAutocapture in Frameworks */,
 				4C1287602E89A43D00C26F95 /* Auth in Frameworks */,
 				4C1287732E89A74900C26F95 /* GoogleSignInSwift in Frameworks */,
@@ -86,6 +91,7 @@
 				4D00000100000004000000AA /* Configurations */,
 				3263EB872E6B0385005C7185 /* Networking */,
 				3263EB802E6AFF3D005C7185 /* DesignSystem */,
+				5A99001D2E6B0001005C7185 /* Payments */,
 				3263EB882E6B05A3005C7185 /* Frameworks */,
 				3263EAFB2E6AFE46005C7185 /* Products */,
 			);
@@ -139,6 +145,8 @@
 			packageProductDependencies = (
 				3263EB892E6B05A3005C7185 /* DesignSystem */,
 				3263EB8B2E6B05A7005C7185 /* Networking */,
+				5A99001D2E6B0002005C7185 /* PaymentsDomain */,
+				5A99001D2E6B0003005C7185 /* PaymentsInfrastructure */,
 				4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */,
 				32FE3EC12E7A99E000305589 /* MapTilerSDK */,
 				4C12875F2E89A43D00C26F95 /* Auth */,
@@ -760,6 +768,14 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "ondato-sdk-ios" */;
 			productName = OndatoSDK;
+		};
+		5A99001D2E6B0002005C7185 /* PaymentsDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PaymentsDomain;
+		};
+		5A99001D2E6B0003005C7185 /* PaymentsInfrastructure */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PaymentsInfrastructure;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

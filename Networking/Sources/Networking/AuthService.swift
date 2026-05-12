@@ -558,6 +558,8 @@ public class AuthService: ObservableObject {
                 return message.isEmpty ? "Authentication failed. Please try again." : message
             case .implicitGrantRedirect(message: let message):
                 return message.isEmpty ? "Authentication redirect failed. Please try again." : message
+            @unknown default:
+                return error.localizedDescription
             }
         }
         

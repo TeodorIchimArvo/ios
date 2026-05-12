@@ -65,3 +65,6 @@ fastlane/test_output
 # macOS
 .DS_Store
 **/.DS_Store
+
+# Local scratch (e.g. Figma exports pulled by MCP tools)
+tmp/
