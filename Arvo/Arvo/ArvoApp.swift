@@ -21,9 +21,7 @@ struct ArvoApp: App {
     
     var body: some Scene {
         WindowGroup {
-            AppRootView()
-                .environmentObject(authService)
-                .environmentObject(onboardingManager)
+            rootContent
                 .onOpenURL { url in
                     // Handle OAuth redirect from Supabase
                     print("🔗 App opened with URL: \(url)")
@@ -43,6 +41,23 @@ struct ArvoApp: App {
         }
     }
     
+    @ViewBuilder
+    private var rootContent: some View {
+        #if DEBUG
+        if FundingTimelinePreviewHost.isActive {
+            FundingTimelinePreviewHost()
+        } else {
+            AppRootView()
+                .environmentObject(authService)
+                .environmentObject(onboardingManager)
+        }
+        #else
+        AppRootView()
+            .environmentObject(authService)
+            .environmentObject(onboardingManager)
+        #endif
+    }
+
     private func thirdPartyLibsInitialization() {
         // Register custom fonts from Design System
         FontRegistration.registerFonts()

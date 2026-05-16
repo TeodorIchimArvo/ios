@@ -213,6 +213,7 @@ struct ConfettiOverlayView: View {
 }
 
 // MARK: - Confetti Manager
+@MainActor
 class ConfettiManager: ObservableObject {
     static let shared = ConfettiManager()
     

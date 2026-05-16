@@ -8,6 +8,7 @@
 import Foundation
 
 // MARK: - Feature Flags Manager
+@MainActor
 class FeatureFlags: ObservableObject {
     static let shared = FeatureFlags()
     

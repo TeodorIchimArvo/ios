@@ -2196,7 +2196,7 @@ private enum SocialProvider {
 }
 
 // MARK: - Import for notifications
-import UserNotifications
+@preconcurrency import UserNotifications
 
 // MARK: - Ondato Flow Delegate (legacy native SDK path — kept for reference, no longer presented)
 

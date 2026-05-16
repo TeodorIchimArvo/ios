@@ -21,8 +21,13 @@ struct PropertyDetailPriceSection: View {
     let onAddToCart: () -> Void
     let onGoToPortfolio: () -> Void
 
-    @State private var showFundingInfo = false
+    @State private var activeInfoDrawer: InfoDrawerContent?
     @State private var showDiscountSheet = false
+
+    private static let availableAmountDrawer = InfoDrawerContent(
+        title: "Available Amount",
+        body: "The remaining amount needed to fully fund this property. This includes the property price as well as transaction costs and fees such as the title deed transfer fee, trustee costs, and Arvo fees. The full breakdown can be seen in the Financials or in the Projections document."
+    )
     @FocusState private var isInvestmentFieldFocused: Bool
 
     private let dateFormatter: DateFormatter = {
@@ -46,12 +51,7 @@ struct PropertyDetailPriceSection: View {
                 defaultCard
             }
         }
-        .sheet(isPresented: $showFundingInfo) {
-            PropertyFundingInfoSheet()
-                .presentationDetents([.fraction(0.28)])
-                .presentationDragIndicator(.hidden)
-                .presentationBackground(Color.uiBackground)
-        }
+        .infoDrawer($activeInfoDrawer)
         .sheet(isPresented: $showDiscountSheet) {
             DiscountToValuationSheetView(onDismiss: {
                 showDiscountSheet = false
@@ -285,7 +285,7 @@ struct PropertyDetailPriceSection: View {
                             .font(.blinkerSemiBold(size: 14))
                             .foregroundStyle(Color.sand5)
 
-                        Button(action: { showFundingInfo = true }) {
+                        Button(action: { activeInfoDrawer = Self.availableAmountDrawer }) {
                             Image(systemName: "info.circle")
                                 .font(.system(size: 14))
                                 .foregroundStyle(Color.sand5)
@@ -312,7 +312,7 @@ struct PropertyDetailPriceSection: View {
                 .font(.blinkerSemiBold(size: 14))
                 .foregroundStyle(Color.sand5)
 
-            Button(action: { showFundingInfo = true }) {
+            Button(action: { activeInfoDrawer = Self.availableAmountDrawer }) {
                 Image(systemName: "info.circle")
                     .font(.system(size: 14))
                     .foregroundStyle(Color.sand5)

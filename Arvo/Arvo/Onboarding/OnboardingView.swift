@@ -367,14 +367,14 @@ public struct OnboardingView: View {
     
     // MARK: - Preference Keys
     private struct CardFramePreferenceKey: PreferenceKey {
-        static var defaultValue: CGRect = .zero
+        nonisolated(unsafe) static var defaultValue: CGRect = .zero
         static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
             value = nextValue()
         }
     }
     
     private struct FocusedFieldPreferenceKey: PreferenceKey {
-        static var defaultValue: CGRect? = nil
+        nonisolated(unsafe) static var defaultValue: CGRect? = nil
         static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
             if value == nil {
                 value = nextValue()

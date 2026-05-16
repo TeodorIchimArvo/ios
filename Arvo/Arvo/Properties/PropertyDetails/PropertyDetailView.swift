@@ -256,7 +256,7 @@ struct PropertyDetailView: View {
                     fundedDisclaimerNote
                 }
 
-                PropertyDetailFundingTimelineSection(timelineItems: timelineItems)
+                PropertyDetailFundingTimelineSection(events: timelineEvents)
 
                 PropertyDetailInvestmentStrategySection(
                     selectedTab: $selectedStrategyTab,
@@ -312,17 +312,61 @@ struct PropertyDetailView: View {
         )
     }
 
-    private var timelineItems: [TimelineItem] {
+    private var timelineEvents: [PropertyDetailFundingTimelineSection.Event] {
         guard let property = viewModel.property else { return [] }
-        return property.timeline.map { item in
+        let fundedDate = property.fundedDate
+        return property.timeline.enumerated().map { index, item in
             let status: TimelineStatus
             switch item.status {
             case .completed: status = .done
             case .inProgress: status = .inProgress
             case .upcoming: status = .upcoming
             }
-            return TimelineItem(title: item.title, date: item.date, status: status)
+            return PropertyDetailFundingTimelineSection.Event(
+                title: item.title,
+                date: item.date,
+                status: status,
+                dateLabel: weeksAfterFundingLabel(
+                    for: item.date,
+                    fundedDate: fundedDate,
+                    fallbackIndex: index
+                ),
+                info: Self.timelineInfoCopy[item.title.lowercased()]
+            )
         }
+    }
+
+    private static let timelineInfoCopy: [String: InfoDrawerContent] = [
+        "establishing an spv": InfoDrawerContent(
+            title: "Establishing an SPV",
+            body: "A Special Purpose Vehicle (SPV) is a dedicated legal entity created to hold the title deed for this property. Each property has its own SPV, ensuring your investment is ring-fenced from other assets."
+        ),
+        "title deed transfer and share issuance": InfoDrawerContent(
+            title: "Title Deed Transfer and Share Issuance",
+            body: "Once the funding target is reached, the property's title deed is transferred to the SPV through the Dubai Land Department. Shares in the SPV are then issued to investors in proportion to their investment."
+        ),
+        "first rental payment": InfoDrawerContent(
+            title: "First Rental Payment",
+            body: "The property is tenanted and rental income begins flowing to the SPV. Net rental income is distributed to investors after deducting running costs such as service charges, administration and property management costs."
+        ),
+    ]
+
+    private func weeksAfterFundingLabel(
+        for itemDate: Date,
+        fundedDate: Date?,
+        fallbackIndex: Int
+    ) -> String {
+        if let fundedDate {
+            let days = Calendar.current.dateComponents(
+                [.day],
+                from: fundedDate,
+                to: itemDate
+            ).day ?? 0
+            let weeks = max(1, Int((Double(days) / 7.0).rounded()))
+            return "\(weeks) \(weeks == 1 ? "Week" : "Weeks") after Funding"
+        }
+        let weeks = fallbackIndex + 3
+        return "\(weeks) Weeks after Funding"
     }
 
     // MARK: - Cart Helpers

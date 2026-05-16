@@ -9,6 +9,7 @@ import Foundation
 import Combine
 import DesignSystem
 
+@MainActor
 class CartManager: ObservableObject {
     static let shared = CartManager()
     

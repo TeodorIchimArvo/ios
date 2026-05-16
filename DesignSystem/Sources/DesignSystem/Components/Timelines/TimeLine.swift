@@ -14,32 +14,60 @@ public enum TimelineStatus {
     case upcoming
 }
 
+// MARK: - Timeline Indicator Style
+public enum TimelineIndicatorStyle {
+    /// Filled checkmark for `.done`, filled-ring dot otherwise.
+    case checkmark
+    /// Outlined ring with inner ring for all statuses (Funding Timeline design).
+    case ring
+}
+
 // MARK: - Timeline Item Model
 public struct TimelineItem {
     public let title: String
     public let date: Date
     public let status: TimelineStatus
     public let ordinalSuffixProvider: ((Int) -> String)?
+    /// When non-nil, overrides the formatted date with a relative string
+    /// (e.g. "3 Weeks after Funding").
+    public let dateLabel: String?
+    /// When non-nil, an info icon trailing the title triggers this closure.
+    public let onInfoTapped: (() -> Void)?
 
     public init(
         title: String,
         date: Date,
         status: TimelineStatus,
-        ordinalSuffixProvider: ((Int) -> String)? = nil
+        ordinalSuffixProvider: ((Int) -> String)? = nil,
+        dateLabel: String? = nil,
+        onInfoTapped: (() -> Void)? = nil
     ) {
         self.title = title
         self.date = date
         self.status = status
         self.ordinalSuffixProvider = ordinalSuffixProvider
+        self.dateLabel = dateLabel
+        self.onInfoTapped = onInfoTapped
     }
 }
 
 // MARK: - Timeline Component
 public struct TimeLine: View {
     private let items: [TimelineItem]
+    private let indicatorStyle: TimelineIndicatorStyle
+    private let rowSpacing: CGFloat
+    private let columnSpacing: CGFloat
 
-    public init(items: [TimelineItem]) {
+    public init(
+        items: [TimelineItem],
+        indicatorStyle: TimelineIndicatorStyle = .checkmark,
+        rowSpacing: CGFloat = 8,
+        columnSpacing: CGFloat = 16
+    ) {
         self.items = items
+        self.indicatorStyle = indicatorStyle
+        self.rowSpacing = rowSpacing
+        self.columnSpacing = columnSpacing
     }
 
     public var body: some View {
@@ -48,7 +76,10 @@ public struct TimeLine: View {
                 TimelineItemView(
                     item: item,
                     isLast: index == items.count - 1,
-                    nextItem: index < items.count - 1 ? items[index + 1] : nil
+                    nextItem: index < items.count - 1 ? items[index + 1] : nil,
+                    indicatorStyle: indicatorStyle,
+                    rowSpacing: rowSpacing,
+                    columnSpacing: columnSpacing
                 )
             }
         }
@@ -61,6 +92,9 @@ private struct TimelineItemView: View {
     let item: TimelineItem
     let isLast: Bool
     let nextItem: TimelineItem?
+    let indicatorStyle: TimelineIndicatorStyle
+    let rowSpacing: CGFloat
+    let columnSpacing: CGFloat
 
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -99,11 +133,12 @@ private struct TimelineItemView: View {
     }
 
     private var isDashedLine: Bool {
-        item.status == .inProgress || item.status == .upcoming
+        if indicatorStyle == .ring { return true }
+        return item.status == .inProgress || item.status == .upcoming
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: .top, spacing: columnSpacing) {
             // Timeline indicator and line
             VStack(spacing: 0) {
                 timelineIndicator
@@ -116,28 +151,71 @@ private struct TimelineItemView: View {
 
             // Content
             HStack(alignment: .top, spacing: 2) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(item.title)
-                        .font(.blinkerSemiBold(size: 14))
-                        .foregroundStyle(Color(.sand2))
+                titleAndStatus
 
-                    if item.status == .inProgress {
-                        Text("In Progress")
-                            .font(.blinker(size: 12))
-                            .foregroundStyle(Color(.secondaryGreen2))
-                    }
-                }
+                Spacer(minLength: 4)
 
-                Spacer()
-
-                Text(formatDateWithSuperscript(item.date))
+                Text(rightHandSideText)
                     .font(.blinkerSemiBold(size: 12))
-                    .foregroundStyle(Color(.outline1))
+                    .foregroundStyle(Color.outline1)
                     .layoutPriority(1)
             }
-            .padding(.bottom, isLast ? 0 : 8)
+            .padding(.bottom, isLast ? 0 : rowSpacing)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var titleAndStatus: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            titleText
+                .fixedSize(horizontal: false, vertical: true)
+
+            if item.status == .inProgress {
+                Text("In Progress")
+                    .font(.blinker(size: 12))
+                    .foregroundStyle(Color.primaryGreen)
+            }
+        }
+    }
+
+    /// Title with optional inline info icon. Using `Text` composition keeps
+    /// the icon flowing on the last line when the title wraps, which matches
+    /// the Figma "Funding Timeline" layout for the 2-line title case. When an
+    /// `onInfoTapped` handler is supplied the whole title region becomes a
+    /// tap target — there's no way to make a `Text(Image:)` inside a
+    /// concatenated `Text` independently tappable.
+    @ViewBuilder
+    private var titleText: some View {
+        if let onInfoTapped = item.onInfoTapped {
+            Button(action: onInfoTapped) {
+                titleWithInlineIcon
+            }
+            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+        } else {
+            Text(item.title)
+                .font(.blinkerSemiBold(size: 14))
+                .foregroundStyle(Color.sand2)
+                .lineSpacing(0)
+        }
+    }
+
+    private var titleWithInlineIcon: Text {
+        Text(item.title)
+            .font(.blinkerSemiBold(size: 14))
+            .foregroundColor(Color.sand2)
+        + Text(" ")
+        + Text(Image(systemName: "info.circle"))
+            .font(.system(size: 13))
+            .foregroundColor(Color.sand6)
+    }
+
+    private var rightHandSideText: AttributedString {
+        if let label = item.dateLabel {
+            return AttributedString(label)
+        }
+        return formatDateWithSuperscript(item.date)
     }
 
     private var timelineConnectingLine: some View {
@@ -157,36 +235,53 @@ private struct TimelineItemView: View {
 
     @ViewBuilder
     private var timelineIndicator: some View {
-        switch item.status {
-        case .done:
-            Image("timeLine_checkmark", bundle: .module)
-                .resizable()
+        if indicatorStyle == .ring {
+            ringIndicator
+        } else {
+            switch item.status {
+            case .done:
+                Image("timeLine_checkmark", bundle: .module)
+                    .resizable()
+                    .frame(width: 16, height: 16)
+
+            case .inProgress:
+                ZStack {
+                    Circle()
+                        .stroke(Color(.sand7), lineWidth: 1)
+                        .frame(width: 14, height: 14)
+
+                    Circle()
+                        .fill(Color(.secondaryGreen2))
+                        .frame(width: 8, height: 8)
+                }
                 .frame(width: 16, height: 16)
 
-        case .inProgress:
-            ZStack {
-                Circle()
-                    .stroke(Color(.sand7), lineWidth: 1)
-                    .frame(width: 14, height: 14)
+            case .upcoming:
+                ZStack {
+                    Circle()
+                        .stroke(Color(.sand7), lineWidth: 1)
+                        .frame(width: 14, height: 14)
 
-                Circle()
-                    .fill(Color(.secondaryGreen2))
-                    .frame(width: 8, height: 8)
+                    Circle()
+                        .fill(Color(.secondaryRed4))
+                        .frame(width: 8, height: 8)
+                }
+                .frame(width: 16, height: 16)
             }
-            .frame(width: 16, height: 16)
-
-        case .upcoming:
-            ZStack {
-                Circle()
-                    .stroke(Color(.sand7), lineWidth: 1)
-                    .frame(width: 14, height: 14)
-
-                Circle()
-                    .fill(Color(.secondaryRed4))
-                    .frame(width: 8, height: 8)
-            }
-            .frame(width: 16, height: 16)
         }
+    }
+
+    private var ringIndicator: some View {
+        ZStack {
+            Circle()
+                .stroke(Color(.sand7), lineWidth: 1)
+                .frame(width: 13, height: 13)
+
+            Circle()
+                .fill(Color(.secondaryRed4))
+                .frame(width: 6.5, height: 6.5)
+        }
+        .frame(width: 16, height: 16)
     }
 }
 

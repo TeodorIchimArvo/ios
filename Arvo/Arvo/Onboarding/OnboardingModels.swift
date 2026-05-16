@@ -314,7 +314,7 @@ public enum OnboardingState: Equatable {
 }
 
 // MARK: - Dropdown Options
-public struct DropdownOption: Identifiable, Hashable {
+public struct DropdownOption: Identifiable, Hashable, Sendable {
     public let id = UUID()
     public let title: String
     public let value: String

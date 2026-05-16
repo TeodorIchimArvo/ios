@@ -41,19 +41,53 @@ struct PropertyDetailExitStrategySection: View {
 // MARK: - Funding Timeline Section
 
 struct PropertyDetailFundingTimelineSection: View {
-    let timelineItems: [TimelineItem]
+    struct Event {
+        let title: String
+        let date: Date
+        let status: TimelineStatus
+        let dateLabel: String
+        let info: InfoDrawerContent?
+    }
+
+    let events: [Event]
+    @State private var activeInfo: InfoDrawerContent?
+
+    private var timelineItems: [TimelineItem] {
+        events.map { event in
+            TimelineItem(
+                title: event.title,
+                date: event.date,
+                status: event.status,
+                dateLabel: event.dateLabel,
+                onInfoTapped: event.info.map { content in
+                    { activeInfo = content }
+                }
+            )
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Funding Timeline")
                 .font(.blinkerSemiBold(size: 20))
                 .foregroundStyle(Color.textVeryDark)
 
-            TimeLine(items: timelineItems)
-                .padding(12)
-                .background(Color.white)
-                .cornerRadius(12)
+            TimeLine(
+                items: timelineItems,
+                indicatorStyle: .ring,
+                rowSpacing: 10,
+                columnSpacing: 8
+            )
+            .padding(12)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color(hex: "EBEBEB"), lineWidth: 1)
+            )
+            .shadow(color: Color.black.opacity(0.03), radius: 1, x: 0, y: 1)
         }
+        .infoDrawer($activeInfo)
     }
 }
 
@@ -65,8 +99,26 @@ struct PropertyDetailInvestmentStrategySection: View {
     var onCalculateInvestment: (() -> Void)?
 
     @State private var showFundingOverview = false
+    @State private var activeInfoDrawer: InfoDrawerContent?
     @State private var selectedInvestmentTab = 0
     @State private var selectedExitTab = 0
+
+    private static let propertyPriceDrawer = InfoDrawerContent(
+        title: "Property Price",
+        body: "This is the amount that is paid to purchase the property. This amount does not include any costs associated with closing the sale. A full cost breakdown is available in the Projections document."
+    )
+    private static let annualGrossRentDrawer = InfoDrawerContent(
+        title: "Annual Gross Rent",
+        body: "This is the amount received from the tenant for property rental. This amount does not include any costs, such as Service Charges and Maintenance related fees."
+    )
+    private static let serviceChargesDrawer = InfoDrawerContent(
+        title: "Service Charges",
+        body: "An annual cost paid to the building's management company for the upkeep of shared areas and facilities, typically covering: security, concierge, and landscaping. The rate is established by the Dubai Land Department."
+    )
+    private static let adminMgmtMaintenanceDrawer = InfoDrawerContent(
+        title: "Admin., Mgmt. and Maintenance",
+        body: "Administration fee for ongoing investment oversight and reporting, and the property management cost paid to the appointed management company for day-to-day upkeep, including tenant services, repairs, and routine maintenance of the unit."
+    )
 
     private var isFunded: Bool {
         property?.fundingStatus.isFunded ?? false
@@ -123,9 +175,10 @@ struct PropertyDetailInvestmentStrategySection: View {
         .sheet(isPresented: $showFundingOverview) {
             PropertyFundingOverviewSheet(property: property)
                 .presentationDetents([.fraction(0.85)])
-                .presentationDragIndicator(.hidden)
+                .presentationDragIndicator(.visible)
                 .presentationBackground(Color.uiBackground)
         }
+        .infoDrawer($activeInfoDrawer)
     }
 
     // MARK: - Tab Content
@@ -273,7 +326,7 @@ struct PropertyDetailInvestmentStrategySection: View {
                 FinancialRowItem(
                     label: "Property Price",
                     value: formatAmount(price),
-                    onInfoTapped: { showFundingOverview = true }
+                    onInfoTapped: { activeInfoDrawer = Self.propertyPriceDrawer }
                 ),
                 FinancialRowItem(
                     label: "Transaction Costs",
@@ -300,17 +353,17 @@ struct PropertyDetailInvestmentStrategySection: View {
                 FinancialRowItem(
                     label: "Annual Gross Rent",
                     value: formatAmount(grossRent),
-                    onInfoTapped: { showFundingOverview = true }
+                    onInfoTapped: { activeInfoDrawer = Self.annualGrossRentDrawer }
                 ),
                 FinancialRowItem(
                     label: "Service Charges",
                     value: formatAmount(serviceCharges),
-                    onInfoTapped: { showFundingOverview = true }
+                    onInfoTapped: { activeInfoDrawer = Self.serviceChargesDrawer }
                 ),
                 FinancialRowItem(
-                    label: "Admin and Maintenance",
+                    label: "Admin., Mgmt. and Maintenance",
                     value: formatAmount(adminMaintenance),
-                    onInfoTapped: { showFundingOverview = true }
+                    onInfoTapped: { activeInfoDrawer = Self.adminMgmtMaintenanceDrawer }
                 ),
             ],
             summaryLabel: "Annual Net Rental Return",
