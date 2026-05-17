@@ -312,7 +312,7 @@ public class EdgeFunctionsService: ObservableObject {
     // MARK: - KYC (new backend at arvo-backend-core-dev.fly.dev)
 
     /// Submit KYC pre-screening data — creates an Applicant on the backend.
-    /// Must be called before `createKycSession()`.
+    /// Must be called before `postKycStatus()`.
     public func kycPreScreening(_ body: KYCPreScreeningRequest) async throws -> KYCStatusResponse {
         let dict: [String: Any?] = [
             "primaryCitizenship": body.primaryCitizenship,
@@ -330,18 +330,21 @@ public class EdgeFunctionsService: ObservableObject {
         )
     }
 
-    /// Create an Ondato verification session for the current user.
-    /// Returns `{sessionId, redirectUrl}` — pass `sessionId` to `Ondato.sdk.setIdentityVerificationId(_:)`.
-    public func createKycSession() async throws -> KYCSessionResponse {
-        return try await invokeBackendCore(
-            path: "/kyc/session",
-            method: "POST"
-        )
+    /// Mutating status endpoint introduced by the Sumsub migration SDR. Backend
+    /// may transition the user (create a Sumsub applicant, refresh the SDK
+    /// access token) and returns the current `state`, suggested `action`, and
+    /// (when applicable) an `sdk` block carrying a short-lived access token for
+    /// the Sumsub Mobile SDK. Called to start verification, to refresh an
+    /// expired SDK token, and as a lightweight polling primitive after the SDK
+    /// finishes.
+    public func postKycStatus() async throws -> KYCStatusV1Response {
+        try await client.request(request: PostKycStatusEndpoint(), responseType: KYCStatusV1Response.self)
     }
 
-    /// Poll the user's KYC status. Call after Ondato completes.
-    public func getKycStatus() async throws -> KYCStatusResponse {
-        try await client.request(request: GetKycStatusEndpoint(), responseType: KYCStatusResponse.self)
+    /// Fetch the canonical user profile. Single source of truth for the T&C
+    /// acceptance gate used before starting KYC pre-screening.
+    public func getUserMe() async throws -> UserMeResponse {
+        try await client.request(request: GetUserMeEndpoint(), responseType: UserMeResponse.self)
     }
 
     /// Fetch the list of countries the platform cannot service.
@@ -1111,14 +1114,77 @@ public struct KYCSessionResponse: Codable {
 public enum KYCApplicantStatus: String, Codable {
     case draft = "DRAFT"
     case termsAccepted = "TERMS_ACCEPTED"
+    case preScreeningRequired = "PRE_SCREENING_REQUIRED"
     case preScreeningFailed = "PRE_SCREENING_FAILED"
     case kycInProgress = "KYC_IN_PROGRESS"
     case kycRejected = "KYC_REJECTED"
+    case additionalVerificationRequired = "ADDITIONAL_VERIFICATION_REQUIRED"
+    case eddRequired = "EDD_REQUIRED"
     case pendingEdd = "PENDING_EDD"
     case eddRejected = "EDD_REJECTED"
     case approved = "APPROVED"
     case frozen = "FROZEN"
     case reVerificationRequired = "RE_VERIFICATION_REQUIRED"
+}
+
+/// User-facing action returned in the `action` field of `POST /api/v1/kyc/status`.
+/// Tells the client what to do *next* (open the SDK, keep polling, prompt support).
+/// Backend remains the source of truth — the client never derives an action from
+/// the `state` alone.
+public enum KYCStatusAction: String, Codable {
+    case none = "NONE"
+    case startVerification = "START_VERIFICATION"
+    case resumeVerification = "RESUME_VERIFICATION"
+    case wait = "WAIT"
+    case contactSupport = "CONTACT_SUPPORT"
+    case retry = "RETRY"
+
+    /// Convenience: the two values that authorise opening the Sumsub SDK.
+    public var requiresSdk: Bool {
+        self == .startVerification || self == .resumeVerification
+    }
+}
+
+/// Short-lived Sumsub Mobile SDK session issued by the Arvo backend. The client
+/// passes `accessToken` to the SDK; when it expires the client must call
+/// `POST /api/v1/kyc/status` again to obtain a fresh token. Sumsub secrets
+/// never leave the backend.
+public struct KYCSdkSession: Codable, Hashable {
+    public let accessToken: String
+    public let expiresAt: String?
+    public let levelName: String?
+}
+
+/// Response from the mutating `POST /api/v1/kyc/status` endpoint introduced by
+/// the Sumsub migration SDR. Replaces the legacy `KYCSessionResponse`.
+public struct KYCStatusV1Response: Codable {
+    /// `ApplicantState` raw value. See `applicantStatus` for typed access.
+    public let state: String
+    /// `KycStatusAction` raw value. See `typedAction` for typed access.
+    /// Optional because older backend revisions may omit it.
+    public let action: String?
+    /// Present only when the backend has minted a fresh SDK access token for
+    /// the client to hand to the Sumsub Mobile SDK.
+    public let sdk: KYCSdkSession?
+    public let verifiedAt: String?
+    public let reVerificationDueAt: String?
+    /// Present only while `POST /api/v1/kyc/status` is temporarily throttled.
+    public let throttledUntil: String?
+
+    public var applicantStatus: KYCApplicantStatus? { KYCApplicantStatus(rawValue: state) }
+    public var typedAction: KYCStatusAction? {
+        guard let action else { return nil }
+        return KYCStatusAction(rawValue: action)
+    }
+}
+
+/// Response from `GET /user/me` — single source of truth for the T&C
+/// acceptance gate used before starting KYC pre-screening.
+public struct UserMeResponse: Codable {
+    public let id: String
+    public let email: String
+    public let state: String?
+    public let tcAccepted: Bool
 }
 
 /// Nested EDD block on `KYCStatusResponse`. Present only once the applicant is

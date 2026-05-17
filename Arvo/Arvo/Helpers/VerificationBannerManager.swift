@@ -134,8 +134,8 @@ public class VerificationBannerManager: ObservableObject {
         try? await Task.sleep(nanoseconds: 1_750_000_000)
 
         do {
-            let status = try await edgeFunctionsService.getKycStatus()
-            print("📋 KYC status from backend: \(status.status)")
+            let status = try await edgeFunctionsService.postKycStatus()
+            print("📋 KYC state from backend: \(status.state) action: \(status.action ?? "-")")
             dispatchUI(for: status)
         } catch NetworkingError.notFound {
             // No applicant yet — user hasn't started KYC. Show the "Get Verified" banner.
@@ -144,7 +144,7 @@ public class VerificationBannerManager: ObservableObject {
                 shouldShowBanner = true
             }
         } catch {
-            print("❌ Failed to fetch /api/v2/kyc/status: \(error.localizedDescription)")
+            print("❌ Failed to fetch /api/v1/kyc/status: \(error.localizedDescription)")
             // Conservative fallback: show the banner so the user can retry
             withAnimation(.easeInOut(duration: 0.3)) {
                 shouldShowBanner = true
@@ -152,21 +152,33 @@ public class VerificationBannerManager: ObservableObject {
         }
     }
 
-    /// Public dispatcher: maps a `KYCStatusResponse` to the right UI surface.
-    /// Each backend `ApplicantStatus` corresponds to one Figma screen we already built.
+    /// Public dispatcher: maps a `KYCStatusResponse` (legacy v2) to the right
+    /// UI surface. Forwards to the enum-level dispatcher used by both response
+    /// shapes (v2 GET and v1 POST).
     public func dispatchUI(for status: KYCStatusResponse) {
-        // Clear any stale UI before deciding what to show
+        dispatchUI(forStatus: status.applicantStatus, rawState: status.status)
+    }
+
+    /// Dispatcher for `KYCStatusV1Response` (Sumsub migration). Same routing
+    /// rules as the v2 overload — the `action` field is consumed by the
+    /// onboarding view-model to decide whether to open the SDK; routing here
+    /// is driven purely by the `state` enum.
+    public func dispatchUI(for status: KYCStatusV1Response) {
+        dispatchUI(forStatus: status.applicantStatus, rawState: status.state)
+    }
+
+    private func dispatchUI(forStatus applicantStatus: KYCApplicantStatus?, rawState: String) {
         clearTransientKYCUI()
 
-        guard let applicantStatus = status.applicantStatus else {
-            print("⚠️ Unknown applicant status: \(status.status) — showing Get Verified banner")
+        guard let applicantStatus else {
+            print("⚠️ Unknown applicant status: \(rawState) — showing Get Verified banner")
             withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }
             return
         }
 
         switch applicantStatus {
-        case .draft, .termsAccepted:
-            // User started or accepted T&C but hasn't submitted pre-screening yet — prompt them
+        case .draft, .termsAccepted, .preScreeningRequired:
+            // User accepted T&C / needs to start or resume pre-screening — prompt them.
             print("📋 Status: \(applicantStatus.rawValue) → Get Verified banner")
             withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }
 
@@ -175,24 +187,22 @@ public class VerificationBannerManager: ObservableObject {
             print("📋 Status: PRE_SCREENING_FAILED → Service Unavailable toast")
             showServiceUnavailableToast()
 
-        case .kycInProgress:
-            // Verification submitted to Ondato but not yet decided.
-            // First time the user lands here we show the full "Your KYC is in
-            // progress" popup. After they close it, we never show that popup form
-            // again — only the small persistent toast on subsequent app opens or
-            // state checks.
+        case .kycInProgress, .eddRequired:
+            // Verification submitted to Sumsub but not yet decided, or backend
+            // is queuing the user for EDD. First time we show the full
+            // in-progress popup; subsequent state checks only surface the toast.
             if hasShownInProgressPopup {
-                print("📋 Status: KYC_IN_PROGRESS → in-progress toast (popup already seen)")
+                print("📋 Status: \(applicantStatus.rawValue) → in-progress toast (popup already seen)")
                 withAnimation(.easeInOut(duration: 0.3)) { activeToast = .inProgress }
             } else {
-                print("📋 Status: KYC_IN_PROGRESS → in-progress popup (first time)")
+                print("📋 Status: \(applicantStatus.rawValue) → in-progress popup (first time)")
                 popupState = .inProgress
                 withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
             }
 
-        case .kycRejected:
-            // First rejection — let the user try again
-            print("📋 Status: KYC_REJECTED → Verification Issue (retry) sheet")
+        case .kycRejected, .additionalVerificationRequired:
+            // Recoverable failure — let the user try again.
+            print("📋 Status: \(applicantStatus.rawValue) → Verification Issue (retry) sheet")
             popupState = .verificationIssue
             withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
 

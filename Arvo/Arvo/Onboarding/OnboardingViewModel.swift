@@ -12,8 +12,7 @@ import Networking
 import Supabase
 import Auth
 import UIKit
-import SafariServices
-import OndatoSDK
+import IdensicMobileSDK
 
 @MainActor
 public class OnboardingViewModel: ObservableObject {
@@ -1098,38 +1097,37 @@ public class OnboardingViewModel: ObservableObject {
             do {
                 switch currentStep {
                 case .verifyIdentity:
-                    // 1. Fetch current applicant status. Ondato URLs are single-use,
-                    //    so we need the status to decide whether we can open a new
-                    //    session or should route to a terminal-state UI instead.
-                    print("🔐 Checking KYC status before starting session…")
-                    let currentStatus = try await edgeFunctionsService.getKycStatus()
-                    print("✅ Current KYC status: \(currentStatus.status)")
+                    // 1. Snapshot the current applicant status. `postKycStatus` is
+                    //    now the single mutating-and-reading endpoint introduced by
+                    //    the Sumsub migration SDR — backend may transition state
+                    //    and / or mint an SDK access token in the same response.
+                    print("🔐 Snapshotting KYC status…")
+                    let snapshot = try await edgeFunctionsService.postKycStatus()
+                    print("✅ Current KYC state: \(snapshot.state) action: \(snapshot.action ?? "-")")
 
                     // 2. Already-verified states — treat as success and advance the
-                    //    onboarding step the same way the post-Ondato poll does
-                    //    (pendingEdd counts as "user-side KYC done"). Otherwise the
-                    //    user would sit stuck on the verifyIdentity step behind a
-                    //    "Verification complete" popup that can't move them forward.
-                    switch currentStatus.applicantStatus {
+                    //    onboarding step. `.pendingEdd` still counts as "user-side
+                    //    KYC done"; manual review happens in the background.
+                    switch snapshot.applicantStatus {
                     case .approved, .pendingEdd:
-                        print("✅ Already verified (\(currentStatus.status)) — advancing step")
+                        print("✅ Already verified (\(snapshot.state)) — advancing step")
                         await MainActor.run {
                             self.userData.isIdentityVerified = true
                             self.state = .success
-                            VerificationBannerManager.shared.dispatchUI(for: currentStatus)
+                            VerificationBannerManager.shared.dispatchUI(for: snapshot)
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                                 self.moveToNextStep()
                             }
                         }
                         return
 
-                    // 3. Other non-startable states — surface the matching sheet or
-                    //    popup (rejected, frozen, re-verification…) and do NOT open
-                    //    Ondato. Backend would 409 SESSION_ALREADY_EXISTS anyway.
-                    case .kycRejected, .eddRejected, .frozen, .reVerificationRequired:
+                    // 3. Non-startable states — surface the matching sheet/popup
+                    //    and do NOT open the SDK. Backend would refuse anyway.
+                    case .kycRejected, .eddRejected, .frozen,
+                         .reVerificationRequired, .additionalVerificationRequired:
                         await MainActor.run {
                             self.state = .idle
-                            VerificationBannerManager.shared.dispatchUI(for: currentStatus)
+                            VerificationBannerManager.shared.dispatchUI(for: snapshot)
                         }
                         return
 
@@ -1137,23 +1135,24 @@ public class OnboardingViewModel: ObservableObject {
                         break
                     }
 
-                    // 3. Submit pre-screening only when the applicant can accept it
-                    //    (DRAFT or PRE_SCREENING_FAILED). For KYC_IN_PROGRESS the
-                    //    backend returns 409 on pre-screening but will happily mint
-                    //    a fresh session below.
-                    let needsPreScreening = currentStatus.applicantStatus == .draft
-                        || currentStatus.applicantStatus == .termsAccepted
-                        || currentStatus.applicantStatus == .preScreeningFailed
-                        || currentStatus.applicantStatus == nil
-                    if currentStatus.applicantStatus == nil {
-                        print("⚠️ Unknown KYC status '\(currentStatus.status)' — attempting pre-screening path")
+                    // 4. Submit pre-screening when the applicant hasn't passed it yet.
+                    //    For `KYC_IN_PROGRESS` / `EDD_REQUIRED` / `PENDING_EDD` the
+                    //    backend returns 409 on pre-screening but the follow-up
+                    //    postKycStatus call still mints a fresh SDK token.
+                    let needsPreScreening = snapshot.applicantStatus == .draft
+                        || snapshot.applicantStatus == .termsAccepted
+                        || snapshot.applicantStatus == .preScreeningRequired
+                        || snapshot.applicantStatus == .preScreeningFailed
+                        || snapshot.applicantStatus == nil
+                    if snapshot.applicantStatus == nil {
+                        print("⚠️ Unknown KYC state '\(snapshot.state)' — attempting pre-screening path")
                     }
                     if needsPreScreening {
                         print("🔐 Submitting KYC pre-screening...")
                         let preScreening = buildPreScreeningRequest()
                         do {
                             let preScreeningStatus = try await edgeFunctionsService.kycPreScreening(preScreening)
-                            print("✅ Pre-screening status: \(preScreeningStatus.status)")
+                            print("✅ Pre-screening state: \(preScreeningStatus.status)")
                         } catch let EdgeFunctionError.httpError(statusCode, body)
                                     where statusCode == 422 && body.contains("CITIZENSHIP_BLOCKED") {
                             await MainActor.run {
@@ -1162,21 +1161,33 @@ public class OnboardingViewModel: ObservableObject {
                             }
                             return
                         } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 409 {
-                            // Status changed between /status and /pre-screening — fine, session call will handle it.
-                            print("ℹ️ Pre-screening rejected (409) — state moved on, continuing to session")
+                            // Status changed between snapshot and pre-screening — fine, the
+                            // SDK session call below will surface whatever the new state is.
+                            print("ℹ️ Pre-screening rejected (409) — state moved on, continuing to SDK session")
                         }
                     }
 
-                    // 4. Always mint a fresh Ondato session. Backend supersedes any
-                    //    existing unresolved session and returns a new redirectUrl —
-                    //    Ondato URLs are single-use, so reusing one from /status is
-                    //    unsafe and we never fall back to that.
-                    print("🔐 Creating Ondato session...")
-                    let session = try await edgeFunctionsService.createKycSession()
-                    print("✅ Got Ondato session: \(session.sessionId)")
+                    // 5. Request a fresh SDK access token. Mirrors Android's
+                    //    `RequestKycSdkSessionUseCase` — backend mints a new
+                    //    short-lived token only when the action authorises it.
+                    print("🔐 Requesting Sumsub SDK session...")
+                    let sdkResult = try await edgeFunctionsService.postKycStatus()
+                    print("✅ Got post-prescreening status — state: \(sdkResult.state) action: \(sdkResult.action ?? "-")")
 
+                    guard let accessToken = sdkResult.sdk?.accessToken,
+                          !accessToken.isEmpty,
+                          sdkResult.typedAction?.requiresSdk == true else {
+                        print("ℹ️ Backend did not authorise opening the SDK (action=\(sdkResult.action ?? "nil"), sdk=\(sdkResult.sdk == nil ? "nil" : "present")) — surfacing matching UI")
+                        await MainActor.run {
+                            self.state = .idle
+                            VerificationBannerManager.shared.dispatchUI(for: sdkResult)
+                        }
+                        return
+                    }
+
+                    // 6. Launch Sumsub Mobile SDK.
                     await MainActor.run {
-                        self.presentOndatoWebFlow(with: session.redirectUrl)
+                        self.launchSumsubMobileSDK(accessToken: accessToken)
                     }
 
                 default:
@@ -1196,13 +1207,6 @@ public class OnboardingViewModel: ObservableObject {
                 }
             }
         }
-    }
-
-    /// Extract the Ondato session UUID from a redirect URL like
-    /// `https://idv.ondato.com/?id=019d6e7f-...`. Returns nil if no `id` query param.
-    private static func extractOndatoSessionId(from urlString: String) -> String? {
-        guard let comps = URLComponents(string: urlString) else { return nil }
-        return comps.queryItems?.first(where: { $0.name == "id" })?.value
     }
 
     /// Map collected onboarding data to the backend's pre-screening contract.
@@ -1259,141 +1263,51 @@ public class OnboardingViewModel: ObservableObject {
         return nil
     }
     
-    // MARK: - Ondato hosted web flow
+    // MARK: - Sumsub Mobile SDK
 
-    /// Retained reference to the Safari view controller delegate
-    private var safariDelegate: SafariDismissDelegate?
-    /// Weak reference to the currently presented Safari VC so we can dismiss it
-    /// from a deep-link / didBecomeActive path even if the user never tapped Done.
-    private weak var presentedSafariVC: SFSafariViewController?
-    /// Observer token for `UIApplication.didBecomeActiveNotification` while Safari is up.
-    private var didBecomeActiveObserver: NSObjectProtocol?
-    /// Set to true once we've handled a dismissal so the same flow can't be
-    /// processed twice (e.g. by both `safariViewControllerDidFinish` and the
-    /// didBecomeActive observer firing in quick succession).
-    private var ondatoDismissalHandled: Bool = false
-
-    /// Present Ondato's hosted verification flow inside an SFSafariViewController.
-    /// The backend creates the session; we open its redirect URL.
-    ///
-    /// Capturing the end of the flow is intentionally redundant:
-    ///   1. `SFSafariViewControllerDelegate.safariViewControllerDidFinish` — fires
-    ///      when the user taps Done or swipes the sheet down.
-    ///   2. `UIApplication.didBecomeActiveNotification` — fires if Ondato closes
-    ///      itself (e.g. via a custom URL scheme or universal link "Return to app"
-    ///      button) and our app comes back to foreground without the SFSafariVC
-    ///      ever notifying its delegate.
-    ///
-    /// Whichever path triggers first wins — `ondatoDismissalHandled` guards against
-    /// double-processing.
-    private func presentOndatoWebFlow(with redirectUrlString: String) {
-        guard let url = URL(string: redirectUrlString) else {
-            print("❌ Invalid Ondato redirect URL: \(redirectUrlString)")
-            state = .error("Could not start verification")
-            showError("Could not start verification")
-            return
-        }
-
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let rootViewController = windowScene.windows.first(where: { $0.isKeyWindow })?.rootViewController
-                ?? windowScene.windows.first?.rootViewController else {
-            print("❌ Could not find root view controller")
-            state = .error("Could not start verification")
-            showError("Could not start verification")
-            return
-        }
-
-        var topViewController = rootViewController
-        while let presented = topViewController.presentedViewController {
-            topViewController = presented
-        }
-
-        let config = SFSafariViewController.Configuration()
-        config.entersReaderIfAvailable = false
-        config.barCollapsingEnabled = false
-
-        let safariVC = SFSafariViewController(url: url, configuration: config)
-        safariVC.preferredControlTintColor = .systemOrange
-        safariVC.dismissButtonStyle = .close
-
-        // Bridge the SFSafariViewControllerDelegate "didFinish" callback back here
-        let delegate = SafariDismissDelegate { [weak self] in
-            Task { @MainActor in
-                self?.handleOndatoWebFlowDismissed(source: "safariDidFinish")
-            }
-        }
-        safariVC.delegate = delegate
-        self.safariDelegate = delegate
-        self.presentedSafariVC = safariVC
-        self.ondatoDismissalHandled = false
-
-        // Listen for app coming back to foreground (covers Ondato's "Return to app"
-        // deep link path where SFSafariViewController never notifies its delegate)
-        let observer = NotificationCenter.default.addObserver(
-            forName: UIApplication.didBecomeActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            // Small delay so the OS finishes restoring the window state before we
-            // ask for the topmost VC
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                Task { @MainActor in
-                    self?.handleOndatoWebFlowDismissed(source: "didBecomeActive")
-                }
-            }
-        }
-        self.didBecomeActiveObserver = observer
-
+    /// Hand the short-lived backend-minted access token to the Sumsub Mobile
+    /// SDK and present it modally on top of the onboarding overlay. On
+    /// dismissal we poll `POST /api/v1/kyc/status` with backoff — the SDK's
+    /// own state callback is *not* authoritative; only the backend snapshot is.
+    private func launchSumsubMobileSDK(accessToken: String) {
         state = .idle
-        topViewController.present(safariVC, animated: true)
+        SumsubLauncher.launch(
+            accessToken: accessToken,
+            refreshAccessToken: { [weak self] in
+                // Token-expiration: re-call backend to mint a fresh token.
+                // Returning nil aborts the SDK session.
+                guard let self else { return nil }
+                do {
+                    let refreshed = try await self.edgeFunctionsService.postKycStatus()
+                    return refreshed.sdk?.accessToken
+                } catch {
+                    print("⚠️ Sumsub token refresh failed: \(error.localizedDescription)")
+                    return nil
+                }
+            },
+            onDidDismiss: { [weak self] in
+                Task { @MainActor in self?.handleSumsubDidDismiss() }
+            }
+        )
     }
 
-    /// Idempotent: handles whichever dismissal path fires first (Safari Done,
-    /// swipe-down, or app-return via deep link). Polls `/kyc/status` with backoff
-    /// to absorb the Ondato → backend webhook latency, then dispatches the right
-    /// UI surface based on the typed `ApplicantStatus`.
-    private func handleOndatoWebFlowDismissed(source: String) {
-        // Guard against double-firing. Both safariViewControllerDidFinish and the
-        // didBecomeActive observer can race; only the first one should run.
-        guard !ondatoDismissalHandled else {
-            print("ℹ️ Ondato dismissal from '\(source)' ignored — already handled")
-            return
-        }
-        ondatoDismissalHandled = true
-
-        print("🔄 Ondato web flow dismissed (source: \(source)) — polling /kyc/status with backoff")
-
-        // Tear down the observer so it can never fire again
-        if let observer = didBecomeActiveObserver {
-            NotificationCenter.default.removeObserver(observer)
-            didBecomeActiveObserver = nil
-        }
-
-        // Make sure the Safari VC is actually dismissed. safariViewControllerDidFinish
-        // means the user dismissed it. didBecomeActive means we need to dismiss it
-        // ourselves. Either way, calling dismiss is safe (it's a no-op if already gone).
-        if let safariVC = presentedSafariVC, safariVC.presentingViewController != nil {
-            safariVC.dismiss(animated: true)
-        }
-        presentedSafariVC = nil
-        safariDelegate = nil
-
+    /// Poll `POST /api/v1/kyc/status` with backoff to absorb the Sumsub →
+    /// backend webhook latency and route to the right UI surface.
+    private func handleSumsubDidDismiss() {
+        print("🔄 Sumsub SDK dismissed — polling /api/v1/kyc/status with backoff")
         state = .loading
 
         Task {
-            // Poll up to 6 times (≈15s total) so the Ondato → backend webhook has time
-            // to process. Exit early as soon as we see a terminal status.
             let maxAttempts = 6
             let pollIntervalNs: UInt64 = 2_500_000_000
-            var lastStatus: KYCStatusResponse?
+            var lastStatus: KYCStatusV1Response?
 
             for attempt in 1...maxAttempts {
                 do {
-                    let status = try await edgeFunctionsService.getKycStatus()
+                    let status = try await edgeFunctionsService.postKycStatus()
                     lastStatus = status
-                    print("📡 KYC poll \(attempt)/\(maxAttempts): \(status.status)")
+                    print("📡 KYC poll \(attempt)/\(maxAttempts): \(status.state)")
 
-                    // Terminal states — stop polling immediately
                     let typed = status.applicantStatus
                     let isTerminal = typed == .approved
                         || typed == .pendingEdd
@@ -1402,14 +1316,12 @@ public class OnboardingViewModel: ObservableObject {
                         || typed == .preScreeningFailed
                         || typed == .frozen
                         || typed == .reVerificationRequired
-                    if isTerminal {
-                        break
-                    }
+                        || typed == .additionalVerificationRequired
+                    if isTerminal { break }
                 } catch {
                     print("⚠️ KYC poll \(attempt)/\(maxAttempts) failed: \(error)")
                 }
 
-                // Wait before next attempt unless this was the last one
                 if attempt < maxAttempts {
                     try? await Task.sleep(nanoseconds: pollIntervalNs)
                 }
@@ -1417,7 +1329,6 @@ public class OnboardingViewModel: ObservableObject {
 
             await MainActor.run {
                 guard let status = lastStatus else {
-                    // Every poll attempt failed — leave the user on the step
                     print("❌ All KYC status polls failed — staying on verifyIdentity step")
                     self.state = .idle
                     return
@@ -1425,24 +1336,20 @@ public class OnboardingViewModel: ObservableObject {
 
                 switch status.applicantStatus {
                 case .approved, .pendingEdd:
-                    // Verified locally and advance — pendingEdd still counts as
-                    // "user-side KYC done", manual review happens in background.
-                    print("✅ Verification complete (\(status.status)) — advancing")
+                    print("✅ Verification complete (\(status.state)) — advancing")
                     self.userData.isIdentityVerified = true
                     self.state = .success
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         self.moveToNextStep()
                     }
-                case .kycInProgress, .draft, .termsAccepted, .none:
-                    // Webhook still processing or user gave up — leave them here
-                    // and let the banner manager surface the in-progress popup.
-                    print("ℹ️ Status still \(status.status) after polling — surfacing in-progress UI")
+                case .kycInProgress, .draft, .termsAccepted, .preScreeningRequired,
+                     .eddRequired, .none:
+                    print("ℹ️ Status still \(status.state) after polling — surfacing in-progress UI")
                     self.state = .idle
                     VerificationBannerManager.shared.dispatchUI(for: status)
-                case .kycRejected, .preScreeningFailed, .eddRejected, .frozen, .reVerificationRequired:
-                    // Reject / blocked / frozen / re-verify — let the manager
-                    // show the right Figma sheet for this state.
-                    print("⚠️ Verification ended with \(status.status) — surfacing rejection UI")
+                case .kycRejected, .preScreeningFailed, .eddRejected, .frozen,
+                     .reVerificationRequired, .additionalVerificationRequired:
+                    print("⚠️ Verification ended with \(status.state) — surfacing rejection UI")
                     self.state = .idle
                     VerificationBannerManager.shared.dispatchUI(for: status)
                 }
@@ -2198,43 +2105,3 @@ private enum SocialProvider {
 // MARK: - Import for notifications
 @preconcurrency import UserNotifications
 
-// MARK: - Ondato Flow Delegate (legacy native SDK path — kept for reference, no longer presented)
-
-class OndatoResultDelegate: OndatoFlowDelegate {
-    private let onSuccess: (String?) -> Void
-    private let onFailure: (String?, OndatoServiceError) -> Void
-
-    init(
-        onSuccess: @escaping (String?) -> Void,
-        onFailure: @escaping (String?, OndatoServiceError) -> Void
-    ) {
-        self.onSuccess = onSuccess
-        self.onFailure = onFailure
-    }
-
-    func flowDidSucceed(identificationId: String?) {
-        onSuccess(identificationId)
-    }
-
-    func flowDidFail(identificationId: String?, error: OndatoServiceError) {
-        onFailure(identificationId, error)
-    }
-}
-
-// MARK: - SFSafariViewController dismiss bridge
-//
-// SFSafariViewController calls `safariViewControllerDidFinish` on its delegate when
-// the user closes the in-app browser (either by tapping Done or by completing whatever
-// flow the page implements). We use this to trigger a /kyc/status poll afterwards.
-
-final class SafariDismissDelegate: NSObject, SFSafariViewControllerDelegate {
-    private let onDismiss: () -> Void
-
-    init(onDismiss: @escaping () -> Void) {
-        self.onDismiss = onDismiss
-    }
-
-    func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
-        onDismiss()
-    }
-}
