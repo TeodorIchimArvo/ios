@@ -20,6 +20,7 @@ struct AccountView: View {
     @State private var isDeletingAccount = false
     @State private var notificationsEnabled = true
     @State private var selectedCurrency = "AED"
+    @State private var kycStatus: KYCStatus?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -34,7 +35,14 @@ struct AccountView: View {
                         userInfoCard
                             .padding(.horizontal, 12)
                             .padding(.top, 12)
-                        
+
+                        // KYC Verification Card — hidden once `kycStatus == .verified`
+                        if kycStatus != .verified {
+                            kycVerificationCard
+                                .padding(.horizontal, 12)
+                                .padding(.top, 12)
+                        }
+
                         // Settings Section
                         settingsSection
                             .padding(.horizontal, 12)
@@ -92,8 +100,7 @@ struct AccountView: View {
                 }
                 
                 Task {
-                    // here some API call trigger from Networking package
-                    print("here some API call trigger from Networking package")
+                    await loadKycStatus()
                 }
             }
             .alert("Sign Out", isPresented: $showingLogoutAlert) {
@@ -203,6 +210,58 @@ struct AccountView: View {
         }
     }
     
+    // MARK: - KYC Verification Card
+    private var kycVerificationCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Looks like your Account is Not Verified yet")
+                    .font(.blinkerSemiBold(size: 16))
+                    .tracking(-0.16)
+                    .foregroundColor(KYCColors.sand2)
+
+                Text("DFSA regulations require us to verify your identity and address before you are able to invest on Arvo")
+                    .font(.blinker(size: 14))
+                    .tracking(-0.14)
+                    .foregroundColor(KYCColors.sand4)
+                    .lineSpacing(0)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(alignment: .center, spacing: 12) {
+                Button(action: {
+                    OnboardingManager.shared.startOnboarding(flow: .verification)
+                }) {
+                    Text("Get Verified")
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 16)
+                        .frame(height: 36)
+                        .background(Color.primaryOrange)
+                        .cornerRadius(12)
+                }
+                .buttonStyle(.plain)
+
+                Spacer()
+
+                HStack(spacing: 4) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 14, weight: .regular))
+                    Text("5 min")
+                        .font(.blinkerSemiBold(size: 14))
+                }
+                .foregroundColor(KYCColors.sand2)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(KYCColors.cardFillMedium)
+        .cornerRadius(12)
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+        }
+    }
+
     // MARK: - Settings Section
     private var settingsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -244,24 +303,6 @@ struct AccountView: View {
                     )
                 )
                 
-                // Complete KYC Option (temp)
-                settingsRow(
-                    icon: iconBox {
-                        Image(systemName: "checkmark.shield")
-                            .font(.system(size: 16))
-                            .foregroundColor(Color.darkGray)
-                    },
-                    title: "Complete Account Verification",
-                    trailing: {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Color.outline1)
-                    },
-                    action: {
-                        OnboardingManager.shared.startOnboarding(flow: .verification)
-                    }
-                )
-
                 // Blog and FAQ Option
                 settingsRow(
                     icon: blogIcon,
@@ -600,7 +641,17 @@ struct AccountView: View {
     private func triggerConfetti() {
         ConfettiManager.shared.triggerConfetti(particleCount: 75, duration: 4.0)
     }
-    
+
+    private func loadKycStatus() async {
+        guard let userId = authService.currentUser?.id else { return }
+        do {
+            let profile = try await DatabaseService.shared.fetchProfile(userId: userId)
+            await MainActor.run { kycStatus = profile?.kycStatus }
+        } catch {
+            print("⚠️ AccountView: failed to load KYC status — \(error.localizedDescription)")
+        }
+    }
+
     private func performLogout() async {
         isLoggingOut = true
         
