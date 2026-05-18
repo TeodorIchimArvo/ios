@@ -1,21 +1,8 @@
 import Foundation
 
-/// Domain-level money value used by deposit-related ports. Mirrors the
-/// backend's `MoneyValue` (minor units + ISO currency) without leaking the
-/// Networking type into the domain.
-public struct DomainMoneyValue: Hashable, Sendable {
-    public let minorAmount: Int64
-    public let currency: String
-
-    public init(minorAmount: Int64, currency: String) {
-        self.minorAmount = minorAmount
-        self.currency = currency
-    }
-}
-
 public enum DepositCreationResult: Hashable, Sendable {
     case psp(resourceId: UUID, redirectUrl: URL?)
-    case wireInstructions
+    case wireInstructions(WireInstructions)
 }
 
 public enum DepositSnapshotState: Hashable, Sendable {
@@ -39,7 +26,7 @@ public struct DepositSnapshot: Hashable, Sendable {
 public protocol DepositRepository: Sendable {
     func create(
         idempotencyKey: IdempotencyKey,
-        amount: DomainMoneyValue,
+        amount: Amount,
         source: PaymentSource
     ) async throws -> DepositCreationResult
 

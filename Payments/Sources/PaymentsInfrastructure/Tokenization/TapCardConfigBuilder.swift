@@ -23,7 +23,7 @@ public enum TapCardConfigBuilder {
     public static func build(
         configuration: TapPaymentsConfiguration,
         customer: TapCustomerProfile,
-        amount: DomainMoneyValue,
+        amount: Amount,
         locale: String
     ) -> [String: Any] {
         // Tap's `merchant.id` is the merchant identifier issued during Tap
@@ -37,7 +37,7 @@ public enum TapCardConfigBuilder {
             "purpose": "Transaction",
             "interface": ["locale": locale],
             "order": [
-                "amount": amount.minorAmount,
+                "amount": amount.minorUnits,
                 "currency": amount.currency,
             ],
             "customer": [

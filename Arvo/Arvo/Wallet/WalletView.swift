@@ -13,6 +13,7 @@ struct WalletView: View {
     @Binding var generalSelectedTab: AppTab
     @State private var transactionGroups: [TransactionGroup] = []
     @State private var showManageSheet: Bool = false
+    @State private var showDepositSheet: Bool = false
     @State private var toastMessage: String?
     @State private var toastDismissTask: Task<Void, Never>?
 
@@ -61,7 +62,9 @@ struct WalletView: View {
                 case .addBank:
                     EmptyView()
                 case .depositFunds:
-                    DepositFundsView(path: $path)
+                    // Reachable only as a fallback; the wallet now presents
+                    // DepositFundsView via `.resizableSheet` below.
+                    EmptyView()
                 case .cart:
                     CartView()
                 case .rewards:
@@ -80,6 +83,20 @@ struct WalletView: View {
                 onBankSaved: { bankName in
                     showManageSheet = false
                     showSuccessToast("\(bankName.uppercased()) has been added to Arvo Wallet")
+                }
+            )
+        }
+        .resizableSheet(
+            isPresented: $showDepositSheet,
+            cornerRadius: 28,
+            showsDragIndicator: false,
+            backgroundColor: Color.uiBackground
+        ) {
+            DepositSheet(
+                onDismiss: { showDepositSheet = false },
+                onExploreProperties: {
+                    showDepositSheet = false
+                    generalSelectedTab = .properties
                 }
             )
         }
@@ -172,7 +189,7 @@ struct WalletView: View {
                     iconName: "plus",
                     isPrimary: true
                 ) {
-                    path.append(.depositFunds)
+                    showDepositSheet = true
                 }
                 Spacer()
                 actionButton(

@@ -23,7 +23,9 @@ public struct CreateDepositRequest: Codable, Hashable {
 
 /// Mirrors `CreateDepositResponse` (oneOf PSP / Wire).
 /// The variant is determined by which key is present in the JSON body.
-public enum CreateDepositResponse: Codable, Hashable {
+/// Response-only DTO: `WireInstructionsDto` is `Decodable`, so this stays
+/// `Decodable` too.
+public enum CreateDepositResponse: Decodable, Hashable {
     case psp(PspInstructionsDto)
     case wire(WireInstructionsDto)
 
@@ -47,16 +49,6 @@ public enum CreateDepositResponse: Codable, Hashable {
                 debugDescription: "CreateDepositResponse missing both pspInstructions and wireInstructions"
             )
         )
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        switch self {
-        case .psp(let psp):
-            try container.encode(psp, forKey: .pspInstructions)
-        case .wire(let wire):
-            try container.encode(wire, forKey: .wireInstructions)
-        }
     }
 }
 

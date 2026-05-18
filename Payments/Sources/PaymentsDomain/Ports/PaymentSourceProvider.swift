@@ -6,7 +6,7 @@ import Foundation
 public protocol PaymentSourceProvider: Sendable {
     func obtain(
         selection: PaymentMethodSelection,
-        amount: DomainMoneyValue
+        amount: Amount
     ) async throws -> PaymentSource
 
     /// Notifies any SDK that requires a deferred outcome (Apple Pay's still-

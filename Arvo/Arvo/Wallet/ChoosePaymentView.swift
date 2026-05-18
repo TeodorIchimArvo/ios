@@ -7,281 +7,123 @@ import DesignSystem
 import SwiftUI
 
 struct ChoosePaymentView: View {
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var repository = WalletRepository.shared
 
+    var onBack: () -> Void
     var onCardSelected: ((Card) -> Void)?
-    var onBankAccountSelected: ((BankAccount) -> Void)?
     var onApplePaySelected: (() -> Void)?
     var onWireSelected: (() -> Void)?
     var onAddCardTapped: (() -> Void)?
-    var onAddBankTapped: (() -> Void)?
 
     private var isApplePayAvailable: Bool {
         PaymentsComposition.shared.isApplePayAvailable
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
             header
-
-            VStack(spacing: 24) {
-                recommendedSection
-                alternativeSection
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 24)
+            recommendedSection
+            alternativeSection
         }
-        .background(Color(hex: "#F4F4F1"))
-        .navigationBarHidden(true)
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.uiBackground)
     }
 
     // MARK: - Header
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 12) {
             CircledButton(type: .back) {
-                dismiss()
+                onBack()
             }
-            Spacer()
             Text("Choose Payment Method")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundColor(.buttonDarkGray)
+                .font(.blinkerSemiBold(size: 24))
+                .foregroundColor(.sand2)
             Spacer()
-            Color.clear.frame(width: 40, height: 40)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.bottom, 24)
     }
 
     // MARK: - Sections
 
     private var recommendedSection: some View {
-        groupedSection(
-            title: "RECOMMENDED PAYMENT METHODS",
-            subtitle: "No convenience fee"
-        ) {
-            wireTransferRow
-            ForEach(repository.bankAccounts) { account in
-                Divider().padding(.leading, 16)
-                bankAccountRow(account: account)
-            }
-            Divider().padding(.leading, 16)
-            addBankRow
+        VStack(alignment: .leading, spacing: 12) {
+            WalletSectionHeader("Recommended Payment Methods")
+            // Wire deposit body is `{ "method": "WIRE" }` — no bank account
+            // id required — so the section is just the Wire cell.
+            row(
+                icon: Image.bankAccount.renderingMode(.template),
+                title: "Wire Transfer",
+                action: { onWireSelected?() }
+            )
         }
     }
 
     private var alternativeSection: some View {
-        groupedSection(
-            title: "ALTERNATIVE PAYMENT METHODS",
-            subtitle: "A convenience fee may apply when using alternative payment methods"
-        ) {
-            if isApplePayAvailable {
-                applePayRow
-                if !repository.cards.isEmpty || true {
-                    Divider().padding(.leading, 16)
+        VStack(alignment: .leading, spacing: 12) {
+            WalletSectionHeader("Alternative Payment Methods")
+            VStack(spacing: 8) {
+                if isApplePayAvailable {
+                    brandRow(
+                        badge: .applePay,
+                        title: "Apple Pay",
+                        action: { onApplePaySelected?() }
+                    )
+                }
+                ForEach(repository.cards) { card in
+                    brandRow(
+                        badge: .cardBrand(for: card.brand),
+                        title: "\(card.brand ?? "Card") ****\(card.lastFour ?? "")",
+                        action: { onCardSelected?(card) }
+                    )
                 }
             }
-            ForEach(Array(repository.cards.enumerated()), id: \.element.id) { index, card in
-                if index > 0 || isApplePayAvailable {
-                    Divider().padding(.leading, 16)
-                }
-                cardRow(card: card)
-            }
-            if !repository.cards.isEmpty || isApplePayAvailable {
-                Divider().padding(.leading, 16)
-            }
-            addCardRow
+            WalletAddCell(title: "Add A Debit Card") { onAddCardTapped?() }
         }
     }
 
-    // MARK: - Generic grouped section
+    // MARK: - Row builders
 
-    @ViewBuilder
-    private func groupedSection<Content: View>(
+    private func row(
+        icon: Image,
         title: String,
-        subtitle: String,
-        @ViewBuilder content: () -> Content
+        trailing: String? = nil,
+        action: @escaping () -> Void
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .tracking(0.6)
-                .foregroundColor(Color(hex: "#827B77"))
-
-            Text(subtitle)
-                .font(.system(size: 13, weight: .regular))
-                .foregroundColor(Color(hex: "#827B77"))
-
-            VStack(spacing: 0) {
-                content()
+        Button(action: action) {
+            WalletCellContainer {
+                WalletPaymentRowContent(icon: icon, title: title, trailing: trailing)
             }
-            .background(Color.white)
-            .cornerRadius(16)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(Color.mortar3, lineWidth: 1)
-            )
-            .padding(.top, 4)
-        }
-    }
-
-    // MARK: - Rows
-
-    private var wireTransferRow: some View {
-        Button {
-            if let onWireSelected {
-                onWireSelected()
-                dismiss()
-            } else {
-                dismiss()
-            }
-        } label: {
-            HStack(spacing: 12) {
-                Image.bankAccount
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.sand2)
-                Text("Wire Transfer")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.sand2)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
-    private func bankAccountRow(account: BankAccount) -> some View {
-        Button {
-            if let onBankAccountSelected {
-                onBankAccountSelected(account)
-                dismiss()
-            } else {
-                dismiss()
+    private func brandRow(
+        badge: Image,
+        title: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            WalletCellContainer {
+                WalletBrandedRowContent(badge: badge, title: title)
             }
-        } label: {
-            HStack(spacing: 12) {
-                Image.bankAccount
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.sand2)
-                Text(account.bankName.uppercased())
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.sand2)
-                Spacer()
-                Text("Account ending in \(String(account.accountNumber.suffix(2)))")
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundColor(Color(hex: "#353231"))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var addBankRow: some View {
-        Button {
-            onAddBankTapped?()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Color(hex: "#131313"))
-                Text("Add A Bank")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(Color(hex: "#131313"))
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var applePayRow: some View {
-        Button {
-            if let onApplePaySelected {
-                onApplePaySelected()
-                dismiss()
-            } else {
-                dismiss()
-            }
-        } label: {
-            HStack(spacing: 12) {
-                Image.applePay
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 20)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func cardRow(card: Card) -> some View {
-        Button {
-            if let onCardSelected {
-                onCardSelected(card)
-                dismiss()
-            } else {
-                dismiss()
-            }
-        } label: {
-            HStack(spacing: 12) {
-                Image.creditCard
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.sand2)
-                Text("\(card.brand ?? "Card") ****\(card.lastFour ?? "")")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.sand2)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var addCardRow: some View {
-        Button {
-            onAddCardTapped?()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Color(hex: "#131313"))
-                Text("Add A Debit Card")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(Color(hex: "#131313"))
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 }
 
 #Preview("Default") {
-    ChoosePaymentView()
+    ChoosePaymentView(onBack: {})
 }
 
 #Preview("With Selection Actions") {
     ChoosePaymentView(
+        onBack: {},
         onCardSelected: { card in
             print("Selected card: \(card.displayName)")
-        },
-        onBankAccountSelected: { bankAccount in
-            print("Selected bank account: \(bankAccount.displayName)")
         }
     )
 }

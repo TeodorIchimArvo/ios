@@ -31,7 +31,7 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
     private let tapConfiguration: TapPaymentsConfiguration
     private let walletRepository: WalletRepository
     private let customerProvider: TapCustomerProfileProvider
-    private let amount: DomainMoneyValue
+    private let amount: Amount
 
     init(
         useCase: AddSavedCardUseCase,
@@ -40,7 +40,7 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
         walletRepository: WalletRepository,
         coordinator: TapCardSwiftUICoordinator = TapCardSwiftUICoordinator(),
         customerProvider: TapCustomerProfileProvider = .makeDefault(),
-        amount: DomainMoneyValue = DomainMoneyValue(minorAmount: 100, currency: "AED")
+        amount: Amount = Amount(minorUnits: 100, currency: "AED")
     ) {
         self.coordinator = coordinator
         self.useCase = useCase

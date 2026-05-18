@@ -23,7 +23,7 @@ public struct DefaultAddSavedCardUseCase: AddSavedCardUseCase {
     }
 
     public func execute() async throws -> SavedCard {
-        let token = try await tokenizer.tokenize()
+        let token = try await tokenizer.tokenize().token
         let receipt = try await repository.create(tokenId: token)
         guard let redirect = receipt.redirectUrl, let verifyId = receipt.verifyId else {
             return try await fetchActive(verifyId: receipt.verifyId)

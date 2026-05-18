@@ -4,6 +4,6 @@ import Foundation
 /// The presentation layer reads this to decide what to render next.
 public enum DepositOutcome: Hashable, Sendable {
     case completed(depositId: UUID)
-    case wireInstructionsIssued
+    case wireInstructionsIssued(WireInstructions)
     case threeDSRequired(ThreeDSChallenge)
 }

@@ -12,7 +12,7 @@ import PaymentsDomain
 public final class TapCardTokenizationGateway: CardTokenizationGateway, @unchecked Sendable {
     private let coordinator: TapCardSwiftUICoordinator
     private let lock = NSLock()
-    private var pending: CheckedContinuation<CardToken, Error>?
+    private var pending: CheckedContinuation<TokenizedCard, Error>?
 
     public init(coordinator: TapCardSwiftUICoordinator) {
         self.coordinator = coordinator
@@ -20,7 +20,7 @@ public final class TapCardTokenizationGateway: CardTokenizationGateway, @uncheck
         self.coordinator.onError = { [weak self] message in self?.resolveError(message: message) }
     }
 
-    public func tokenize() async throws -> CardToken {
+    public func tokenize() async throws -> TokenizedCard {
         try await withCheckedThrowingContinuation { continuation in
             install(continuation: continuation)
         }
@@ -30,7 +30,7 @@ public final class TapCardTokenizationGateway: CardTokenizationGateway, @uncheck
         deliver(result: .failure(PaymentError.cardEntryCancelled))
     }
 
-    private func install(continuation: CheckedContinuation<CardToken, Error>) {
+    private func install(continuation: CheckedContinuation<TokenizedCard, Error>) {
         lock.lock()
         defer { lock.unlock() }
         if pending != nil {
@@ -41,7 +41,10 @@ public final class TapCardTokenizationGateway: CardTokenizationGateway, @uncheck
     }
 
     private func resolveSuccess(json: String) {
-        let result = Result { try TapTokenResponseDecoder.decode(json).token }
+        let result = Result {
+            let decoded = try TapTokenResponseDecoder.decode(json)
+            return TokenizedCard(token: decoded.token, brand: decoded.brand, lastFour: decoded.lastFour)
+        }
         deliver(result: result)
     }
 
@@ -49,7 +52,7 @@ public final class TapCardTokenizationGateway: CardTokenizationGateway, @uncheck
         deliver(result: .failure(PaymentError.tokenizationFailed(message: message)))
     }
 
-    private func deliver(result: Result<CardToken, Error>) {
+    private func deliver(result: Result<TokenizedCard, Error>) {
         lock.lock()
         let cont = pending
         pending = nil

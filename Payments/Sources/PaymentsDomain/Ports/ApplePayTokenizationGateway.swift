@@ -9,7 +9,7 @@ public protocol ApplePayTokenizationGateway: Sendable {
     /// the user authorizes. The sheet stays open in a processing state until
     /// the caller invokes `reportOutcome(_:)`. Throws `.applePayCancelled`
     /// if the user dismisses before authorizing.
-    func authorize(amount: DomainMoneyValue) async throws -> ApplePayTokenData
+    func authorize(amount: Amount) async throws -> ApplePayTokenData
 
     /// Tells the still-open Apple Pay sheet whether backend processing of
     /// the token returned by `authorize` succeeded so it can dismiss with

@@ -1,7 +1,7 @@
 import Foundation
 
 public protocol MakeDepositUseCase: Sendable {
-    func execute(amount: DomainMoneyValue, selection: PaymentMethodSelection) async throws -> DepositOutcome
+    func execute(amount: Amount, selection: PaymentMethodSelection) async throws -> DepositOutcome
 }
 
 public struct DefaultMakeDepositUseCase: MakeDepositUseCase {
@@ -28,7 +28,7 @@ public struct DefaultMakeDepositUseCase: MakeDepositUseCase {
         self.pollTimeout = pollTimeout
     }
 
-    public func execute(amount: DomainMoneyValue, selection: PaymentMethodSelection) async throws -> DepositOutcome {
+    public func execute(amount: Amount, selection: PaymentMethodSelection) async throws -> DepositOutcome {
         let source = try await sourceProvider.obtain(selection: selection, amount: amount)
         let result: DepositCreationResult
         do {
@@ -43,8 +43,8 @@ public struct DefaultMakeDepositUseCase: MakeDepositUseCase {
 
     private func resolve(result: DepositCreationResult) async throws -> DepositOutcome {
         switch result {
-        case .wireInstructions:
-            return .wireInstructionsIssued
+        case .wireInstructions(let instructions):
+            return .wireInstructionsIssued(instructions)
         case .psp(let resourceId, let redirectUrl):
             return try await resolvePsp(resourceId: resourceId, redirectUrl: redirectUrl)
         }

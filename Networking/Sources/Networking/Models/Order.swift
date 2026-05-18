@@ -150,7 +150,9 @@ public struct OrderDetailedDto: Codable, Hashable {
 }
 
 /// Mirrors `CreateCheckoutResponse` — order with optional PSP / wire instructions.
-public struct CreateCheckoutResponse: Codable, Hashable {
+/// Response-only DTO: `WireInstructionsDto` is `Decodable`, so this stays
+/// `Decodable` too (Encodable synthesis would fail).
+public struct CreateCheckoutResponse: Decodable, Hashable {
     public let order: OrderDetailedDto
     public let pspInstructions: PspInstructionsDto?
     public let wireInstructions: WireInstructionsDto?

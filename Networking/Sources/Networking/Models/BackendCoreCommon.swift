@@ -166,22 +166,21 @@ public struct PspInstructionsDto: Codable, Hashable {
     }
 }
 
-/// Mirrors `WireInstructionsDto`.
-public struct WireInstructionsDto: Codable, Hashable {
+/// Mirrors `WireInstructionsDto`. `swiftBic` is optional — the backend
+/// doesn't always populate it.
+public struct WireInstructionsDto: Decodable, Hashable {
     public let bankName: String
-    public let swiftBic: String
+    public let swiftBic: String?
     public let beneficiaryName: String
     public let iban: String
-    public let virtualAccountEncryptedNumber: String
     public let amount: PositiveAedMoneyValue
     public let reference: String?
 
     public init(
         bankName: String,
-        swiftBic: String,
+        swiftBic: String?,
         beneficiaryName: String,
         iban: String,
-        virtualAccountEncryptedNumber: String,
         amount: PositiveAedMoneyValue,
         reference: String?
     ) {
@@ -189,7 +188,6 @@ public struct WireInstructionsDto: Codable, Hashable {
         self.swiftBic = swiftBic
         self.beneficiaryName = beneficiaryName
         self.iban = iban
-        self.virtualAccountEncryptedNumber = virtualAccountEncryptedNumber
         self.amount = amount
         self.reference = reference
     }

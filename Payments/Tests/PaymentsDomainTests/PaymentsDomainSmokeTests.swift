@@ -4,20 +4,23 @@ import XCTest
 // MARK: - Mocks
 
 final class StubCardTokenizer: CardTokenizationGateway, @unchecked Sendable {
-    var stubbed: Result<CardToken, Error> = .success(CardToken(raw: "tok_TEST"))
+    var stubbed: Result<TokenizedCard, Error> = .success(
+        TokenizedCard(token: CardToken(raw: "tok_TEST"), brand: nil, lastFour: nil)
+    )
     var calls = 0
-    func tokenize() async throws -> CardToken {
+    func tokenize() async throws -> TokenizedCard {
         calls += 1
         return try stubbed.get()
     }
+    func cancel() {}
 }
 
 final class StubApplePayTokenizer: ApplePayTokenizationGateway, @unchecked Sendable {
     var available = true
     var stubbed: Result<ApplePayTokenData, Error> = .success(ApplePayTokenData(json: "{}"))
-    var amounts: [DomainMoneyValue] = []
+    var amounts: [Amount] = []
     var isAvailable: Bool { available }
-    func authorize(amount: DomainMoneyValue) async throws -> ApplePayTokenData {
+    func authorize(amount: Amount) async throws -> ApplePayTokenData {
         amounts.append(amount)
         return try stubbed.get()
     }
@@ -44,7 +47,7 @@ final class StubDepositRepository: DepositRepository, @unchecked Sendable {
     var createResult: DepositCreationResult = .psp(resourceId: UUID(), redirectUrl: nil)
     var snapshotResult: DepositSnapshot = DepositSnapshot(id: UUID(), state: .completed)
 
-    func create(idempotencyKey: IdempotencyKey, amount: DomainMoneyValue, source: PaymentSource) async throws -> DepositCreationResult {
+    func create(idempotencyKey: IdempotencyKey, amount: Amount, source: PaymentSource) async throws -> DepositCreationResult {
         lastIdempotencyKey = idempotencyKey
         lastSource = source
         return createResult
@@ -81,7 +84,7 @@ final class StubIdempotency: IdempotencyKeyGenerator {
 final class StubSourceProvider: PaymentSourceProvider, @unchecked Sendable {
     var stubbed: PaymentSource = .savedCard(id: UUID())
     var lastSelection: PaymentMethodSelection?
-    func obtain(selection: PaymentMethodSelection, amount: DomainMoneyValue) async throws -> PaymentSource {
+    func obtain(selection: PaymentMethodSelection, amount: Amount) async throws -> PaymentSource {
         lastSelection = selection
         return stubbed
     }
@@ -159,7 +162,7 @@ final class AddSavedCardUseCaseTests: XCTestCase {
 // MARK: - MakeDepositUseCase
 
 final class MakeDepositUseCaseTests: XCTestCase {
-    private func amount() -> DomainMoneyValue { DomainMoneyValue(minorAmount: 5000, currency: "AED") }
+    private func amount() -> Amount { Amount(minorUnits: 5000, currency: "AED") }
 
     func test_execute_passesNewCardSourceToRepository() async throws {
         let provider = StubSourceProvider()

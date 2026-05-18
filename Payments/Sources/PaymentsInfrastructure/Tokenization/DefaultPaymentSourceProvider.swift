@@ -13,16 +13,20 @@ public final class DefaultPaymentSourceProvider: PaymentSourceProvider, @uncheck
         self.applePayTokenizer = applePayTokenizer
     }
 
-    public func obtain(selection: PaymentMethodSelection, amount: DomainMoneyValue) async throws -> PaymentSource {
+    public func obtain(selection: PaymentMethodSelection, amount: Amount) async throws -> PaymentSource {
         switch selection {
         case .newCard(let saveForLater):
-            let token = try await cardTokenizer.tokenize()
+            let tokenized = try await cardTokenizer.tokenize()
+            return .newCardToken(tokenized.token, save: saveForLater)
+        case .newCardWithToken(let token, _, _, let saveForLater):
             return .newCardToken(token, save: saveForLater)
         case .savedCard(let id):
             return .savedCard(id: id)
         case .applePay:
             let data = try await applePayTokenizer.authorize(amount: amount)
             return .applePay(data)
+        case .wire:
+            return .wire
         }
     }
 

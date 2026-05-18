@@ -7,7 +7,7 @@ public protocol CardTokenizationGateway: Sendable {
     /// cancels, or the SDK reports an error. Implementations are expected to
     /// surface a fully-rendered form (the caller has already presented the
     /// SwiftUI host view).
-    func tokenize() async throws -> CardToken
+    func tokenize() async throws -> TokenizedCard
 
     /// Flushes any in-flight `tokenize()` call with `PaymentError.cardEntryCancelled`.
     /// The host view calls this from `onDisappear` so a dismissed form doesn't

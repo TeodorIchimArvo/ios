@@ -23,7 +23,7 @@ public final class PassKitApplePayGateway: NSObject, ApplePayTokenizationGateway
         PKPaymentAuthorizationController.canMakePayments(usingNetworks: configuration.applePaySupportedNetworks)
     }
 
-    public func authorize(amount: DomainMoneyValue) async throws -> ApplePayTokenData {
+    public func authorize(amount: Amount) async throws -> ApplePayTokenData {
         guard isAvailable else { throw PaymentError.applePayUnavailable }
         let request = buildRequest(amount: amount)
         return try await withCheckedThrowingContinuation { continuation in
@@ -40,7 +40,7 @@ public final class PassKitApplePayGateway: NSObject, ApplePayTokenizationGateway
         completion(PKPaymentAuthorizationResult(status: status, errors: nil))
     }
 
-    private func buildRequest(amount: DomainMoneyValue) -> PKPaymentRequest {
+    private func buildRequest(amount: Amount) -> PKPaymentRequest {
         let request = PKPaymentRequest()
         request.merchantIdentifier = configuration.applePayMerchantId
         request.supportedNetworks = configuration.applePaySupportedNetworks
@@ -48,7 +48,7 @@ public final class PassKitApplePayGateway: NSObject, ApplePayTokenizationGateway
         request.countryCode = configuration.applePayCountryCode
         request.currencyCode = configuration.applePayCurrencyCode
         request.paymentSummaryItems = [
-            PKPaymentSummaryItem(label: "Arvo", amount: NSDecimalNumber(value: Double(amount.minorAmount) / 100.0))
+            PKPaymentSummaryItem(label: "Arvo", amount: NSDecimalNumber(value: Double(amount.minorUnits) / 100.0))
         ]
         return request
     }

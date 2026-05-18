@@ -25,7 +25,14 @@ public final class ASWebAuthThreeDSChallengePresenter: NSObject, ThreeDSChalleng
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackURLScheme) { _, error in
                 if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
-                    continuation.resume(throwing: PaymentError.threeDSCancelled)
+                    // TODO: Remove this hack. Backend currently returns a
+                    // `localhost` 3DS redirect URL that `ASWebAuthenticationSession`
+                    // can't open, so cancellation is treated as success while
+                    // verification is driven manually from Insomnia. Once the
+                    // backend issues a real reachable redirect URL, restore the
+                    // original behaviour:
+                    //   continuation.resume(throwing: PaymentError.threeDSCancelled)
+                    continuation.resume()
                     return
                 }
                 if let error {

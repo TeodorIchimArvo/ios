@@ -11,13 +11,13 @@ public struct NetworkDepositRepository: DepositRepository {
 
     public func create(
         idempotencyKey: IdempotencyKey,
-        amount: DomainMoneyValue,
+        amount: Amount,
         source: PaymentSource
     ) async throws -> DepositCreationResult {
         let request = CreateDepositRequest(
             idempotencyKey: idempotencyKey.raw,
-            amount: MoneyValue(minorAmount: amount.minorAmount, currency: amount.currency),
-            source: DepositPaymentSourceMapper.toBackend(source)
+            amount: MoneyValue(minorAmount: amount.minorUnits, currency: amount.currency),
+            source: DepositPaymentSourceMapper.toRequestBody(source)
         )
         let response = try await client.request(
             request: CreateDepositEndpoint(body: request),
@@ -26,8 +26,8 @@ public struct NetworkDepositRepository: DepositRepository {
         switch response {
         case .psp(let psp):
             return .psp(resourceId: psp.resourceId, redirectUrl: psp.redirectUrl.flatMap(URL.init(string:)))
-        case .wire:
-            return .wireInstructions
+        case .wire(let dto):
+            return .wireInstructions(WireInstructionsMapper.toDomain(dto))
         }
     }
 
@@ -51,7 +51,7 @@ public struct NetworkDepositRepository: DepositRepository {
 }
 
 enum DepositPaymentSourceMapper {
-    static func toBackend(_ source: PaymentSource) -> DepositPaymentSource {
+    static func toRequestBody(_ source: PaymentSource) -> DepositPaymentSource {
         switch source {
         case .newCardToken(let token, let save):
             return .card(tokenId: token.raw, saveCard: save)
@@ -59,6 +59,23 @@ enum DepositPaymentSourceMapper {
             return .savedCard(cardId: id)
         case .applePay(let data):
             return .applePay(tokenData: data.json)
+        case .wire:
+            return .wire
         }
+    }
+}
+
+/// Drops the encrypted virtual-account number from the backend payload —
+/// the UI surfaces only the human-readable IBAN.
+enum WireInstructionsMapper {
+    static func toDomain(_ dto: WireInstructionsDto) -> WireInstructions {
+        WireInstructions(
+            bankName: dto.bankName,
+            swiftBic: dto.swiftBic,
+            beneficiaryName: dto.beneficiaryName,
+            iban: dto.iban,
+            reference: dto.reference,
+            amount: Amount(minorUnits: dto.amount.minorAmount, currency: dto.amount.currency)
+        )
     }
 }
