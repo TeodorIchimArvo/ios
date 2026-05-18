@@ -61,6 +61,27 @@ public class VerificationBannerManager: ObservableObject {
         }
     }
 
+    private var lastSumsubOutcome: SumsubLauncher.DismissOutcome? {
+        get {
+            guard let key = userScopedKey("kyc_last_sumsub_outcome"),
+                  let raw = UserDefaults.standard.string(forKey: key) else { return nil }
+            return SumsubLauncher.DismissOutcome(rawValue: raw)
+        }
+        set {
+            guard let key = userScopedKey("kyc_last_sumsub_outcome") else { return }
+            if let value = newValue {
+                UserDefaults.standard.set(value.rawValue, forKey: key)
+                return
+            }
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    func recordSumsubDismiss(_ outcome: SumsubLauncher.DismissOutcome) {
+        print("📋 KYC: recording Sumsub dismiss outcome: \(outcome.rawValue)")
+        lastSumsubOutcome = outcome
+    }
+
     /// Session-scoped flag — when the user taps "Do This Later" in the KYC flow,
     /// we suppress all KYC UI (popups, toasts, banners) for the rest of this app
     /// session. Resets automatically on next app launch (non-persisted).
@@ -177,20 +198,26 @@ public class VerificationBannerManager: ObservableObject {
         }
 
         switch applicantStatus {
-        case .draft, .termsAccepted, .preScreeningRequired:
+        case .notStarted, .draft, .termsAccepted, .preScreeningRequired:
             // User accepted T&C / needs to start or resume pre-screening — prompt them.
             print("📋 Status: \(applicantStatus.rawValue) → Get Verified banner")
             withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }
 
         case .preScreeningFailed:
-            // Citizenship blocked or backend rejected pre-screening
+            lastSumsubOutcome = nil
             print("📋 Status: PRE_SCREENING_FAILED → Service Unavailable toast")
             showServiceUnavailableToast()
 
         case .kycInProgress, .eddRequired:
-            // Verification submitted to Sumsub but not yet decided, or backend
-            // is queuing the user for EDD. First time we show the full
-            // in-progress popup; subsequent state checks only surface the toast.
+            // Backend says "in progress" but the SDK is the only source of truth
+            // for whether the user actually submitted documents. If the last
+            // Sumsub session dismissed before submission, surface the Get
+            // Verified banner instead — the user still has to upload.
+            if lastSumsubOutcome == .didNotSubmit {
+                print("📋 Status: \(applicantStatus.rawValue) but last Sumsub dismiss was .didNotSubmit → Get Verified banner")
+                withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }
+                return
+            }
             if hasShownInProgressPopup {
                 print("📋 Status: \(applicantStatus.rawValue) → in-progress toast (popup already seen)")
                 withAnimation(.easeInOut(duration: 0.3)) { activeToast = .inProgress }
@@ -201,18 +228,20 @@ public class VerificationBannerManager: ObservableObject {
             }
 
         case .kycRejected, .additionalVerificationRequired:
-            // Recoverable failure — let the user try again.
+            // Definitive backend verdict — invalidate any stale local outcome.
+            lastSumsubOutcome = nil
             print("📋 Status: \(applicantStatus.rawValue) → Verification Issue (retry) sheet")
             popupState = .verificationIssue
             withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
 
         case .pendingEdd, .eddRejected:
-            // Manual review required — close-only sheet
+            lastSumsubOutcome = nil
             print("📋 Status: \(applicantStatus.rawValue) → Verification Issue (escalated) sheet")
             popupState = .verificationIssueEscalated
             withAnimation(.easeInOut(duration: 0.3)) { showProgressPopup = true }
 
         case .approved:
+            lastSumsubOutcome = nil
             // Verified. First time we see this we show the celebratory
             // "Verification complete" popup. After the user dismisses it, we
             // mark them as fully done and never show this popup, banner, or
@@ -228,12 +257,12 @@ public class VerificationBannerManager: ObservableObject {
             }
 
         case .frozen:
-            // Account frozen by ops — show frozen sheet
+            lastSumsubOutcome = nil
             print("📋 Status: FROZEN → Account Frozen sheet")
             showAccountFrozenSheet()
 
         case .reVerificationRequired:
-            // Documents expiring or expired — show document expiring sheet
+            lastSumsubOutcome = nil
             print("📋 Status: RE_VERIFICATION_REQUIRED → Document Expiring sheet")
             showDocumentExpiringSheet()
         }
@@ -303,13 +332,23 @@ public class VerificationBannerManager: ObservableObject {
         }
     }
 
-    /// Show the failed toast
+    /// Show the failed (retry) toast — single failure, user can retry.
     public func showFailedToast() {
-        print("❌ VerificationBannerManager - Verification failed (toast)")
+        print("❌ VerificationBannerManager - Verification failed (retry toast)")
         stopPolling()
         withAnimation(.easeInOut(duration: 0.3)) {
             showProgressPopup = false
-            activeToast = .failed
+            activeToast = .failedRetry
+        }
+    }
+
+    /// Show the failed (escalated) toast — close-only, support will reach out.
+    public func showFailedEscalatedToast() {
+        print("❌ VerificationBannerManager - Verification failed (escalated toast)")
+        stopPolling()
+        withAnimation(.easeInOut(duration: 0.3)) {
+            showProgressPopup = false
+            activeToast = .failedEscalated
         }
     }
 

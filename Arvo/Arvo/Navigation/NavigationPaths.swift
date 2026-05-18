@@ -90,4 +90,5 @@ enum AccountNavigation: Hashable {
     case termsAndConditions
     case testCountryPicker
     case currencySelection
+    case kycSettings
 }

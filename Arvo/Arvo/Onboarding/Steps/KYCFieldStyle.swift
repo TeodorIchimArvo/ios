@@ -16,6 +16,16 @@ enum KYCColors {
     static let sand5 = Color(red: 106/255, green: 99/255, blue: 95/255)  // #6a635f
     static let cardOutline1 = Color(red: 130/255, green: 123/255, blue: 119/255).opacity(0.4) // #827B77 @ 40%
     static let cardFillMedium = Color(red: 251/255, green: 251/255, blue: 249/255) // #fbfbf9
+    static let strokeSoft200 = Color(red: 214/255, green: 207/255, blue: 204/255) // #d6cfcc
+    // State/Information (blue informational icons)
+    static let infoBase = Color(red: 51/255, green: 92/255, blue: 255/255)        // #335cff
+    static let infoLighter = Color(red: 235/255, green: 241/255, blue: 255/255)   // #ebf1ff
+    // State/Success (green confirmation icons)
+    static let successDark = Color(red: 95/255, green: 130/255, blue: 0/255)      // #5f8200
+    static let successLighter = Color(red: 231/255, green: 237/255, blue: 221/255) // #e7eddd
+    // State/Warning / Sumsub-orange (toasts in-progress + failed)
+    static let warningBase = Color(red: 238/255, green: 79/255, blue: 0/255)      // #ee4f00 (Primary/Orange)
+    static let warningLighter = Color(red: 255/255, green: 232/255, blue: 217/255) // #ffe8d9 (peach tint)
 }
 
 // MARK: - Field label
@@ -215,60 +225,105 @@ struct KYCSheetContainer<Content: View>: View {
 enum KYCNoticeButton {
     case primary(title: String, action: () -> Void)
     case secondary(title: String, action: () -> Void)
+    case plainText(title: String, action: () -> Void)
+}
+
+enum KYCNoticeIconStyle {
+    case information   // blue doc on light-blue circle (default for sheets)
+    case success       // green shield on light-green circle (verification complete)
+    case warning       // orange doc on peach circle (warnings)
 }
 
 struct KYCNoticeSheet: View {
     let iconSystemName: String
+    let iconStyle: KYCNoticeIconStyle
     let title: String
     let subtitle: String
     let buttons: [KYCNoticeButton]
 
+    init(
+        iconSystemName: String,
+        iconStyle: KYCNoticeIconStyle = .information,
+        title: String,
+        subtitle: String,
+        buttons: [KYCNoticeButton]
+    ) {
+        self.iconSystemName = iconSystemName
+        self.iconStyle = iconStyle
+        self.title = title
+        self.subtitle = subtitle
+        self.buttons = buttons
+    }
+
     var body: some View {
         ZStack {
-            // Tap-through transparent backdrop
             Color.clear.ignoresSafeArea()
 
             KYCSheetContainer {
                 VStack(spacing: 24) {
-                    // 48x48 circle with #f4f4f1 background, fi:file-text icon
                     ZStack {
                         Circle()
-                            .fill(Color(red: 244/255, green: 244/255, blue: 241/255)) // #f4f4f1
-                            .frame(width: 48, height: 48)
+                            .fill(iconBackground)
+                            .frame(width: 56, height: 56)
                         Image(systemName: iconSystemName)
-                            .font(.system(size: 20))
-                            .foregroundColor(KYCColors.sand5)
+                            .font(.system(size: 22))
+                            .foregroundColor(iconForeground)
                     }
 
                     VStack(spacing: 12) {
                         Text(title)
-                            .font(.blinkerBold(size: 30))
-                            .tracking(-0.3)
-                            .foregroundColor(KYCColors.sand4)
+                            .font(.blinkerSemiBold(size: 30))
+                            .tracking(-1)
+                            .foregroundColor(KYCColors.sand2)
                             .multilineTextAlignment(.center)
 
                         Text(subtitle)
                             .font(.blinker(size: 16))
-                            .foregroundColor(KYCColors.sand5)
+                            .foregroundColor(KYCColors.sand4)
                             .lineSpacing(4)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
 
-                    // Buttons
-                    VStack(spacing: 12) {
+                    VStack(spacing: 8) {
                         ForEach(0..<buttons.count, id: \.self) { idx in
                             switch buttons[idx] {
                             case .primary(let title, let action):
                                 KYCPrimaryButton(title: title, isEnabled: true, action: action)
                             case .secondary(let title, let action):
                                 KYCSecondaryButton(title: title, action: action)
+                            case .plainText(let title, let action):
+                                Button(action: action) {
+                                    Text(title)
+                                        .font(.blinkerSemiBold(size: 16))
+                                        .foregroundColor(KYCColors.sand2)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 44)
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
                     .padding(.top, 4)
                 }
+                .padding(.horizontal, 16)
             }
+        }
+    }
+
+    private var iconBackground: Color {
+        switch iconStyle {
+        case .information: return KYCColors.infoLighter
+        case .success: return KYCColors.successLighter
+        case .warning: return KYCColors.warningLighter
+        }
+    }
+
+    private var iconForeground: Color {
+        switch iconStyle {
+        case .information: return KYCColors.infoBase
+        case .success: return KYCColors.successDark
+        case .warning: return KYCColors.warningBase
         }
     }
 }

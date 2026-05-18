@@ -313,9 +313,10 @@ public class EdgeFunctionsService: ObservableObject {
 
     /// Submit KYC pre-screening data — creates an Applicant on the backend.
     /// Must be called before `postKycStatus()`.
-    public func kycPreScreening(_ body: KYCPreScreeningRequest) async throws -> KYCStatusResponse {
+    public func kycPreScreening(_ body: KYCPreScreeningRequest) async throws -> KYCStatusV1Response {
         let dict: [String: Any?] = [
             "primaryCitizenship": body.primaryCitizenship,
+            "taxIdentificationNumber": body.taxIdentificationNumber as Any?,
             "dualCitizenship": body.dualCitizenship as Any?,
             "employmentStatus": body.employmentStatus,
             "employerName": body.employerName,
@@ -324,10 +325,14 @@ public class EdgeFunctionsService: ObservableObject {
             "fundsSourceDetails": body.fundsSourceDetails
         ]
         return try await invokeBackendCore(
-            path: "/kyc/pre-screening",
+            path: "/api/v1/kyc/pre-screening",
             method: "POST",
             body: dict.compactMapValues { $0 }
         )
+    }
+
+    public func redeemReferralCode(_ code: String) async throws -> ReferralRedeemResponse {
+        try await client.request(request: RedeemReferralCodeEndpoint(code: code), responseType: ReferralRedeemResponse.self)
     }
 
     /// Mutating status endpoint introduced by the Sumsub migration SDR. Backend
@@ -350,7 +355,7 @@ public class EdgeFunctionsService: ObservableObject {
     /// Fetch the list of countries the platform cannot service.
     public func getKycBlockedCountries() async throws -> [KYCBlockedCountry] {
         return try await invokeBackendCore(
-            path: "/kyc/blocked-countries",
+            path: "/api/v1/kyc/blocked-countries",
             method: "GET"
         )
     }
@@ -396,15 +401,6 @@ public class EdgeFunctionsService: ObservableObject {
     /// Mirrors `POST /terms/accept`.
     public func acceptTerms() async throws -> AcceptTermsResponse {
         try await client.request(request: AcceptTermsEndpoint(), responseType: AcceptTermsResponse.self)
-    }
-
-    // MARK: - KYC EDD session (backend-core)
-
-    /// Create an Ondato EDD session for the active EDD case.
-    /// Only valid while the newest EDD case is in `PENDING_USER`.
-    /// Mirrors `POST /api/v2/kyc/edd/session`.
-    public func createKycEddSession() async throws -> KYCSessionResponse {
-        try await client.request(request: CreateKycEddSessionEndpoint(), responseType: KYCSessionResponse.self)
     }
 
     // MARK: - Property analytics (backend-core)
@@ -1083,6 +1079,7 @@ public struct KYCPreScreeningRequest: Codable {
     public let employerAddress: String
     public let fundsSources: [String]             // e.g. ["EMPLOYMENT_INCOME", "BUSINESS_INCOME", ...]
     public let fundsSourceDetails: String
+    public let taxIdentificationNumber: String?
 
     public init(
         primaryCitizenship: String,
@@ -1091,7 +1088,8 @@ public struct KYCPreScreeningRequest: Codable {
         employerName: String,
         employerAddress: String,
         fundsSources: [String],
-        fundsSourceDetails: String
+        fundsSourceDetails: String,
+        taxIdentificationNumber: String? = nil
     ) {
         self.primaryCitizenship = primaryCitizenship
         self.dualCitizenship = dualCitizenship
@@ -1100,7 +1098,13 @@ public struct KYCPreScreeningRequest: Codable {
         self.employerAddress = employerAddress
         self.fundsSources = fundsSources
         self.fundsSourceDetails = fundsSourceDetails
+        self.taxIdentificationNumber = taxIdentificationNumber
     }
+}
+
+/// Response from `POST /rewards/referral-code/redeem`.
+public struct ReferralRedeemResponse: Codable {
+    public let referralId: String?
 }
 
 /// Response from `POST /kyc/session` — Ondato session created.
@@ -1112,6 +1116,7 @@ public struct KYCSessionResponse: Codable {
 /// Authoritative applicant state. Mirrors `ApplicantState` from the backend-core
 /// public spec. The raw value is the exact string returned by the backend.
 public enum KYCApplicantStatus: String, Codable {
+    case notStarted = "NOT_STARTED"
     case draft = "DRAFT"
     case termsAccepted = "TERMS_ACCEPTED"
     case preScreeningRequired = "PRE_SCREENING_REQUIRED"

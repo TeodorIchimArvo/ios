@@ -138,6 +138,8 @@ struct AccountView: View {
                     TestCountryPickerView()
                 case .currencySelection:
                     CurrencySelectionView(selectedCurrency: $selectedCurrency)
+                case .kycSettings:
+                    KycSettingsView()
                 default:
                     EmptyView()
                 }
@@ -435,12 +437,12 @@ struct AccountView: View {
                     }
                 )
                 
-                // Run KYC Verification
+                // KYC Settings (debug-only)
                 developmentRow(
                     icon: Image(systemName: "checkmark.shield.fill"),
-                    title: "Run KYC Verification",
+                    title: "KYC Settings",
                     action: {
-                        OnboardingManager.shared.startOnboarding(flow: .verification)
+                        path.append(.kycSettings)
                     }
                 )
 

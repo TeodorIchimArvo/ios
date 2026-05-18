@@ -2,8 +2,6 @@
 //  VerificationProgressPopup.swift
 //  Arvo
 //
-//  Created by Konrad on 01.03.2026.
-//
 
 import SwiftUI
 import DesignSystem
@@ -23,8 +21,7 @@ struct VerificationProgressPopup: View {
 
     var body: some View {
         ZStack {
-            // Dimmed tappable background — dismiss on tap for issue/escalated states
-            Color.black.opacity(0.15)
+            Color.black.opacity(0.24)
                 .ignoresSafeArea()
                 .onTapGesture {
                     if state == .verificationIssue || state == .verificationIssueEscalated {
@@ -38,19 +35,20 @@ struct VerificationProgressPopup: View {
                         .padding(.top, 8)
 
                     Text(title)
-                        .font(.blinkerBold(size: 30))
-                        .tracking(-0.3)
-                        .foregroundColor(KYCColors.sand4)
+                        .font(.blinkerSemiBold(size: 30))
+                        .tracking(-1)
+                        .foregroundColor(KYCColors.sand2)
                         .multilineTextAlignment(.center)
 
                     Text(subtitle)
                         .font(.blinker(size: 16))
-                        .foregroundColor(KYCColors.sand5)
+                        .foregroundColor(KYCColors.sand4)
                         .multilineTextAlignment(.center)
                         .padding(.bottom, 8)
 
                     buttonView
                 }
+                .padding(.horizontal, 16)
             }
         }
     }
@@ -63,20 +61,22 @@ struct VerificationProgressPopup: View {
         case .inProgress:
             ProgressView()
                 .controlSize(.large)
-                .tint(.primaryOrange)
+                .tint(KYCColors.warningBase)
                 .scaleEffect(1.4)
                 .frame(width: 56, height: 56)
+                .background(Circle().fill(KYCColors.warningLighter))
         case .complete:
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 56))
-                .foregroundColor(.secondaryGreen2)
-        case .verificationIssue, .verificationIssueEscalated:
-            Image(systemName: "doc.text")
-                .font(.system(size: 24))
-                .foregroundColor(KYCColors.sand5)
+            Image(systemName: "checkmark.shield.fill")
+                .font(.system(size: 26))
+                .foregroundColor(KYCColors.successDark)
                 .frame(width: 56, height: 56)
-                .background(Circle().fill(KYCColors.cardFillMedium))
-                .overlay(Circle().stroke(KYCColors.cardOutline1, lineWidth: 1))
+                .background(Circle().fill(KYCColors.successLighter))
+        case .verificationIssue, .verificationIssueEscalated:
+            Image(systemName: "doc.text.fill")
+                .font(.system(size: 24))
+                .foregroundColor(KYCColors.infoBase)
+                .frame(width: 56, height: 56)
+                .background(Circle().fill(KYCColors.infoLighter))
         }
     }
 
@@ -125,31 +125,17 @@ struct VerificationProgressPopup: View {
 }
 
 #Preview("In Progress") {
-    VerificationProgressPopup(
-        state: .inProgress,
-        onClose: {}
-    )
+    VerificationProgressPopup(state: .inProgress, onClose: {})
 }
 
 #Preview("Complete") {
-    VerificationProgressPopup(
-        state: .complete,
-        onClose: {},
-        onProceed: {}
-    )
+    VerificationProgressPopup(state: .complete, onClose: {}, onProceed: {})
 }
 
 #Preview("Verification Issue") {
-    VerificationProgressPopup(
-        state: .verificationIssue,
-        onClose: {},
-        onRetry: {}
-    )
+    VerificationProgressPopup(state: .verificationIssue, onClose: {}, onRetry: {})
 }
 
 #Preview("Verification Issue Escalated") {
-    VerificationProgressPopup(
-        state: .verificationIssueEscalated,
-        onClose: {}
-    )
+    VerificationProgressPopup(state: .verificationIssueEscalated, onClose: {})
 }

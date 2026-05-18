@@ -629,11 +629,71 @@ public class OnboardingViewModel: ObservableObject {
             handleSubmitPassword()
         case .cancelPassword:
             handleCancelPassword()
+        case .acceptTerms:
+            handleAcceptTerms()
+        case .applyReferralCode:
+            handleApplyReferralCode()
         }
     }
 
     public func updateUserData<T>(_ keyPath: WritableKeyPath<OnboardingUserData, T>, value: T) {
         userData[keyPath: keyPath] = value
+    }
+
+    public func removeWealthSource(_ title: String) {
+        userData.wealthSources.removeAll { $0 == title }
+    }
+
+    public func skipTaxIdentificationNumber() {
+        userData.taxIdentificationNumber = ""
+        handleAction(.next)
+    }
+
+    private func handleAcceptTerms() {
+        state = .loading
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                _ = try await self.edgeFunctionsService.acceptTerms()
+                print("✅ Terms accepted on backend")
+                await MainActor.run {
+                    self.userData.termsAccepted = true
+                    self.state = .idle
+                    self.moveToNextStep()
+                }
+            } catch {
+                print("⚠️ Failed to accept terms: \(error.localizedDescription)")
+                await MainActor.run {
+                    self.state = .idle
+                    self.showError("Could not record Terms acceptance. Please try again.")
+                }
+            }
+        }
+    }
+
+    private func handleApplyReferralCode() {
+        let code = userData.referralCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !code.isEmpty else { return }
+        state = .loading
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                _ = try await self.edgeFunctionsService.redeemReferralCode(code)
+                print("✅ Referral code applied: \(code)")
+                await MainActor.run {
+                    self.userData.referralCodeApplied = true
+                    self.userData.referralCodeError = nil
+                    self.state = .idle
+                }
+            } catch {
+                print("⚠️ Referral redeem failed: \(error.localizedDescription)")
+                await MainActor.run {
+                    self.userData.referralCodeApplied = false
+                    self.userData.referralCodeError = "Wrong referral code"
+                    self.state = .idle
+                }
+            }
+        }
     }
 
     public func validateCurrentStep() -> Bool {
@@ -685,11 +745,18 @@ public class OnboardingViewModel: ObservableObject {
         case .workDetails:
             return !userData.employmentIndustry.isEmpty && !userData.jobTitle.isEmpty
         case .wealthSource:
-            return !userData.wealthSource.isEmpty
+            return !userData.wealthSources.isEmpty
         case .investmentAmount:
             return !userData.monthlyInvestmentAmount.isEmpty
         case .verifyAccount, .verifyIdentity:
             return true // These are optional steps
+        case .taxIdentificationNumber:
+            return true // Optional per changelog
+        case .referralCode:
+            // Apply is gated on non-empty code unless already applied; Continue is always allowed after apply.
+            return userData.referralCodeApplied || !userData.referralCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case .marketingConsent:
+            return true // Always allowed; consent stored as toggle state
         case .notifications:
             return true // This is optional
         case .loading, .verified:
@@ -1139,7 +1206,8 @@ public class OnboardingViewModel: ObservableObject {
                     //    For `KYC_IN_PROGRESS` / `EDD_REQUIRED` / `PENDING_EDD` the
                     //    backend returns 409 on pre-screening but the follow-up
                     //    postKycStatus call still mints a fresh SDK token.
-                    let needsPreScreening = snapshot.applicantStatus == .draft
+                    let needsPreScreening = snapshot.applicantStatus == .notStarted
+                        || snapshot.applicantStatus == .draft
                         || snapshot.applicantStatus == .termsAccepted
                         || snapshot.applicantStatus == .preScreeningRequired
                         || snapshot.applicantStatus == .preScreeningFailed
@@ -1148,23 +1216,9 @@ public class OnboardingViewModel: ObservableObject {
                         print("⚠️ Unknown KYC state '\(snapshot.state)' — attempting pre-screening path")
                     }
                     if needsPreScreening {
-                        print("🔐 Submitting KYC pre-screening...")
                         let preScreening = buildPreScreeningRequest()
-                        do {
-                            let preScreeningStatus = try await edgeFunctionsService.kycPreScreening(preScreening)
-                            print("✅ Pre-screening state: \(preScreeningStatus.status)")
-                        } catch let EdgeFunctionError.httpError(statusCode, body)
-                                    where statusCode == 422 && body.contains("CITIZENSHIP_BLOCKED") {
-                            await MainActor.run {
-                                self.state = .idle
-                                self.showError("We are unable to service investors from your country at this time.")
-                            }
-                            return
-                        } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 409 {
-                            // Status changed between snapshot and pre-screening — fine, the
-                            // SDK session call below will surface whatever the new state is.
-                            print("ℹ️ Pre-screening rejected (409) — state moved on, continuing to SDK session")
-                        }
+                        let didBlock = await submitPreScreening(preScreening, acceptTermsIfNeeded: true)
+                        if didBlock { return }
                     }
 
                     // 5. Request a fresh SDK access token. Mirrors Android's
@@ -1210,6 +1264,48 @@ public class OnboardingViewModel: ObservableObject {
     }
 
     /// Map collected onboarding data to the backend's pre-screening contract.
+    /// Submits pre-screening; if the backend says T&C must be accepted first,
+    /// accepts them and retries once. Returns `true` when the caller should
+    /// abort (citizenship blocked, or terms-acceptance failed) — in which case
+    /// the user-facing error has already been surfaced.
+    private func submitPreScreening(_ preScreening: KYCPreScreeningRequest, acceptTermsIfNeeded: Bool) async -> Bool {
+        do {
+            print("🔐 Submitting KYC pre-screening...")
+            let status = try await edgeFunctionsService.kycPreScreening(preScreening)
+            print("✅ Pre-screening state: \(status.state)")
+            return false
+        } catch let EdgeFunctionError.httpError(statusCode, body) where statusCode == 422 && body.contains("CITIZENSHIP_BLOCKED") {
+            await MainActor.run {
+                self.state = .idle
+                self.showError("We are unable to service investors from your country at this time.")
+            }
+            return true
+        } catch let EdgeFunctionError.httpError(statusCode, body)
+                    where statusCode == 409 && body.contains("KYC.TERMS_ACCEPTANCE_REQUIRED") && acceptTermsIfNeeded {
+            print("ℹ️ Pre-screening 409: backend requires T&C acceptance; accepting and retrying")
+            do {
+                _ = try await edgeFunctionsService.acceptTerms()
+            } catch {
+                await MainActor.run {
+                    self.state = .idle
+                    self.showError("Could not record Terms & Conditions acceptance: \(error.localizedDescription)")
+                }
+                return true
+            }
+            return await submitPreScreening(preScreening, acceptTermsIfNeeded: false)
+        } catch let EdgeFunctionError.httpError(statusCode, _) where statusCode == 409 {
+            print("ℹ️ Pre-screening rejected (409) — state advanced between snapshot and submission, continuing to SDK session")
+            return false
+        } catch {
+            print("❌ Pre-screening failed: \(error.localizedDescription)")
+            await MainActor.run {
+                self.state = .idle
+                self.showError("Pre-screening failed. Please try again.")
+            }
+            return true
+        }
+    }
+
     private func buildPreScreeningRequest() -> KYCPreScreeningRequest {
         let primary = countryCode(from: userData.citizenships.first ?? userData.citizenship) ?? ""
         let dual: String? = {
@@ -1217,14 +1313,20 @@ public class OnboardingViewModel: ObservableObject {
             let second = userData.citizenships[1]
             return second.isEmpty ? nil : countryCode(from: second)
         }()
+        let trimmedTin = userData.taxIdentificationNumber.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedDetails = userData.wealthSourceDetails.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fundsTitles = userData.wealthSources.isEmpty && !userData.wealthSource.isEmpty
+            ? [userData.wealthSource]
+            : userData.wealthSources
         return KYCPreScreeningRequest(
             primaryCitizenship: primary,
             dualCitizenship: dual,
             employmentStatus: backendEmploymentStatus(from: userData.employmentStatus),
             employerName: userData.employerName,
             employerAddress: userData.employerAddress,
-            fundsSources: [backendFundsSource(from: userData.wealthSource)],
-            fundsSourceDetails: ""
+            fundsSources: fundsTitles.map { backendFundsSource(from: $0) },
+            fundsSourceDetails: trimmedDetails,
+            taxIdentificationNumber: trimmedTin.isEmpty ? nil : trimmedTin
         )
     }
 
@@ -1285,16 +1387,25 @@ public class OnboardingViewModel: ObservableObject {
                     return nil
                 }
             },
-            onDidDismiss: { [weak self] in
-                Task { @MainActor in self?.handleSumsubDidDismiss() }
+            onDidDismiss: { [weak self] outcome in
+                Task { @MainActor in self?.handleSumsubDidDismiss(outcome: outcome) }
             }
         )
     }
 
     /// Poll `POST /api/v1/kyc/status` with backoff to absorb the Sumsub →
-    /// backend webhook latency and route to the right UI surface.
-    private func handleSumsubDidDismiss() {
-        print("🔄 Sumsub SDK dismissed — polling /api/v1/kyc/status with backoff")
+    /// backend webhook latency and route to the right UI surface. Skipped
+    /// entirely when the SDK reports the user dismissed before submitting —
+    /// in that case the applicant exists in Sumsub but no documents were
+    /// uploaded, so an "in progress" UI would be misleading.
+    private func handleSumsubDidDismiss(outcome: SumsubLauncher.DismissOutcome) {
+        VerificationBannerManager.shared.recordSumsubDismiss(outcome)
+        if outcome == .didNotSubmit {
+            print("🔄 Sumsub SDK dismissed without submission — staying on verifyIdentity step")
+            state = .idle
+            return
+        }
+        print("🔄 Sumsub SDK dismissed (\(outcome)) — polling /api/v1/kyc/status with backoff")
         state = .loading
 
         Task {
@@ -1342,7 +1453,7 @@ public class OnboardingViewModel: ObservableObject {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         self.moveToNextStep()
                     }
-                case .kycInProgress, .draft, .termsAccepted, .preScreeningRequired,
+                case .kycInProgress, .notStarted, .draft, .termsAccepted, .preScreeningRequired,
                      .eddRequired, .none:
                     print("ℹ️ Status still \(status.state) after polling — surfacing in-progress UI")
                     self.state = .idle
@@ -1643,19 +1754,13 @@ public class OnboardingViewModel: ObservableObject {
     }
 
     private func handleOnboardingComplete() {
-        // Clear saved progress since onboarding is complete
         clearOnboardingProgress()
 
-        // If this is verification flow, dismiss onboarding and show progress popup
         if configuration.flowType == .verification {
             OnboardingManager.shared.dismissOnboarding()
-
-            // Show the "Verification in Progress" popup (polling starts automatically)
-            VerificationBannerManager.shared.showVerificationProgressPopup()
-        } else {
-            // Complete onboarding and dismiss the view
-            OnboardingManager.shared.completeOnboarding()
+            return
         }
+        OnboardingManager.shared.completeOnboarding()
     }
 
     private func showError(_ message: String) {

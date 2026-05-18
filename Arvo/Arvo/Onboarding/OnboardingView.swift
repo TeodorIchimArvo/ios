@@ -560,8 +560,14 @@ public struct OnboardingView: View {
             InvestmentAmountStepView(viewModel: viewModel)
         case .verifyAccount:
             VerifyAccountStepView(viewModel: viewModel)
+        case .taxIdentificationNumber:
+            TaxIdentificationStepView(viewModel: viewModel)
         case .verifyIdentity:
             VerifyIdentityStepView(viewModel: viewModel)
+        case .referralCode:
+            ReferralCodeStepView(viewModel: viewModel)
+        case .marketingConsent:
+            MarketingConsentStepView(viewModel: viewModel)
         case .notifications:
             NotificationsStepView(viewModel: viewModel)
         case .loading:
@@ -694,6 +700,22 @@ public struct OnboardingView: View {
             }
         case .verifyIdentity:
             KYCSecondaryButton(title: "Do This Later") {
+                viewModel.handleAction(.doThisLater)
+            }
+        case .taxIdentificationNumber:
+            KYCSecondaryButton(title: "Skip For Now") {
+                viewModel.skipTaxIdentificationNumber()
+            }
+        case .referralCode:
+            if !viewModel.userData.referralCodeApplied {
+                KYCSecondaryButton(title: "Skip") {
+                    viewModel.handleAction(.next)
+                }
+            } else {
+                EmptyView()
+            }
+        case .notifications:
+            KYCSecondaryButton(title: "Not Now") {
                 viewModel.handleAction(.doThisLater)
             }
         case .residentialSituation:
@@ -841,7 +863,7 @@ public struct OnboardingView: View {
             return ("Confirm Code", { viewModel.handleAction(.next) })
         case .createAccount:
             return ("Continue", { viewModel.handleAction(.next) })
-        case .citizenship, .phoneNumber, .employmentStatus, .employmentDetails, .employerAddress, .workDetails, .wealthSource:
+        case .citizenship, .phoneNumber, .employmentStatus, .employmentDetails, .employerAddress, .workDetails, .wealthSource, .taxIdentificationNumber:
             return ("Next Step", { viewModel.handleAction(.next) })
         case .investmentAmount:
             return ("Next step", { viewModel.handleAction(.next) })
@@ -849,8 +871,15 @@ public struct OnboardingView: View {
             return ("Start Verification", { viewModel.handleAction(.startVerification) })
         case .verifyIdentity:
             return ("Start Verification", { viewModel.handleAction(.startVerification) })
+        case .referralCode:
+            if viewModel.userData.referralCodeApplied {
+                return ("Continue", { viewModel.handleAction(.next) })
+            }
+            return ("Apply", { viewModel.handleAction(.applyReferralCode) })
+        case .marketingConsent:
+            return ("Continue", { viewModel.handleAction(.next) })
         case .notifications:
-            return ("Allow Notifications", { viewModel.handleAction(.allowNotifications) })
+            return ("Enable Notifications", { viewModel.handleAction(.allowNotifications) })
         case .loading:
             return ("Loading...", {})
         case .verified:
@@ -862,7 +891,7 @@ public struct OnboardingView: View {
         case .createPassword:
             return ("Submit", { viewModel.handleAction(.submitPassword) })
         case .termsAndConditions:
-            return ("Accept", { viewModel.handleAction(.next) })
+            return ("Accept And Continue", { viewModel.handleAction(.acceptTerms) })
         case .residentialSituation:
             return ("Next step", { viewModel.handleAction(.next) })
         case .finalCheck:

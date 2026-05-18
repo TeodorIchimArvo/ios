@@ -78,14 +78,13 @@ struct TabsHolderView: View {
             if let toastType = verificationManager.activeToast {
                 VerificationToastView(
                     type: toastType,
-                    onDismiss: {
+                    onDismiss: { verificationManager.dismissToast() },
+                    onAction: {
                         verificationManager.dismissToast()
-                    },
-                    onRetry: {
                         verificationManager.startVerification()
                     }
                 )
-                .padding(.bottom, 60) // Above the tab bar
+                .padding(.bottom, 60)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

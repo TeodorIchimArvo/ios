@@ -32,7 +32,10 @@ public enum OnboardingStep: CaseIterable, Identifiable {
     case wealthSource
     case investmentAmount
     case verifyAccount
+    case taxIdentificationNumber  // KYC: optional TIN sent on pre-screening
     case verifyIdentity
+    case referralCode             // Pre-KYC: optional referral code redemption
+    case marketingConsent         // Pre-KYC: marketing communications opt-in
     case notifications
     case loading
     case verified
@@ -60,7 +63,10 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .wealthSource: return "wealthSource"
         case .investmentAmount: return "investmentAmount"
         case .verifyAccount: return "verifyAccount"
+        case .taxIdentificationNumber: return "taxIdentificationNumber"
         case .verifyIdentity: return "verifyIdentity"
+        case .referralCode: return "referralCode"
+        case .marketingConsent: return "marketingConsent"
         case .notifications: return "notifications"
         case .loading: return "loading"
         case .verified: return "verified"
@@ -90,8 +96,11 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .wealthSource: return "What's your main source of funds?"
         case .investmentAmount: return "How much do you plan to invest in the next 12 months?"
         case .verifyAccount: return "Verify Address"
+        case .taxIdentificationNumber: return "Add your Tax Identification Number"
         case .verifyIdentity: return "Verify Account"
-        case .notifications: return "Turn on notifications"
+        case .referralCode: return "Have a referral code?"
+        case .marketingConsent: return "Stay in the loop"
+        case .notifications: return "Allow Notifications"
         case .loading: return ""
         case .verified: return "Verification complete"
         case .forgotPassword: return "Forgot Password"
@@ -120,8 +129,11 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .wealthSource: return "Please select the most relevant option."
         case .investmentAmount: return "Help us understand your investment goals by sharing your planned investment amount."
         case .verifyAccount: return "Financial regulations require us to verify your address before you can invest.\nThis helps protect your investment and allows us to register you as the legal owner of each property you invest in."
+        case .taxIdentificationNumber: return "You can skip this step if it doesn't apply to you."
         case .verifyIdentity: return "Upload your passport"
-        case .notifications: return "Get the most out of Arvo by staying up to date with what's happening."
+        case .referralCode: return "Enter a code below to claim your bonus."
+        case .marketingConsent: return "Get updates on new investment opportunities, product news, and important account information."
+        case .notifications: return "Stay updated with real-time notifications about your investments, payouts, and important account activity."
         case .loading: return ""
         case .verified: return "Your identity has been successfully verified"
         case .forgotPassword: return "Please enter the email address you'd like your password reset information sent to"
@@ -150,7 +162,10 @@ public enum OnboardingStep: CaseIterable, Identifiable {
         case .wealthSource: return "background"
         case .investmentAmount: return "background"
         case .verifyAccount: return "background"
+        case .taxIdentificationNumber: return "background"
         case .verifyIdentity: return "background"
+        case .referralCode: return "background"
+        case .marketingConsent: return "background"
         case .notifications: return "background"
         case .loading: return "background"
         case .verified: return "background"
@@ -190,19 +205,28 @@ public struct OnboardingUserData: Codable {
     public var jobTitle: String = ""
     
     // Financial Information
-    public var wealthSource: String = ""
+    public var wealthSource: String = ""            // legacy single value (kept for back-compat)
+    public var wealthSources: [String] = []         // multi-select titles, mapped to backend fundsSources
+    public var wealthSourceDetails: String = ""     // free-text accompanying multi-select
     public var monthlyInvestmentAmount: String = ""
-    
+    public var taxIdentificationNumber: String = ""
+
     // Verification
     public var documentType: String = "Bank statement"
     public var isAddressVerified: Bool = false
     public var isIdentityVerified: Bool = false
     public var residentialSituation: String = ""
     public var termsAccepted: Bool = false
-    
+
+    // Pre-KYC
+    public var referralCode: String = ""
+    public var referralCodeApplied: Bool = false
+    public var referralCodeError: String? = nil
+
     // Preferences
+    public var marketingConsent: Bool = true
     public var notificationsEnabled: Bool = false
-    
+
     public init() {}
 }
 
@@ -245,10 +269,15 @@ public struct OnboardingConfiguration {
             ]
         case .verification:
             return [
+                .termsAndConditions,
+                .referralCode,
+                .marketingConsent,
+                .notifications,
                 .citizenship,
                 .employmentDetails,
                 .employerAddress,
                 .wealthSource,
+                .taxIdentificationNumber,
                 .verifyIdentity
             ]
         }
@@ -303,6 +332,8 @@ public enum OnboardingAction {
     case backToLogin
     case submitPassword
     case cancelPassword
+    case acceptTerms
+    case applyReferralCode
 }
 
 // MARK: - Onboarding State
