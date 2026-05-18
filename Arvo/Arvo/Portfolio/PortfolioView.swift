@@ -50,7 +50,19 @@ struct PortfolioView: View {
                 
                 // Bottom Sheet with Portfolio Content - positioned 46px from top
                 GeometryReader { geometry in
-                    if viewModel.hasInvestments {
+                    if !viewModel.isKycVerified {
+                        ScrollableBottomSheet(
+                            isExpanded: $isBottomSheetExpanded,
+                            collapsedHeight: 138,
+                            expandedHeight: geometry.size.height * 1.1,
+                            backgroundColor: Color(red: 244/255, green: 244/255, blue: 241/255), // #F4F4F1
+                            includeTabBarHeight: true
+                        ) {
+                            notVerifiedContentInSheet
+                                .padding(.horizontal, 16)
+                        }
+                        .offset(y: 46)
+                    } else if viewModel.hasInvestments {
                         ScrollableBottomSheet(
                             isExpanded: $isBottomSheetExpanded,
                             collapsedHeight: 138,
@@ -63,20 +75,17 @@ struct PortfolioView: View {
                         }
                         .offset(y: 46) // Position 46px from top
                     } else {
-                        let sheetHeight = geometry.size.height * 1.1 - 46 // Account for offset
                         ScrollableBottomSheet(
                             isExpanded: $isBottomSheetExpanded,
                             collapsedHeight: 138,
                             expandedHeight: geometry.size.height * 1.1,
                             backgroundColor: Color(red: 244/255, green: 244/255, blue: 241/255), // #F4F4F1
-                            includeTabBarHeight: true, // Extend over tab bar
-                            background: {
-                                portfolioEmptyStateBackground
-                            }
+                            includeTabBarHeight: true
                         ) {
-                            emptyStateInSheet(availableHeight: sheetHeight)
+                            emptyContentInSheet
+                                .padding(.horizontal, 16)
                         }
-                        .offset(y: 46) // Position 46px from top
+                        .offset(y: 46)
                     }
                 }
             }
@@ -111,6 +120,9 @@ struct PortfolioView: View {
             }
             .onAppear {
                 viewModel.loadPortfolio()
+            }
+            .task {
+                await viewModel.refreshKycStatus()
             }
             .overlay(alignment: .bottom) {
                 if let amount = withdrawSuccessAmount {
@@ -152,77 +164,141 @@ struct PortfolioView: View {
         .ignoresSafeArea(.all, edges: .top)
     }
     
-    // MARK: - Empty State Background
-    private var portfolioEmptyStateBackground: some View {
-        GeometryReader { geometry in
-            ZStack {
-                // Unblurred image
-                Image(designSystem: "portfolio-empty-bg")
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-                    .background(Color.white)
-                
-                // Blurred image with gradient mask
-                Image(designSystem: "portfolio-empty-bg")
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .blur(radius: 24)
-                    .clipped()
-                    .mask(
-                        // Progressive blur gradient mask
-                        // Start: (0%, 35.4%) with blur 24
-                        // End: (38.91%, 64.67%) with blur 0
-                        LinearGradient(
-                            stops: [
-                                .init(color: .white.opacity(1.0), location: 0.0),  // Full blur at start
-                                .init(color: .white.opacity(0.0), location: 1.0)   // No blur at end
-                            ],
-                            startPoint: UnitPoint(
-                                x: 0.0,  // X start: 0%
-                                y: 0.354 // Y start: 35.4%
-                            ),
-                            endPoint: UnitPoint(
-                                x: 0.3891, // X end: 38.91%
-                                y: 0.6467  // Y end: 64.67%
-                            )
-                        )
-                    )
-            }
+    // MARK: - Empty Content in Sheet
+    private var emptyContentInSheet: some View {
+        VStack(spacing: 0) {
+            portfolioValueCard
+                .padding(.top, 12)
+
+            bricksPointsSection
+                .padding(.top, 12)
+
+            emptyPrompt
+                .padding(.top, 12)
+                .padding(.bottom, 140)
+        }
+    }
+
+    private var emptyPrompt: some View {
+        portfolioPromptCard(
+            title: "You don't have any investments yet",
+            subtitle: nil,
+            buttonTitle: "Make Your First Investment",
+            isButtonPrimary: false
+        ) {
+            generalSelectedTab = .properties
         }
     }
     
-    // MARK: - Empty State in Sheet
-    private func emptyStateInSheet(availableHeight: CGFloat) -> some View {
-        VStack(spacing: 24) {
-            // Headline
-            Text("Start growing your wealth today")
-                .font(.blinkerBold(size: 24))
-                .foregroundColor(.black)
-                .multilineTextAlignment(.center)
-            
-            // Sub-headline
-            Text("Explore properties and start building your portfolio")
-                .font(.blinker(size: 16))
-                .foregroundColor(.black)
-                .multilineTextAlignment(.center)
-            
-            // CTA Button
-            PrimaryButton(
-                title: "Go to Properties",
-                style: .primary,
-                widthMode: .fitContent,
-                action: {
-                    generalSelectedTab = .properties
+    // MARK: - Not-Verified Content in Sheet
+    private var notVerifiedContentInSheet: some View {
+        VStack(spacing: 0) {
+            portfolioValueCard
+                .padding(.top, 12)
+
+            bricksPointsSection
+                .padding(.top, 12)
+
+            notVerifiedPrompt
+                .padding(.top, 12)
+                .padding(.bottom, 140)
+        }
+    }
+
+    private var notVerifiedPrompt: some View {
+        portfolioPromptCard(
+            title: "Looks like your Account is Not Verified yet",
+            subtitle: "DFSA regulations require us to verify your identity and address before you are able to invest on Arvo",
+            buttonTitle: "Get Verified",
+            isButtonPrimary: true
+        ) {
+            OnboardingManager.shared.startOnboarding(flow: .verification)
+        }
+    }
+
+    private func portfolioPromptCard(
+        title: String,
+        subtitle: String?,
+        buttonTitle: String,
+        isButtonPrimary: Bool,
+        onTap: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 12) {
+                ForEach(0..<3, id: \.self) { _ in
+                    HStack {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.outline1.opacity(0.25))
+                            .frame(width: 60, height: 10)
+                        Spacer()
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.outline1.opacity(0.25))
+                            .frame(width: 60, height: 10)
+                    }
                 }
-            )
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
+            .padding(.bottom, 32)
+
+            VStack(spacing: 12) {
+                Text(title)
+                    .font(.blinkerSemiBold(size: 16))
+                    .tracking(-0.16)
+                    .foregroundColor(KYCColors.sand2)
+                    .multilineTextAlignment(.center)
+
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.blinker(size: 14))
+                        .tracking(-0.14)
+                        .foregroundColor(KYCColors.sand4)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Button(action: onTap) {
+                    Text(buttonTitle)
+                        .font(.blinkerSemiBold(size: 16))
+                        .foregroundColor(isButtonPrimary ? .white : KYCColors.sand2)
+                        .padding(.horizontal, 16)
+                        .frame(height: 36)
+                        .background(isButtonPrimary ? Color.primaryOrange : Color.white)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(isButtonPrimary ? .clear : Color.outline1.opacity(0.4), lineWidth: 1)
+                        }
+                        .cornerRadius(12)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+            }
+            .padding(.horizontal, 24)
+
+            Image(designSystem: "portfolio-empty-bg")
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(height: 120)
+                .clipped()
+                .mask(
+                    LinearGradient(
+                        colors: [.clear, .white.opacity(0.65), .white],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .padding(.top, 16)
         }
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity, minHeight: availableHeight, alignment: .center)
+        .frame(maxWidth: .infinity)
+        .background(Color.white)
+        .cornerRadius(12)
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.outline1.opacity(0.4), lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
-    
+
     // MARK: - Portfolio Content in Sheet
     private var portfolioContentInSheet: some View {
         VStack(spacing: 0) {
@@ -332,6 +408,8 @@ struct PortfolioView: View {
             ) {
                 // Handle deposit
             }
+            .opacity(viewModel.isKycVerified ? 1.0 : 0.5)
+            .disabled(!viewModel.isKycVerified)
             
             Spacer()
 

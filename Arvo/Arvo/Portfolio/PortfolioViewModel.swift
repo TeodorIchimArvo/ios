@@ -8,11 +8,13 @@
 import Foundation
 import SwiftUI
 import DesignSystem
+import Networking
 
 @MainActor
 class PortfolioViewModel: ObservableObject {
     // MARK: - Published Properties
     @Published var investments: [PortfolioInvestment] = []
+    @Published var kycStatus: KYCStatus?
     @Published var portfolioValue: Double = 0
     @Published var principalInvested: Double = 0
     @Published var expectedAnnualReturn: Double = 0
@@ -33,6 +35,10 @@ class PortfolioViewModel: ObservableObject {
     // MARK: - Computed Properties
     var hasInvestments: Bool {
         !investments.isEmpty
+    }
+
+    var isKycVerified: Bool {
+        kycStatus == .verified
     }
 
     var principalGrowthPercentage: Double {
@@ -123,6 +129,16 @@ class PortfolioViewModel: ObservableObject {
         propertiesCount = 12
         occupancyRate = 92
         annualInvestmentLimit = 100000
+    }
+
+    func refreshKycStatus(authService: AuthService = .shared) async {
+        guard let userId = authService.currentUser?.id else { return }
+        do {
+            let profile = try await DatabaseService.shared.fetchProfile(userId: userId)
+            kycStatus = profile?.kycStatus
+        } catch {
+            print("⚠️ PortfolioViewModel: failed to load KYC status — \(error.localizedDescription)")
+        }
     }
 
     func loadEmptyState() {

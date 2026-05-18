@@ -2,8 +2,6 @@
 //  PortfolioCalculatorSheet.swift
 //  Arvo
 //
-//  Created by Konrad on 11.11.2025.
-//
 
 import SwiftUI
 import DesignSystem
@@ -11,205 +9,215 @@ import DesignSystem
 struct PortfolioCalculatorSheet: View {
     @ObservedObject var viewModel: PortfolioViewModel
     @Binding var showCalculator: Bool
-    @State private var showChart: Bool = false
 
-    private let holdingYears: Int = 5
+    private let minimumHoldingYears: Double = 1
+    private let maximumHoldingYears: Double = 5
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 20) {
             header
 
-            VStack(spacing: 16) {
-                stepperRow(
-                    title: "Initial Investment",
-                    valueText: formatCurrency(Double(viewModel.calculatorInitialInvestment)),
-                    onDecrement: { adjustInitialInvestment(by: -500) },
-                    onIncrement: { adjustInitialInvestment(by: 500) }
-                )
-
-                stepperRow(
-                    title: "Annual Property Value Growth",
-                    valueText: formatPercent(viewModel.calculatorPropertyGrowth),
-                    onDecrement: { adjustPropertyGrowth(by: -1) },
-                    onIncrement: { adjustPropertyGrowth(by: 1) }
-                )
-
-                stepperRow(
-                    title: "Net Rental Return",
-                    valueText: formatPercent(viewModel.calculatorAnnualYield),
-                    onDecrement: { adjustAnnualYield(by: -0.1) },
-                    onIncrement: { adjustAnnualYield(by: 0.1) }
-                )
-
-                projectedReturnView
-
-                PrimaryButton(
-                    title: showChart ? "Hide Chart" : "View Chart",
-                    style: .secondary,
-                    widthMode: .fullWidth,
-                    action: { withAnimation { showChart.toggle() } }
-                )
-
-                if showChart {
-                    chartPlaceholder
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            initialInvestmentSection
+            holdingPeriodSection
+            returnPercentagesSection
+            totalROISection
+            disclaimerFooter
 
             Spacer(minLength: 0)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 24)
+        .padding(.bottom, 16)
         .background(Color.uiBackground)
-        .presentationDetents(showChart ? [.large] : [.height(560)])
+        .presentationDetents([.height(560)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.uiBackground)
     }
 
     // MARK: - Header
     private var header: some View {
-        HStack {
-            Text("Investment Calculator")
-                .font(.blinkerSemiBold(size: 24))
-                .foregroundColor(.textVeryDarkGray)
-            Spacer()
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
+        Text("Calculator")
+            .font(.blinkerBold(size: 22))
+            .foregroundColor(.textVeryDarkGray)
     }
 
-    // MARK: - Stepper row
-    private func stepperRow(
-        title: String,
-        valueText: String,
-        onDecrement: @escaping () -> Void,
-        onIncrement: @escaping () -> Void
-    ) -> some View {
+    // MARK: - Initial Investment
+    private var initialInvestmentSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.blinker(size: 14))
-                .foregroundColor(.textVeryDarkGray)
+            sectionLabel("Initial Investment")
 
             HStack(spacing: 8) {
-                stepperButton(systemIcon: "minus", action: onDecrement)
+                Image.arvoLogo
+                    .resizable()
+                    .frame(width: 18, height: 19)
 
-                Text(valueText)
+                TextField("", value: Binding(
+                    get: { viewModel.calculatorInitialInvestment },
+                    set: { newValue in
+                        viewModel.calculatorInitialInvestment = max(0, min(10_000_000, newValue))
+                        viewModel.recalculate()
+                    }
+                ), format: .number)
+                    .keyboardType(.numberPad)
                     .font(.blinkerSemiBold(size: 18))
                     .foregroundColor(.textVeryDarkGray)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color.white)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8).stroke(Color.cardOutlineBright, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 44)
+            .background(Color.white)
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.cardOutlineBright, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+        }
+    }
 
-                stepperButton(systemIcon: "plus", action: onIncrement)
+    // MARK: - Holding Period
+    private var holdingPeriodSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center) {
+                sectionLabel("Holding Period")
+                Spacer()
+                Text("\(holdingYears) \(holdingYears == 1 ? "year" : "years")")
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(.textVeryDarkGray)
+            }
+
+            Slider(
+                value: Binding(
+                    get: { viewModel.calculatorHoldingPeriod },
+                    set: { newValue in
+                        viewModel.calculatorHoldingPeriod = newValue.rounded()
+                        viewModel.recalculate()
+                    }
+                ),
+                in: minimumHoldingYears...maximumHoldingYears,
+                step: 1
+            )
+            .tint(.secondaryGreen2)
+
+            HStack {
+                Text("\(Int(minimumHoldingYears)) year")
+                    .font(.blinker(size: 12))
+                    .foregroundColor(.sand5)
+                Spacer()
+                Text("\(Int(maximumHoldingYears)) years")
+                    .font(.blinker(size: 12))
+                    .foregroundColor(.sand5)
             }
         }
     }
 
-    private func stepperButton(systemIcon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemIcon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.textVeryDarkGray)
-                .frame(width: 44, height: 44)
-                .background(Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8).stroke(Color.cardOutlineBright, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+    // MARK: - Return Percentages
+    private var returnPercentagesSection: some View {
+        HStack(spacing: 12) {
+            returnField(
+                label: "Net Rental Return (%)",
+                percent: viewModel.calculatorAnnualYield,
+                amount: rentalAmount
+            )
+            returnField(
+                label: "Value Growth (%)",
+                percent: viewModel.calculatorPropertyGrowth,
+                amount: valueGrowthAmount
+            )
         }
     }
 
-    // MARK: - Projected Return
-    private var projectedReturnView: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text("Projected Total Return of")
-                .font(.blinker(size: 14))
+    private func returnField(label: String, percent: Double, amount: Double) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            sectionLabel(label)
+
+            HStack(spacing: 6) {
+                Text(formatPercent(percent))
+                    .font(.blinkerSemiBold(size: 16))
+                    .foregroundColor(.textVeryDarkGray)
+
+                Text("~")
+                    .font(.blinker(size: 14))
+                    .foregroundColor(.sand5)
+
+                Image.arvoLogo
+                    .resizable()
+                    .frame(width: 12, height: 13)
+                    .opacity(0.6)
+
+                Text(formatDecimal(amount))
+                    .font(.blinker(size: 14))
+                    .foregroundColor(.sand5)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 44)
+            .background(Color.white)
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.cardOutlineBright, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+        }
+    }
+
+    // MARK: - Total ROI
+    private var totalROISection: some View {
+        HStack {
+            Text("Total ROI for \(holdingYears) years")
+                .font(.blinkerSemiBold(size: 16))
                 .foregroundColor(.textVeryDarkGray)
-            Text("AED \(formatNumber(projectedReturnAED))")
-                .font(.blinkerSemiBold(size: 20))
-                .foregroundColor(.secondaryGreen2)
-            Text("in \(holdingYears) years")
-                .font(.blinker(size: 14))
-                .foregroundColor(.textVeryDarkGray)
+
+            Spacer()
+
+            HStack(spacing: 6) {
+                Image.arvoLogo
+                    .resizable()
+                    .frame(width: 16, height: 17)
+                Text(formatDecimal(totalROI))
+                    .font(.blinkerBold(size: 22))
+                    .foregroundColor(.secondaryGreen2)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .background(Color.white)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.cardOutlineBright, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    // MARK: - Disclaimer
+    private var disclaimerFooter: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "doc.text")
+                .font(.system(size: 12))
+                .foregroundColor(.sand5)
+            Text("Above figures are approximates and not guaranteed")
+                .font(.blinker(size: 12))
+                .foregroundColor(.sand5)
             Spacer()
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color.cardFillMedium)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
-    // MARK: - Chart placeholder
-    private var chartPlaceholder: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Projected value over \(holdingYears) years")
-                .font(.blinkerSemiBold(size: 14))
-                .foregroundColor(.textDarkBrownGray)
-
-            GeometryReader { geo in
-                let width = geo.size.width
-                let height: CGFloat = 120
-                ZStack(alignment: .bottomLeading) {
-                    ForEach(0..<holdingYears, id: \.self) { idx in
-                        let barWidth = (width - CGFloat(holdingYears - 1) * 8) / CGFloat(holdingYears)
-                        let ratio = CGFloat(idx + 1) / CGFloat(holdingYears)
-                        Rectangle()
-                            .fill(Color.primaryOrange.opacity(0.85))
-                            .frame(width: barWidth, height: height * ratio)
-                            .offset(x: CGFloat(idx) * (barWidth + 8), y: 0)
-                    }
-                }
-                .frame(height: height)
-                .frame(maxWidth: .infinity, alignment: .bottomLeading)
-            }
-            .frame(height: 120)
-        }
-        .padding(16)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12).stroke(Color.sand8, lineWidth: 1)
-        )
+    // MARK: - Shared label
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.blinker(size: 14))
+            .foregroundColor(.textVeryDarkGray)
     }
 
-    // MARK: - Derived values
-    private var projectedReturnAED: Double {
+    // MARK: - Derived
+    private var holdingYears: Int { Int(viewModel.calculatorHoldingPeriod) }
+
+    private var rentalAmount: Double {
+        Double(viewModel.calculatorInitialInvestment) * (viewModel.calculatorAnnualYield / 100.0) * Double(holdingYears)
+    }
+
+    private var valueGrowthAmount: Double {
         let initial = Double(viewModel.calculatorInitialInvestment)
-        let years = holdingYears
-        let rental = initial * (viewModel.calculatorAnnualYield / 100.0) * Double(years)
         let growthMultiplier = 1.0 + (viewModel.calculatorPropertyGrowth / 100.0)
-        let valueGrowth = initial * (pow(growthMultiplier, Double(years)) - 1.0)
-        return rental + valueGrowth
+        return initial * (pow(growthMultiplier, Double(holdingYears)) - 1.0)
     }
 
-    // MARK: - Adjustments
-    private func adjustInitialInvestment(by delta: Int) {
-        let next = viewModel.calculatorInitialInvestment + delta
-        viewModel.calculatorInitialInvestment = max(500, min(1_000_000, next))
-        viewModel.recalculate()
-    }
-
-    private func adjustPropertyGrowth(by delta: Double) {
-        let next = viewModel.calculatorPropertyGrowth + delta
-        viewModel.calculatorPropertyGrowth = max(0, min(100, next))
-        viewModel.recalculate()
-    }
-
-    private func adjustAnnualYield(by delta: Double) {
-        let next = (viewModel.calculatorAnnualYield + delta).rounded(toPlaces: 1)
-        viewModel.calculatorAnnualYield = max(0, min(100, next))
-        viewModel.recalculate()
-    }
+    private var totalROI: Double { rentalAmount + valueGrowthAmount }
 
     // MARK: - Formatting
-    private func formatCurrency(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        let s = formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
-        return "AED \(s)"
-    }
-
     private func formatPercent(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.minimumFractionDigits = 0
@@ -218,17 +226,11 @@ struct PortfolioCalculatorSheet: View {
         return "\(s) %"
     }
 
-    private func formatNumber(_ value: Double) -> String {
+    private func formatDecimal(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
-    }
-}
-
-private extension Double {
-    func rounded(toPlaces places: Int) -> Double {
-        let divisor = pow(10.0, Double(places))
-        return (self * divisor).rounded() / divisor
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
     }
 }
