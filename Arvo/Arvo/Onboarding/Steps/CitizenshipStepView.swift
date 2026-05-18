@@ -77,6 +77,18 @@ struct CitizenshipStepView: View {
                     ) {
                         showSecondaryPicker = true
                     }
+
+                    if viewModel.userData.citizenships.count > 1,
+                       countryService.isBlocked(countryName: viewModel.userData.citizenships[1]) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "exclamationmark.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundColor(.primaryOrange)
+                            Text("We are unable to service investors from \(viewModel.userData.citizenships[1]) at this time.")
+                                .font(.blinker(size: 13))
+                                .foregroundColor(.primaryOrange)
+                        }
+                    }
                 }
             }
 

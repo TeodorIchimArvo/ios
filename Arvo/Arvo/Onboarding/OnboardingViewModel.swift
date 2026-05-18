@@ -735,7 +735,12 @@ public class OnboardingViewModel: ObservableObject {
         case .phoneNumber:
             return true // Optional - can skip with "Do this later"
         case .citizenship:
-            return !userData.citizenships.isEmpty && !userData.citizenships.allSatisfy({ $0.isEmpty })
+            guard !userData.citizenships.isEmpty,
+                  !userData.citizenships.allSatisfy({ $0.isEmpty }) else { return false }
+            let blocked = CountryService.shared
+            return !userData.citizenships
+                .filter { !$0.isEmpty }
+                .contains(where: { blocked.isBlocked(countryName: $0) })
         case .employmentStatus:
             return !userData.employmentStatus.isEmpty
         case .employmentDetails:
