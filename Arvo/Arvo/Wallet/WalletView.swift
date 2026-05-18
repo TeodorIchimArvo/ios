@@ -71,7 +71,9 @@ struct WalletView: View {
         }
         .resizableSheet(
             isPresented: $showManageSheet,
-            cornerRadius: 28, showsDragIndicator: false
+            cornerRadius: 28,
+            showsDragIndicator: false,
+            backgroundColor: Color.uiBackground
         ) {
             ManageCardsAndBanksSheet(
                 repository: WalletRepository.shared,

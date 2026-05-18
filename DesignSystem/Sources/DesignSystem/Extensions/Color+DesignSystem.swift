@@ -147,6 +147,29 @@ extension Color {
     /// Light green color for tabs (#D5E9C1)
     public static let tabGreen = Color(hex: "D5E9C1")
 
+    // MARK: - State (Success)
+
+    /// Light green background used behind success icons — matches figma
+    /// `state/success/lighter` (#E7EDDD).
+    public static let successLighter = Color(hex: "E7EDDD")
+
+    // MARK: - Alert / Notification (Information)
+
+    /// Light blue background for information alerts — matches figma
+    /// `state/information/lighter` (#EBF1FF).
+    public static let alertInformationBackground = Color(hex: "EBF1FF")
+
+    /// Body text colour inside information alerts — matches figma
+    /// `text/strong-950` (#171717). Distinct from `textVeryDarkGray`
+    /// (#252322) which the figma uses for primary surface text.
+    public static let alertInformationText = Color(hex: "171717")
+
+    /// Leading icon colour for information alerts (#1F66D9). The figma's
+    /// alert component embeds the icon as a rasterised SVG so no token is
+    /// surfaced for the fill — this token captures the colour explicitly
+    /// so future alerts can reuse it.
+    public static let alertInformationIcon = Color(hex: "1F66D9")
+
     // MARK: - Info Card Icon Colors
 
     /// Blue icon color for the Investment Strategy info card (#6DA4B9)
@@ -217,4 +240,8 @@ extension Color {
 
     /// Primary green color from the design system (#5F8200)
     public static let primaryGreen = Color(hex: "5F8200")
+
+    /// Placeholder text brown color from the design system (#6A635F) — used
+    /// for placeholder copy in wallet picker cells.
+    public static let placeholderBrown = Color(hex: "6A635F")
 }

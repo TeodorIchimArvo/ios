@@ -198,6 +198,23 @@ extension Image {
     public static let creditCard = Image("credit-card", bundle: Bundle.module)
     public static let bankAccount = Image("bank-account", bundle: Bundle.module)
 
+    /// Card brand badges used inside `PaymentBrandBadge`. Arvo only accepts
+    /// Visa and Mastercard; other schemes are filtered out by the Tap SDK's
+    /// `acceptance` block before tokenization.
+    public static let visa = Image("visa", bundle: Bundle.module)
+    public static let mastercard = Image("mastercard", bundle: Bundle.module)
+
+    /// Maps a card brand string (as returned by the wallet repository) to
+    /// the corresponding brand badge. Unknown brands fall back to the
+    /// generic credit-card icon.
+    public static func cardBrand(for brand: String?) -> Image {
+        switch brand?.lowercased() {
+        case "visa": return .visa
+        case "mastercard", "master_card", "master card": return .mastercard
+        default: return .creditCard
+        }
+    }
+
     // MARK: - Empty State Icons
     /// No properties empty state image from the design system
     public static let noProperities = Image("no-properities", bundle: Bundle.module)

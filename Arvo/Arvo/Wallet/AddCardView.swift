@@ -10,20 +10,22 @@ import SwiftUI
 
 /// Card-add screen. Card form fields are rendered by the Tap SDK's
 /// `TapCardView` (PCI scope-out) — this view only owns the surrounding
-/// chrome, the save-card toggle, and the action buttons.
-struct AddCardView: View {
+/// chrome, the save-card toggle, and the action button. Behavior
+/// (which use case fires on submit, whether the toggle shows, button
+/// title) is supplied entirely by the conforming `PayWithCardFormViewModel`.
+struct AddCardView<VM: PayWithCardFormViewModel>: View {
     @Environment(\.dismiss) private var dismiss
 
     /// ViewModel is owned by the parent sheet (so `.prepare()` can prewarm
     /// the SDK before the user navigates to AddCard) and passed in via init.
-    @ObservedObject private var viewModel: AddCardViewModel
+    @ObservedObject private var viewModel: VM
 
     /// Optional back-action override. When supplied, the back button calls
     /// this closure instead of dismissing the surrounding sheet — used by
     /// the in-sheet swap router so "back" returns to ChoosePaymentView.
     private let onBack: (() -> Void)?
 
-    init(viewModel: AddCardViewModel, onBack: (() -> Void)? = nil) {
+    init(viewModel: VM, onBack: (() -> Void)? = nil) {
         self.viewModel = viewModel
         self.onBack = onBack
     }
@@ -49,10 +51,11 @@ struct AddCardView: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
-        .onChange(of: viewModel.savedCard) { _, savedCard in
-            if savedCard != nil { dismiss() }
-        }
         .onDisappear { viewModel.cancel() }
+        // Without this, SwiftUI's default keyboard avoidance inflates the VStack
+        // frame, which propagates through `preferredContentSize` to the resizable
+        // sheet's detent — making the sheet much taller than the form.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     private var header: some View {
@@ -82,19 +85,16 @@ struct AddCardView: View {
     }
 
     private var buttonsSection: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
+            if viewModel.showSaveToggle {
+                Checkbox(isChecked: saveForLaterBinding, label: "Save card for future payments")
+            }
             PrimaryButton(
-                title: viewModel.isSubmitting ? "Saving…" : "Save Card",
+                title: viewModel.isSubmitting ? viewModel.submittingActionTitle : viewModel.primaryActionTitle,
                 style: .primary,
                 state: viewModel.formIsValid && !viewModel.isSubmitting ? .normal : .disabled,
                 widthMode: .fullWidth,
                 action: { Task { await viewModel.submit() } }
-            )
-            PrimaryButton(
-                title: "Cancel",
-                style: .secondary,
-                widthMode: .fullWidth,
-                action: { dismiss() }
             )
         }
         .padding(.horizontal, 16)
@@ -113,6 +113,13 @@ struct AddCardView: View {
         Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
+        )
+    }
+
+    private var saveForLaterBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.saveForLater },
+            set: { viewModel.saveForLater = $0 }
         )
     }
 }

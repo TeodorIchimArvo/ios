@@ -20,10 +20,16 @@ import UIKit
 
 public extension View {
     /// Presents a sheet sized to its content's intrinsic height.
+    ///
+    /// - parameter backgroundColor: Color applied to the sheet's hosting view.
+    ///   When the SwiftUI content doesn't fill the full detent (e.g. when the
+    ///   keyboard appears and shifts content within the hosting view), this
+    ///   colour fills the remainder. Defaults to nil → system background.
     func resizableSheet<SheetContent: View>(
         isPresented: Binding<Bool>,
         cornerRadius: CGFloat? = nil,
         showsDragIndicator: Bool = true,
+        backgroundColor: Color? = nil,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> SheetContent
     ) -> some View {
@@ -32,6 +38,7 @@ public extension View {
                 isPresented: isPresented,
                 cornerRadius: cornerRadius,
                 showsDragIndicator: showsDragIndicator,
+                backgroundColor: backgroundColor,
                 onDismiss: onDismiss,
                 content: content
             )
@@ -43,6 +50,7 @@ public extension View {
         item: Binding<Item?>,
         cornerRadius: CGFloat? = nil,
         showsDragIndicator: Bool = true,
+        backgroundColor: Color? = nil,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (Item) -> SheetContent
     ) -> some View {
@@ -56,6 +64,7 @@ public extension View {
                 isPresented: isPresented,
                 cornerRadius: cornerRadius,
                 showsDragIndicator: showsDragIndicator,
+                backgroundColor: backgroundColor,
                 onDismiss: onDismiss,
                 content: content
             )
@@ -70,12 +79,14 @@ public extension View {
 private final class ResizableSheetHostingController<Content: View>: UIHostingController<Content> {
     let cornerRadius: CGFloat?
     let showsDragIndicator: Bool
+    let backgroundColor: Color?
     var onDismissed: (() -> Void)?
     private var sizeObservation: NSKeyValueObservation?
 
-    init(rootView: Content, cornerRadius: CGFloat?, showsDragIndicator: Bool) {
+    init(rootView: Content, cornerRadius: CGFloat?, showsDragIndicator: Bool, backgroundColor: Color?) {
         self.cornerRadius = cornerRadius
         self.showsDragIndicator = showsDragIndicator
+        self.backgroundColor = backgroundColor
         super.init(rootView: rootView)
         // SwiftUI content's intrinsic size becomes our preferredContentSize.
         sizingOptions = .preferredContentSize
@@ -88,6 +99,13 @@ private final class ResizableSheetHostingController<Content: View>: UIHostingCon
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if let backgroundColor {
+            // Painting the hosting view directly (rather than relying on
+            // `.presentationBackground`) covers the area the SwiftUI content
+            // doesn't fill — e.g. the space exposed when the keyboard pushes
+            // the form within the hosting view.
+            view.backgroundColor = UIColor(backgroundColor)
+        }
         configureSheet()
         sizeObservation = observe(\.preferredContentSize, options: [.old, .new]) { [weak self] _, change in
             guard let oldSize = change.oldValue,
@@ -95,6 +113,16 @@ private final class ResizableSheetHostingController<Content: View>: UIHostingCon
                   oldSize.height != newSize.height else { return }
             self?.animateSheetResize()
         }
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleKeyboardFrameChange),
+            name: UIResponder.keyboardWillChangeFrameNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -131,6 +159,10 @@ private final class ResizableSheetHostingController<Content: View>: UIHostingCon
         }
     }
 
+    @objc private func handleKeyboardFrameChange(_ notification: Notification) {
+        animateSheetResize()
+    }
+
     private func configureSheet() {
         guard let sheet = sheetPresentationController else { return }
         sheet.detents = [
@@ -162,6 +194,7 @@ private struct ResizableSheetPresenter<Content: View>: UIViewControllerRepresent
     @Binding var isPresented: Bool
     let cornerRadius: CGFloat?
     let showsDragIndicator: Bool
+    let backgroundColor: Color?
     let onDismiss: (() -> Void)?
     @ViewBuilder let content: () -> Content
 
@@ -185,7 +218,8 @@ private struct ResizableSheetPresenter<Content: View>: UIViewControllerRepresent
             let presented = ResizableSheetHostingController(
                 rootView: content(),
                 cornerRadius: cornerRadius,
-                showsDragIndicator: showsDragIndicator
+                showsDragIndicator: showsDragIndicator,
+                backgroundColor: backgroundColor
             )
             presented.onDismissed = { [weak coordinator] in
                 coordinator?.handleDismissed()
@@ -224,6 +258,7 @@ private struct ResizableSheetItemPresenter<Item: Identifiable, Content: View>: U
     @Binding var isPresented: Bool
     let cornerRadius: CGFloat?
     let showsDragIndicator: Bool
+    let backgroundColor: Color?
     let onDismiss: (() -> Void)?
     @ViewBuilder let content: (Item) -> Content
 
@@ -242,7 +277,8 @@ private struct ResizableSheetItemPresenter<Item: Identifiable, Content: View>: U
             let presented = ResizableSheetHostingController(
                 rootView: content(item),
                 cornerRadius: cornerRadius,
-                showsDragIndicator: showsDragIndicator
+                showsDragIndicator: showsDragIndicator,
+                backgroundColor: backgroundColor
             )
             presented.onDismissed = { [weak coordinator] in
                 coordinator?.handleDismissed()

@@ -16,6 +16,8 @@ struct ManageCardsAndBanksSheet<Repository: WalletRepositoryProtocol>: View {
         case addBank
     }
 
+    @Environment(\.dismiss) private var dismiss
+
     @ObservedObject private var repository: Repository
 
     /// Owned here (not inside AddCardView) so `prepare()` can fire on sheet
@@ -62,5 +64,13 @@ struct ManageCardsAndBanksSheet<Repository: WalletRepositoryProtocol>: View {
         }
         .animation(.easeInOut(duration: 0.25), value: step)
         .task { await addCardViewModel.prepare() }
+        .onChange(of: addCardViewModel.savedCard) { _, savedCard in
+            // The Manage flow dismisses the whole sheet on successful save —
+            // previously AddCardView did this via `@Environment(\.dismiss)`,
+            // now the responsibility lives in the parent sheet so the view
+            // stays free of flow-specific logic.
+            guard savedCard != nil else { return }
+            dismiss()
+        }
     }
 }

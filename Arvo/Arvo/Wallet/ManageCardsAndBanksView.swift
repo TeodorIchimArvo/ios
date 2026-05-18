@@ -23,13 +23,13 @@ struct ManageCardsAndBanksView<Repository: WalletRepositoryProtocol>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 12) {
             title
             savedBanksSection
             savedCardsSection
         }
         .padding(.horizontal, 16)
-        .padding(.top, 24)
+        .padding(.top, 16)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(hex: "#F4F4F1"))
@@ -41,13 +41,14 @@ struct ManageCardsAndBanksView<Repository: WalletRepositoryProtocol>: View {
         Text("Manage Debit Cards & Banks")
             .font(.blinkerSemiBold(size: 24))
             .foregroundColor(.sand2)
+            .padding(.bottom, 24)
     }
 
     // MARK: - Sections
 
     private var savedBanksSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("SAVED BANKS")
+            WalletSectionHeader("Saved Banks")
             if repository.bankAccounts.isEmpty {
                 emptyStateText(
                     title: "No Bank Accounts Yet.",
@@ -57,23 +58,27 @@ struct ManageCardsAndBanksView<Repository: WalletRepositoryProtocol>: View {
                 VStack(spacing: 8) {
                     ForEach(repository.bankAccounts) { account in
                         HStack(spacing: 8) {
-                            cellContainer {
-                                bankAccountRowContent(account: account)
+                            WalletCellContainer {
+                                WalletPaymentRowContent(
+                                    icon: Image.bankAccount.renderingMode(.template),
+                                    title: account.bankName.uppercased(),
+                                    trailing: "Account ending in \(String(account.accountNumber.suffix(2)))"
+                                )
                             }
-                            trashCell {
+                            WalletTrashCell {
                                 repository.removeBankAccount(account)
                             }
                         }
                     }
                 }
             }
-            addCell(title: "Add A Bank") { onAddBankTapped?() }
+            WalletAddCell(title: "Add A Bank") { onAddBankTapped?() }
         }
     }
 
     private var savedCardsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("SAVED DEBIT CARDS")
+            WalletSectionHeader("Saved Debit Cards")
             if repository.cards.isEmpty {
                 emptyStateText(
                     title: "No Debit Cards Yet.",
@@ -83,27 +88,24 @@ struct ManageCardsAndBanksView<Repository: WalletRepositoryProtocol>: View {
                 VStack(spacing: 8) {
                     ForEach(repository.cards) { card in
                         HStack(spacing: 8) {
-                            cellContainer {
-                                cardRowContent(card: card)
+                            WalletCellContainer {
+                                WalletBrandedRowContent(
+                                    badge: .cardBrand(for: card.brand),
+                                    title: "\(card.brand ?? "Card") ****\(card.lastFour ?? "")"
+                                )
                             }
-                            trashCell {
+                            WalletTrashCell {
                                 Task { await repository.removeCard(card) }
                             }
                         }
                     }
                 }
             }
-            addCell(title: "Add A Debit Card") { onAddCardTapped?() }
+            WalletAddCell(title: "Add A Debit Card") { onAddCardTapped?() }
         }
     }
 
-    // MARK: - Building blocks
-
-    private func sectionHeader(_ text: String) -> some View {
-        Text(text)
-            .font(.blinkerSemiBold(size: 14))
-            .foregroundColor(Color(hex: "#827B77"))
-    }
+    // MARK: - Empty state helper
 
     private func emptyStateText(title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -112,87 +114,6 @@ struct ManageCardsAndBanksView<Repository: WalletRepositoryProtocol>: View {
         }
         .font(.blinker(size: 12))
         .foregroundColor(Color(hex: "#4C4744"))
-    }
-
-    @ViewBuilder
-    private func cellContainer<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 44)
-            .padding(.horizontal, 12)
-            .background(Color.cardFillMedium)
-            .cornerRadius(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.cardOutline.opacity(0.4), lineWidth: 1)
-            )
-    }
-
-    private func trashCell(action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "trash")
-                .font(.system(size: 16, weight: .regular))
-                .foregroundColor(Color.cardOutline)
-                .frame(width: 44, height: 44)
-                .background(Color.cardFillMedium)
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.cardOutline.opacity(0.4), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func addCell(title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .semibold))
-                Text(title)
-                    .font(.system(size: 16, weight: .semibold))
-            }
-            .foregroundColor(Color(hex: "#131313"))
-            .frame(maxWidth: .infinity)
-            .frame(height: 36)
-            .padding(.horizontal, 16)
-            .background(Color.cardFillMedium)
-            .cornerRadius(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.cardOutlineBright, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Row contents
-
-    private func bankAccountRowContent(account: BankAccount) -> some View {
-        HStack(spacing: 12) {
-            Image.bankAccount
-                .font(.system(size: 16, weight: .medium))
-                .foregroundColor(.sand2)
-            Text(account.bankName.uppercased())
-                .font(.blinker(size: 16))
-                .foregroundColor(.sand2)
-            Spacer()
-            Text("Account ending in \(String(account.accountNumber.suffix(2)))")
-                .font(.blinker(size: 14))
-                .foregroundColor(Color.textDarkBrown)
-        }
-    }
-
-    private func cardRowContent(card: Card) -> some View {
-        HStack(spacing: 12) {
-            Image.creditCard
-                .font(.system(size: 16, weight: .medium))
-                .foregroundColor(.sand2)
-            Text("\(card.brand ?? "Card") ****\(card.lastFour ?? "")")
-                .font(.blinker(size: 16))
-                .foregroundColor(Color.textDarkBrown)
-            Spacer()
-        }
     }
 }
 

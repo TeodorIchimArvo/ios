@@ -3,7 +3,7 @@ import PaymentsDomain
 import PaymentsInfrastructure
 
 @MainActor
-final class AddCardViewModel: ObservableObject {
+final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
     @Published var formIsValid: Bool = false
     /// Tap SDK iframe content height + a small visual buffer. The SDK
     /// reports the *exact* iframe content height (e.g. 64 / 70 / 87),
@@ -14,6 +14,16 @@ final class AddCardViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var savedCard: SavedCard?
     @Published var configDict: [String: Any]?
+    /// Satisfies `PayWithCardFormViewModel.saveForLater`. The Manage flow
+    /// hides the toggle (`showSaveToggle = false`) and always saves, so this
+    /// property is a no-op for AddCardViewModel itself.
+    @Published var saveForLater: Bool = true
+
+    // MARK: - PayWithCardFormViewModel
+
+    var primaryActionTitle: String { "Add A Debit Card" }
+    var submittingActionTitle: String { "Saving…" }
+    var showSaveToggle: Bool { false }
 
     let coordinator: TapCardSwiftUICoordinator
     private let useCase: AddSavedCardUseCase

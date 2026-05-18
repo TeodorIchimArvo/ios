@@ -13,8 +13,10 @@ enum TapPaymentsConfig {
         static let callbackScheme = "TapThreeDSCallbackScheme"
     }
 
-    /// Networks supported for Apple Pay. Adjust here if the merchant adds support.
-    private static let supportedNetworks: [PKPaymentNetwork] = [.visa, .masterCard, .amex, .mada]
+    /// Networks supported for Apple Pay. Arvo only accepts Visa and
+    /// Mastercard — matches the `acceptance.supportedSchemes` filter applied
+    /// to the card form via `TapCardConfigBuilder`.
+    private static let supportedNetworks: [PKPaymentNetwork] = [.visa, .masterCard]
 
     static func resolve() -> TapPaymentsConfiguration {
         TapPaymentsConfiguration(

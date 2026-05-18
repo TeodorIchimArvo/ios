@@ -47,6 +47,14 @@ public enum TapCardConfigBuilder {
                     "phone": ["countryCode": customer.phoneCountryCode, "number": customer.phoneNumber],
                 ],
             ],
+            // Arvo only accepts Visa and Mastercard debit cards. The Tap SDK
+            // enforces these via the `acceptance` block — non-matching cards
+            // are rejected client-side before tokenization.
+            "acceptance": [
+                "supportedSchemes": ["VISA", "MASTERCARD"],
+                "supportedFundSource": ["DEBIT"],
+                "supportedPaymentAuthentications": ["3DS"],
+            ],
         ]
         if let tapMerchantId = configuration.tapMerchantId {
             dict["merchant"] = ["id": tapMerchantId]
