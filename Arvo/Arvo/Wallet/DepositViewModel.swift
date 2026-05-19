@@ -52,15 +52,10 @@ final class DepositViewModel: ObservableObject {
         DepositAmountMath.total(forEntered: enteredAmount, includesFee: hasConvenienceFee)
     }
 
-    /// Whole-major-unit display of the total charge, rounded half-up
-    /// against the currency's precision. `Double` is used only at the
-    /// `NumberFormatter` boundary; the underlying charge stays integer.
+    /// Whole-major-unit display of the total charge. The underlying charge
+    /// stays integer; see `AmountFormatter`.
     var totalChargeDisplay: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: totalCharge.majorUnitsValue))
-            ?? String(Int(totalCharge.majorUnitsValue))
+        AmountFormatter.major(totalCharge)
     }
 
     var isFormValid: Bool { enteredAmount.minorUnits > 0 && selection != nil }

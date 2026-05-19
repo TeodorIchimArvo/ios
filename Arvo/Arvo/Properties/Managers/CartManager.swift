@@ -121,5 +121,37 @@ class CartManager: ObservableObject {
     func isPropertyInCart(propertyId: UUID) -> Bool {
         items.contains { $0.propertyId == propertyId }
     }
+
+    #if DEBUG
+    /// Seeds the cart with sample investments so the checkout flow can be
+    /// exercised without going through property browse + add-to-cart.
+    /// DEBUG-only — never compiled into release builds.
+    func loadMockData() {
+        items = [
+            CartItem(
+                propertyId: UUID(),
+                propertyName: "1 Bed in Canal Front Residences in Dubai Maritime City",
+                propertyImageURL: nil,
+                propertyImageName: nil,
+                investmentAmount: 3000,
+                annualIncome: calculateAnnualIncome(investmentAmount: 3000, annualYield: 8.5),
+                bricksPoints: calculateBricksPoints(investmentAmount: 3000),
+                investmentStrategy: .balanced,
+                annualYield: 8.5
+            ),
+            CartItem(
+                propertyId: UUID(),
+                propertyName: "1 Bed in Fairways North Tower, The Greens",
+                propertyImageURL: nil,
+                propertyImageName: nil,
+                investmentAmount: 2400,
+                annualIncome: calculateAnnualIncome(investmentAmount: 2400, annualYield: 7.2),
+                bricksPoints: calculateBricksPoints(investmentAmount: 2400),
+                investmentStrategy: .highYield,
+                annualYield: 7.2
+            )
+        ]
+    }
+    #endif
 }
 

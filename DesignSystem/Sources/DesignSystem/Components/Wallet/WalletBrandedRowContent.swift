@@ -30,7 +30,7 @@ public struct WalletBrandedRowContent: View {
         HStack(spacing: 12) {
             PaymentBrandBadge(badge)
             Text(title)
-                .font(.blinkerSemiBold(size: 14))
+                .font(.blinkerSemiBold(size: 16))
                 .foregroundColor(titleColor)
             Spacer()
             if let trailing {

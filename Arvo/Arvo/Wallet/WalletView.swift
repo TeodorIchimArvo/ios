@@ -66,7 +66,10 @@ struct WalletView: View {
                     // DepositFundsView via `.resizableSheet` below.
                     EmptyView()
                 case .cart:
-                    CartView()
+                    CartView(
+                        generalSelectedTab: $generalSelectedTab,
+                        onPopToRoot: { path = [] }
+                    )
                 case .rewards:
                     RewardsView(path: $path)
                 }

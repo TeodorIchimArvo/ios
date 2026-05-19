@@ -13,6 +13,7 @@ import PaymentsInfrastructure
 final class DepositNewCardViewModel: ObservableObject, PayWithCardFormViewModel {
     @Published var formIsValid: Bool = false
     @Published var formHeight: CGFloat = 80
+    @Published var isFormReady: Bool = false
     @Published var isSubmitting: Bool = false
     @Published var errorMessage: String?
     @Published var configDict: [String: Any]?
@@ -65,6 +66,7 @@ final class DepositNewCardViewModel: ObservableObject, PayWithCardFormViewModel 
     func setAmount(_ amount: Amount) {
         self.amount = amount
         configDict = nil
+        isFormReady = false
     }
 
     /// Flushes any in-flight `tokenize()` continuation so a dismissed card
@@ -105,6 +107,9 @@ final class DepositNewCardViewModel: ObservableObject, PayWithCardFormViewModel 
     }
 
     private func wireCoordinator() {
+        coordinator.onReadyHandler = { [weak self] in
+            Task { @MainActor [weak self] in self?.isFormReady = true }
+        }
         coordinator.onValidityChange = { [weak self] valid in
             Task { @MainActor [weak self] in self?.formIsValid = valid }
         }

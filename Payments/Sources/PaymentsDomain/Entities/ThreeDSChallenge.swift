@@ -7,6 +7,7 @@ public struct ThreeDSChallenge: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
         case savedCardVerification(verifyId: String)
         case deposit(depositId: UUID)
+        case checkout(orderId: UUID)
     }
 
     public let redirectUrl: URL

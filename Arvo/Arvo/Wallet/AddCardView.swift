@@ -71,17 +71,22 @@ struct AddCardView<VM: PayWithCardFormViewModel>: View {
 
     @ViewBuilder
     private var tapCardSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        ZStack {
+            // Mounted as soon as the config is ready so the SDK starts
+            // initializing underneath the skeleton. Kept at opacity 0 (not
+            // removed) until `onReady` fires, otherwise the WKWebView never
+            // loads and `isFormReady` would stay false forever.
             if let configDict = viewModel.configDict {
                 TapCardSwiftUIView(configDict: configDict, coordinator: viewModel.coordinator)
                     .frame(maxWidth: .infinity)
                     .frame(height: viewModel.formHeight)
-            } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .frame(height: viewModel.formHeight)
+                    .opacity(viewModel.isFormReady ? 1 : 0)
+            }
+            if !viewModel.isFormReady {
+                TapCardFormSkeleton()
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.isFormReady)
     }
 
     private var buttonsSection: some View {
@@ -121,5 +126,28 @@ struct AddCardView<VM: PayWithCardFormViewModel>: View {
             get: { viewModel.saveForLater },
             set: { viewModel.saveForLater = $0 }
         )
+    }
+}
+
+/// Redacted placeholder shown while the Tap SDK card form initializes. Tap
+/// takes a moment before even its own loading indicator appears, so this
+/// fills the gap with a single pulsing 44pt bar standing in for the whole
+/// form (intentionally not a per-field mock — the Tap form appears quickly).
+private struct TapCardFormSkeleton: View {
+    @State private var isDimmed = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .fill(Color(hex: "#F0F0F0"))
+            .frame(height: 44)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 16)
+            .opacity(isDimmed ? 0.45 : 1)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                    isDimmed = true
+                }
+            }
+            .accessibilityLabel("Loading card form")
     }
 }

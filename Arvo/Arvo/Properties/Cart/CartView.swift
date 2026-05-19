@@ -6,12 +6,17 @@
 //
 
 import DesignSystem
+import PaymentsDomain
 import SwiftUI
 
 struct CartView: View {
+    @Binding var generalSelectedTab: AppTab
+    let onPopToRoot: () -> Void
+
     @Environment(\.dismiss) private var dismiss
     @StateObject private var cartManager = CartManager.shared
     @State private var showClearAllConfirmation = false
+    @State private var showCheckoutSheet = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -32,6 +37,19 @@ struct CartView: View {
                         .foregroundStyle(Color.gray)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
+
+                    #if DEBUG
+                    Button(action: { cartManager.loadMockData() }) {
+                        Text("Load Sample Items")
+                            .font(.blinkerSemiBold(size: 14))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
+                            .background(Color.primaryOrange)
+                            .cornerRadius(10)
+                    }
+                    .padding(.top, 8)
+                    #endif
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -133,6 +151,38 @@ struct CartView: View {
         } message: {
             Text("Are you sure you want to remove all items from your cart?")
         }
+        .resizableSheet(
+            isPresented: $showCheckoutSheet,
+            cornerRadius: 28,
+            showsDragIndicator: false,
+            backgroundColor: Color.uiBackground
+        ) {
+            CheckoutSheet(
+                cartTotal: cartTotalAmount,
+                onDismiss: { showCheckoutSheet = false },
+                onCheckoutCompleted: { cartManager.clearCart() },
+                onViewPortfolio: {
+                    showCheckoutSheet = false
+                    onPopToRoot()
+                    generalSelectedTab = .portfolio
+                }
+            )
+        }
+    }
+
+    /// CartItem.investmentAmount is in major AED units (whole-dirham increments).
+    /// Convert to minor units (fils) at this boundary so the rest of the
+    /// payment stack stays integer.
+    ///
+    /// `Double * 100 → Int64` is safe for realistic cart sizes (Int64 fils
+    /// overflows only past ~9.2e16 AED, far beyond any real basket) and the
+    /// inputs are whole-dirham, so the `* 100` introduces no fractional
+    /// rounding error.
+    private var cartTotalAmount: Amount {
+        Amount(
+            minorUnits: Int64(cartManager.totalInvestment * 100),
+            currency: "AED"
+        )
     }
 
     private var checkoutFooter: some View {
@@ -152,7 +202,7 @@ struct CartView: View {
             Spacer()
 
             Button(action: {
-                // Handle checkout
+                showCheckoutSheet = true
             }) {
                 HStack(spacing: 8) {
                     Text("Checkout")

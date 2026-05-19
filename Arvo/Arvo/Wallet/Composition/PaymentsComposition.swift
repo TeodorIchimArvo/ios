@@ -12,6 +12,8 @@ final class PaymentsComposition {
     let configuration: TapPaymentsConfiguration
     private let savedCardRepository: SavedCardRepository
     private let depositRepository: DepositRepository
+    private let checkoutRepository: CheckoutRepository
+    private let walletBalanceProvider: WalletBalanceProvider
     private let applePayGateway: PassKitApplePayGateway
     private let presenter: ASWebAuthThreeDSChallengePresenter
     private let idempotency: IdempotencyKeyGenerator
@@ -22,6 +24,14 @@ final class PaymentsComposition {
         let client = DefaultNetworkClient.shared
         self.savedCardRepository = NetworkSavedCardRepository(client: client)
         self.depositRepository = NetworkDepositRepository(client: client)
+        #if DEBUG
+        self.checkoutRepository = FeatureFlags.shared.useMockCheckout
+            ? MockCheckoutRepository()
+            : NetworkCheckoutRepository(client: client)
+        #else
+        self.checkoutRepository = NetworkCheckoutRepository(client: client)
+        #endif
+        self.walletBalanceProvider = MockWalletBalanceProvider()
         self.applePayGateway = PassKitApplePayGateway(configuration: configuration)
         self.presenter = ASWebAuthThreeDSChallengePresenter(callbackURLScheme: configuration.threeDSCallbackURLScheme)
         self.idempotency = UUIDIdempotencyKeyGenerator()
@@ -69,6 +79,34 @@ final class PaymentsComposition {
             idempotency: idempotency
         )
         return (useCase, tokenizer)
+    }
+
+    /// Returns the MakeCheckout use case together with the card tokenizer.
+    /// Mirrors `makeDepositUseCase` — the tokenizer is exposed so checkout
+    /// flows that show a card form can call `cancel()` on dismissal.
+    func makeCheckoutUseCase(
+        coordinator: TapCardSwiftUICoordinator
+    ) -> (useCase: MakeCheckoutUseCase, tokenizer: CardTokenizationGateway) {
+        let tokenizer = TapCardTokenizationGateway(coordinator: coordinator)
+        let provider = DefaultCheckoutSourceProvider(cardTokenizer: tokenizer, applePayTokenizer: applePayGateway)
+        let useCase = DefaultMakeCheckoutUseCase(
+            sourceProvider: provider,
+            repository: checkoutRepository,
+            presenter: presenter
+        )
+        return (useCase, tokenizer)
+    }
+
+    func createOrderUseCase() -> CreateOrderUseCase {
+        DefaultCreateOrderUseCase(repository: checkoutRepository, idempotency: idempotency)
+    }
+
+    func cancelOrderUseCase() -> CancelOrderUseCase {
+        DefaultCancelOrderUseCase(repository: checkoutRepository)
+    }
+
+    func walletBalanceProviderInstance() -> WalletBalanceProvider {
+        walletBalanceProvider
     }
 
     var isApplePayAvailable: Bool {

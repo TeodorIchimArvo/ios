@@ -69,7 +69,10 @@ struct PropertiesView: View {
                         }
                     )
                 case .cart:
-                    CartView()
+                    CartView(
+                        generalSelectedTab: $generalSelectedTab,
+                        onPopToRoot: { path = [] }
+                    )
                 }
             }
             .onAppear {

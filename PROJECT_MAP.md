@@ -14,6 +14,10 @@
 ### View extensions
 - `View+ResizableSheet` — `.resizableSheet(isPresented:cornerRadius:showsDragIndicator:onDismiss:content:)` and `.resizableSheet(item:…)`. Drop-in replacement for `.sheet(...)` that measures content with a private PreferenceKey + GeometryReader and binds the result into `.presentationDetents([.height(...)])`. Animates as the inner content's height changes.
 
+### Shared helpers (`Arvo/Arvo/`)
+- `Helpers/AmountFormatter.swift` — `AmountFormatter.major(_ amount: Amount) -> String`. Single source for the grouped whole-major-unit money string (e.g. `5,400`); caches one `NumberFormatter`. Replaces the per-view-model `formatMajor` copies in `CheckoutViewModel` / `DepositViewModel`. Used by any VM that publishes a money display string.
+- `Properties/Cart/ReservationCountdown.swift` — `@MainActor` helper owning the per-second order-reservation timer. `start(expiresAt:onTick:onExpire:)`, `cancel()`, and `static displayText(secondsRemaining:)` for the pill copy (`10 min left` / `42 sec left` / `Expired`). Extracted from `CheckoutViewModel` so the VM no longer manages timer task lifecycle.
+
 ### Payments package (`Payments/`)
 
 Local SPM, sibling of `Networking/` and `DesignSystem/`. Two products:
@@ -21,7 +25,7 @@ Local SPM, sibling of `Networking/` and `DesignSystem/`. Two products:
 **`PaymentsDomain`** — pure Swift, no framework imports
 - Entities: `SavedCard`, `DepositOutcome`, `ThreeDSChallenge`
 - Value objects: `CardToken`, `ApplePayTokenData`, `IdempotencyKey`, `CardBrand`, `PaymentMethodSelection`, `PaymentSource`, `DomainMoneyValue`
-- Errors: `PaymentError`
+- Errors: `PaymentError` (shared), `CheckoutError` (`case payment(PaymentError)` + checkout-only `orderExpired`)
 - Ports: `SavedCardRepository`, `DepositRepository`, `CardTokenizationGateway`, `ApplePayTokenizationGateway`, `PaymentSourceProvider`, `ThreeDSChallengePresenter`, `IdempotencyKeyGenerator`
 - Use cases: `AddSavedCardUseCase`, `MakeDepositUseCase`, `ListSavedCardsUseCase`, `DeleteSavedCardUseCase`, `PollSavedCardVerificationUseCase`
 

@@ -10,6 +10,7 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
     /// but the wrapping WKWebView reserves a few extra points; without
     /// padding the bottom row of the input gets clipped.
     @Published var formHeight: CGFloat = 80
+    @Published var isFormReady: Bool = false
     @Published var isSubmitting: Bool = false
     @Published var errorMessage: String?
     @Published var savedCard: SavedCard?
@@ -112,6 +113,9 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
     }
 
     private func wireCoordinator() {
+        coordinator.onReadyHandler = { [weak self] in
+            Task { @MainActor [weak self] in self?.isFormReady = true }
+        }
         coordinator.onValidityChange = { [weak self] valid in
             Task { @MainActor [weak self] in self?.formIsValid = valid }
         }

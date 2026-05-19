@@ -36,7 +36,7 @@ public struct WalletPaymentRowContent: View {
                     .frame(width: 24, height: 24)
             }
             Text(title)
-                .font(.blinkerSemiBold(size: 14))
+                .font(.blinkerSemiBold(size: 16))
                 .foregroundColor(titleColor)
             Spacer()
             if let trailing {

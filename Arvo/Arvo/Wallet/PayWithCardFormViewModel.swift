@@ -12,6 +12,10 @@ protocol PayWithCardFormViewModel: ObservableObject {
     var configDict: [String: Any]? { get }
     var formIsValid: Bool { get }
     var formHeight: CGFloat { get }
+    /// `true` once the Tap SDK reports its card form has finished rendering
+    /// (`onReady`). Until then `AddCardView` shows a redacted placeholder so
+    /// the user isn't staring at an empty area before Tap's own loader appears.
+    var isFormReady: Bool { get }
     var isSubmitting: Bool { get }
     var errorMessage: String? { get set }
     var primaryActionTitle: String { get }
