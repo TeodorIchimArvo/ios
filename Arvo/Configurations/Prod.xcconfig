@@ -1,0 +1,15 @@
+// Prod environment — Arvo Corporation signing.
+#include "Version.xcconfig"
+
+DEVELOPMENT_TEAM = 3YFDHKYL2Y
+PRODUCT_BUNDLE_IDENTIFIER = co.arvo.app
+
+// Apple Pay merchant id for production.
+TAP_APPLE_PAY_MERCHANT_ID = merchant.co.arvo.app
+
+// TODO(prod): replace these with LIVE Tap Payments credentials before any
+// App Store / production release. Currently set to the test values so the
+// scheme builds and runs against Tap sandbox.
+TAP_PUBLIC_KEY = pk_test_ODbG0jSx5KHyghm1BFqInLki
+TAP_MERCHANT_ID = 67985472
+TAP_THREEDS_CALLBACK_SCHEME = arvouae

@@ -3,3 +3,9 @@
 
 DEVELOPMENT_TEAM = X42GBM4MJH
 PRODUCT_BUNDLE_IDENTIFIER = www.arvo.co.dev
+
+// Tap Payments (test credentials) — feed Info.plist via $(...) substitution.
+TAP_PUBLIC_KEY = pk_test_ODbG0jSx5KHyghm1BFqInLki
+TAP_MERCHANT_ID = 67985472
+TAP_APPLE_PAY_MERCHANT_ID = merchant.com.arvouae
+TAP_THREEDS_CALLBACK_SCHEME = arvouae

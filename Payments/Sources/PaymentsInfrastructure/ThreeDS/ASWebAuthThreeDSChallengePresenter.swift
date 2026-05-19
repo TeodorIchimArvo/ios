@@ -10,6 +10,11 @@ import PaymentsDomain
 public final class ASWebAuthThreeDSChallengePresenter: NSObject, ThreeDSChallengePresenter {
     private let callbackURLScheme: String
     private weak var anchor: ASPresentationAnchor?
+    /// `ASWebAuthenticationSession` must be retained for its whole lifetime —
+    /// Apple deallocates it otherwise, which tears the browser down and the
+    /// completion fires with a context/cancel error. Held here and cleared
+    /// only when the session completes.
+    private var session: ASWebAuthenticationSession?
 
     public init(callbackURLScheme: String, anchor: ASPresentationAnchor? = nil) {
         self.callbackURLScheme = callbackURLScheme
@@ -23,16 +28,23 @@ public final class ASWebAuthThreeDSChallengePresenter: NSObject, ThreeDSChalleng
     @MainActor
     private func runSession(url: URL) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackURLScheme) { _, error in
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackURLScheme) { [weak self] _, error in
+                // The session is terminal here — release the strong hold so it
+                // can deallocate.
+                self?.session = nil
                 if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
-                    // TODO: Remove this hack. Backend currently returns a
-                    // `localhost` 3DS redirect URL that `ASWebAuthenticationSession`
-                    // can't open, so cancellation is treated as success while
-                    // verification is driven manually from Insomnia. Once the
-                    // backend issues a real reachable redirect URL, restore the
-                    // original behaviour:
-                    //   continuation.resume(throwing: PaymentError.threeDSCancelled)
+                    #if DEBUG
+                    // DEBUG-ONLY hack. Backend currently returns a `localhost`
+                    // 3DS redirect URL that `ASWebAuthenticationSession` can't
+                    // open, so in dev a cancel is treated as success while
+                    // verification is driven manually from Insomnia. Gated to
+                    // DEBUG so it can never reach a Prod TestFlight/App Store
+                    // build. Delete this branch entirely once the backend
+                    // issues a real reachable redirect URL.
                     continuation.resume()
+                    #else
+                    continuation.resume(throwing: PaymentError.threeDSCancelled)
+                    #endif
                     return
                 }
                 if let error {
@@ -43,6 +55,9 @@ public final class ASWebAuthThreeDSChallengePresenter: NSObject, ThreeDSChalleng
             }
             session.presentationContextProvider = self
             session.prefersEphemeralWebBrowserSession = false
+            // Retain for the session's whole lifetime — Apple deallocates it
+            // otherwise, tearing down the browser mid-flow.
+            self.session = session
             session.start()
         }
     }
@@ -56,9 +71,21 @@ extension ASWebAuthThreeDSChallengePresenter: ASWebAuthenticationPresentationCon
     @MainActor
     private func resolveAnchor() -> ASPresentationAnchor {
         if let anchor { return anchor }
-        let scenes = UIApplication.shared.connectedScenes
+        let windowScenes = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
-            .flatMap { $0.windows }
-        return scenes.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+        // Prefer the foreground-active scene; the checkout sheet is presented
+        // inside a UIKit-hosted resizable sheet, so the app's main window may
+        // not be flagged `isKeyWindow` at the moment 3DS starts.
+        let scene = windowScenes.first { $0.activationState == .foregroundActive }
+            ?? windowScenes.first
+        let windows = scene?.windows ?? []
+        if let key = windows.first(where: { $0.isKeyWindow }) { return key }
+        if let visible = windows.first(where: { !$0.isHidden }) { return visible }
+        if let anyWindow = windows.first { return anyWindow }
+        // Last resort: a window bound to a real scene. Never return a detached
+        // `ASPresentationAnchor()` — that triggers ASWebAuthenticationSession
+        // error 3 (presentationContextInvalid).
+        if let scene { return UIWindow(windowScene: scene) }
+        return ASPresentationAnchor()
     }
 }
