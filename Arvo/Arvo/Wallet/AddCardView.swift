@@ -52,10 +52,6 @@ struct AddCardView<VM: PayWithCardFormViewModel>: View {
             Text(viewModel.errorMessage ?? "")
         }
         .onDisappear { viewModel.cancel() }
-        // Without this, SwiftUI's default keyboard avoidance inflates the VStack
-        // frame, which propagates through `preferredContentSize` to the resizable
-        // sheet's detent — making the sheet much taller than the form.
-        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     private var header: some View {

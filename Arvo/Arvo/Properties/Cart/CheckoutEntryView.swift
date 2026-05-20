@@ -17,36 +17,40 @@ struct CheckoutEntryView: View {
     var onSelectPayment: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if let errorMessage = viewModel.errorMessage {
-                    errorBanner(message: errorMessage)
-                }
-                header
-                HStack(alignment: .bottom) {
-                    totalBlock
-                    Spacer()
-                    paymentTagline
-                }
-                paymentMethodRow
-                rewardsToggleRow
-                if showsBreakdown {
-                    dashedDivider
-                }
-                if viewModel.applyRewards, viewModel.rewardsDeduction.minorUnits > 0 {
-                    rewardsAppliedRow
-                }
-                if viewModel.hasConvenienceFee, viewModel.selection != nil {
-                    convenienceFeeRow
-                }
-                payButton
-                    .padding(.top, 4)
+        // Intrinsic-height VStack (not a ScrollView): the resizable sheet
+        // sizes itself to this content's height. A ScrollView would report
+        // the full available height as its preferred size, pinning the sheet
+        // at full height with the form stranded above the keyboard. With an
+        // intrinsic height the sheet hugs the content. Mirrors
+        // `DepositAmountView`.
+        VStack(alignment: .leading, spacing: 12) {
+            if let errorMessage = viewModel.errorMessage {
+                errorBanner(message: errorMessage)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            header
+            HStack(alignment: .bottom) {
+                totalBlock
+                Spacer()
+                paymentTagline
+            }
+            paymentMethodRow
+            rewardsToggleRow
+            if showsBreakdown {
+                dashedDivider
+            }
+            if viewModel.applyRewards, viewModel.rewardsDeduction.minorUnits > 0 {
+                rewardsAppliedRow
+            }
+            if viewModel.hasConvenienceFee, viewModel.selection != nil {
+                convenienceFeeRow
+            }
+            payButton
+                .padding(.top, 4)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.uiBackground)
     }
 

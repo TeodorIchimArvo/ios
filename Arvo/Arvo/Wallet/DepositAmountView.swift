@@ -26,21 +26,25 @@ struct DepositAmountView: View {
     // MARK: - Body
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                title
-                amountSection
-                paymentMethodSection
-                if viewModel.isFormValid, viewModel.hasConvenienceFee {
-                    convenienceFeeRow
-                }
-                submitButton
+        // Intrinsic-height VStack (not a ScrollView): the resizable sheet
+        // sizes itself to this content's height. A ScrollView would report
+        // the full available height as its preferred size, pinning the sheet
+        // at full height with a large empty band above the keyboard. With an
+        // intrinsic height, SwiftUI's keyboard avoidance lifts the form just
+        // above the keyboard and the sheet hugs it.
+        VStack(alignment: .leading, spacing: 12) {
+            title
+            amountSection
+            paymentMethodSection
+            if viewModel.isFormValid, viewModel.hasConvenienceFee {
+                convenienceFeeRow
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            submitButton
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.uiBackground)
     }
 

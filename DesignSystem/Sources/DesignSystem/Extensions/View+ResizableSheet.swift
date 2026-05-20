@@ -7,12 +7,18 @@
 //  height drops (the SwiftUI `.presentationDetents([.height(x)])` path is
 //  flaky on downward changes).
 //
-//  Implementation uses UIKit directly: `UIHostingController` with
-//  `sizingOptions = .preferredContentSize` exposes the SwiftUI content's
-//  intrinsic height as the VC's preferredContentSize, and a UIKit
-//  `UISheetPresentationController.Detent.custom` resolver reads it on every
-//  `invalidateDetents()` — which we trigger from
-//  `preferredContentSizeDidChange(forChildContentContainer:)`.
+//  Implementation uses UIKit directly. The content's intrinsic height is
+//  measured via a `GeometryReader` background (kept free of SwiftUI's
+//  keyboard-avoidance inflation with `.ignoresSafeArea(.keyboard)`) and a
+//  `UISheetPresentationController.Detent.custom` resolver returns that
+//  height, so the sheet hugs the content. The keyboard is intentionally NOT
+//  added to the detent — `UISheetPresentationController` already lifts the
+//  whole sheet clear of the keyboard, so the sheet stays content-sized and
+//  rides up with the system animation (no empty band, no competing resize
+//  animation). The content is pinned to the top and fills the sheet so
+//  `UIHostingController`'s default vertical centering can't strand it in
+//  the middle. The detent is re-resolved (via `invalidateDetents()`)
+//  whenever the content height changes.
 //
 
 import SwiftUI
@@ -21,10 +27,12 @@ import UIKit
 public extension View {
     /// Presents a sheet sized to its content's intrinsic height.
     ///
+    /// - parameter cornerRadius: Radius applied to the **top** corners only.
+    ///   The bottom corners keep the system sheet's default rounding. Defaults
+    ///   to nil → fully system-default rounding.
     /// - parameter backgroundColor: Color applied to the sheet's hosting view.
-    ///   When the SwiftUI content doesn't fill the full detent (e.g. when the
-    ///   keyboard appears and shifts content within the hosting view), this
-    ///   colour fills the remainder. Defaults to nil → system background.
+    ///   Fills any area the SwiftUI content doesn't cover (e.g. when content
+    ///   is shorter than the clamped detent). Defaults to nil → system background.
     func resizableSheet<SheetContent: View>(
         isPresented: Binding<Bool>,
         cornerRadius: CGFloat? = nil,
@@ -72,24 +80,82 @@ public extension View {
     }
 }
 
+// MARK: - Content container
+
+/// Preference carrying the SwiftUI content's intrinsic height up to the
+/// hosting controller.
+private struct ResizableContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// Wraps the caller's content so the hosting controller can:
+///  - measure the content's *intrinsic* height (the `GeometryReader`
+///    background is attached before the fill frame, so it reports the
+///    content's natural size, not the sheet's),
+///  - pin that content to the top and let it fill the sheet so
+///    `UIHostingController`'s default vertical *centering* can't strand a
+///    short content block in the middle of a taller sheet, and
+///  - keep the measured height free of SwiftUI's keyboard-avoidance
+///    inflation (`.ignoresSafeArea(.keyboard)`) so the sheet stays
+///    content-sized; `UISheetPresentationController` lifts it over the
+///    keyboard on its own.
+private struct ResizableSheetContainer<Content: View>: View {
+    let content: Content
+    let onHeightChange: (CGFloat) -> Void
+
+    var body: some View {
+        content
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: ResizableContentHeightKey.self,
+                        value: proxy.size.height
+                    )
+                }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onPreferenceChange(ResizableContentHeightKey.self, perform: onHeightChange)
+    }
+}
+
 // MARK: - Hosting controller
 
 /// `UIHostingController` subclass that owns its sheet's custom detent and
-/// re-runs the detent resolver whenever SwiftUI reports a new intrinsic size.
-private final class ResizableSheetHostingController<Content: View>: UIHostingController<Content> {
+/// re-runs the detent resolver whenever the content's intrinsic height changes.
+private final class ResizableSheetHostingController<Content: View>: UIHostingController<ResizableSheetContainer<Content>> {
     let cornerRadius: CGFloat?
     let showsDragIndicator: Bool
     let backgroundColor: Color?
     var onDismissed: (() -> Void)?
-    private var sizeObservation: NSKeyValueObservation?
 
-    init(rootView: Content, cornerRadius: CGFloat?, showsDragIndicator: Bool, backgroundColor: Color?) {
+    /// Content's intrinsic height, reported by `ResizableSheetContainer`.
+    private var contentHeight: CGFloat = 0
+
+    /// Indirection so `rootView` (built before `super.init`) can call back
+    /// into `self` for height changes.
+    private final class HeightCallbackBox {
+        var callback: ((CGFloat) -> Void)?
+    }
+    private let heightBox = HeightCallbackBox()
+
+    init(content: Content, cornerRadius: CGFloat?, showsDragIndicator: Bool, backgroundColor: Color?) {
         self.cornerRadius = cornerRadius
         self.showsDragIndicator = showsDragIndicator
         self.backgroundColor = backgroundColor
-        super.init(rootView: rootView)
-        // SwiftUI content's intrinsic size becomes our preferredContentSize.
-        sizingOptions = .preferredContentSize
+        let box = heightBox
+        super.init(
+            rootView: ResizableSheetContainer(
+                content: content,
+                onHeightChange: { [box] height in box.callback?(height) }
+            )
+        )
+        heightBox.callback = { [weak self] height in
+            self?.updateContentHeight(height)
+        }
     }
 
     @available(*, unavailable)
@@ -102,27 +168,37 @@ private final class ResizableSheetHostingController<Content: View>: UIHostingCon
         if let backgroundColor {
             // Painting the hosting view directly (rather than relying on
             // `.presentationBackground`) covers the area the SwiftUI content
-            // doesn't fill — e.g. the space exposed when the keyboard pushes
-            // the form within the hosting view.
+            // doesn't fill — i.e. the keyboard band below the content.
             view.backgroundColor = UIColor(backgroundColor)
         }
         configureSheet()
-        sizeObservation = observe(\.preferredContentSize, options: [.old, .new]) { [weak self] _, change in
-            guard let oldSize = change.oldValue,
-                  let newSize = change.newValue,
-                  oldSize.height != newSize.height else { return }
-            self?.animateSheetResize()
-        }
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(handleKeyboardFrameChange),
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil
-        )
+        applyTopCornerRadius()
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
+    /// Rounds only the *top* corners to the custom `cornerRadius`. The bottom
+    /// keeps the system sheet's default rounding (`preferredCornerRadius` is
+    /// deliberately left unset because it applies uniformly to all four
+    /// corners). No-op when no custom radius was supplied.
+    private func applyTopCornerRadius() {
+        guard let cornerRadius else { return }
+        view.layer.cornerRadius = cornerRadius
+        view.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        view.layer.masksToBounds = true
+    }
+
+    private func updateContentHeight(_ height: CGFloat) {
+        guard height > 0, abs(height - contentHeight) > 0.5 else { return }
+        let isFirstMeasurement = contentHeight == 0
+        contentHeight = height
+        // First measurement lands while the sheet is still presenting —
+        // resolve the detent without our own animation so it doesn't fight
+        // the present transition (otherwise the sheet flashes full height
+        // then shrinks). Later changes animate the resize.
+        if isFirstMeasurement {
+            sheetPresentationController?.invalidateDetents()
+            return
+        }
+        animateSheetResize()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -159,24 +235,24 @@ private final class ResizableSheetHostingController<Content: View>: UIHostingCon
         }
     }
 
-    @objc private func handleKeyboardFrameChange(_ notification: Notification) {
-        animateSheetResize()
-    }
-
     private func configureSheet() {
         guard let sheet = sheetPresentationController else { return }
         sheet.detents = [
             .custom(identifier: .resizable) { [weak self] context in
                 guard let self else { return context.maximumDetentValue }
-                let preferred = self.preferredContentSize.height
-                if preferred <= 0 { return context.maximumDetentValue }
-                return min(preferred, context.maximumDetentValue)
+                if self.contentHeight <= 0 { return context.maximumDetentValue }
+                // Detent is the content's intrinsic height only. The
+                // keyboard is NOT added: `UISheetPresentationController`
+                // already lifts the whole sheet clear of the keyboard, so
+                // adding it here would double-count and leave an empty band.
+                return min(self.contentHeight, context.maximumDetentValue)
             }
         ]
         sheet.prefersGrabberVisible = showsDragIndicator
-        if let cornerRadius {
-            sheet.preferredCornerRadius = cornerRadius
-        }
+        // `preferredCornerRadius` is intentionally NOT set: it rounds all four
+        // corners uniformly. The custom radius is applied to the top corners
+        // only in `applyTopCornerRadius()`; the bottom keeps the system
+        // default rounding.
         // Touching the scroll inside the sheet should scroll the content,
         // not resize the sheet — the sheet height is fully driven by the
         // content's intrinsic size.
@@ -216,7 +292,7 @@ private struct ResizableSheetPresenter<Content: View>: UIViewControllerRepresent
             // @Published cards / bankAccounts.
             guard coordinator.hosting == nil else { return }
             let presented = ResizableSheetHostingController(
-                rootView: content(),
+                content: content(),
                 cornerRadius: cornerRadius,
                 showsDragIndicator: showsDragIndicator,
                 backgroundColor: backgroundColor
@@ -275,7 +351,7 @@ private struct ResizableSheetItemPresenter<Item: Identifiable, Content: View>: U
         if let item {
             guard coordinator.hosting == nil else { return }
             let presented = ResizableSheetHostingController(
-                rootView: content(item),
+                content: content(item),
                 cornerRadius: cornerRadius,
                 showsDragIndicator: showsDragIndicator,
                 backgroundColor: backgroundColor
