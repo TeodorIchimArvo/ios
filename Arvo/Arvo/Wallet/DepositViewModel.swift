@@ -27,13 +27,14 @@ final class DepositViewModel: ObservableObject {
     /// fractional inputs.
     var enteredAmount: Amount { DepositAmountMath.parse(amount) }
 
-    /// Convenience fee applies to card payments only (saved card / new-card
-    /// token). Apple Pay and wire transfers don't carry a platform fee.
+    /// Convenience fee applies to every Alternative Payment Method — saved
+    /// card, new-card token, and Apple Pay. Wire transfer (the Recommended
+    /// method) doesn't carry a fee. Mirrors `CheckoutViewModel.hasConvenienceFee`.
     var hasConvenienceFee: Bool {
         switch selection {
-        case .savedCard, .newCard, .newCardWithToken:
+        case .savedCard, .newCard, .newCardWithToken, .applePay:
             return true
-        case .applePay, .wire, .none:
+        case .wire, .none:
             return false
         }
     }

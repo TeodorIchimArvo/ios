@@ -20,6 +20,7 @@ struct DepositAmountView: View {
     @ObservedObject var viewModel: DepositViewModel
     let currentBalance: Double
     var onSelectPayment: () -> Void
+    @State private var activeInfoDrawer: InfoDrawerContent?
 
     private static let quickSelectAmounts: [Int] = [1000, 2000, 5000]
 
@@ -46,6 +47,7 @@ struct DepositAmountView: View {
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.uiBackground)
+        .infoDrawer($activeInfoDrawer)
     }
 
     // MARK: - Subviews
@@ -135,6 +137,7 @@ struct DepositAmountView: View {
             Text("Convenience Fee")
                 .font(.blinker(size: 14))
                 .foregroundColor(Color.textDarkBrown)
+            ConvenienceFeeInfoButton(activeInfoDrawer: $activeInfoDrawer)
             Spacer()
             HStack(spacing: 4) {
                 Text("\(DepositAmountMath.convenienceFeeRatePercent)%")

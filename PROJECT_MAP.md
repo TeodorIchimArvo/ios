@@ -11,10 +11,15 @@
 - `PopupContainer`
 - `CardMessage`
 
+### Button styles (DesignSystem `ButtonStyle`s)
+- `SecondaryOutlineButtonStyle` — `.buttonStyle(.secondaryOutline)`. Full-width white fill, `mortar3` (#BFBFBA) 1pt border, 12pt radius, `textVeryDark` label. Plain `ButtonStyle` (composes with SwiftUI `Button`, fires reliably inside sheets — unlike `PrimaryButton`, whose internal long-press gesture swallows taps).
+- `PrimaryFilledButtonStyle` — `.buttonStyle(.primaryFilled)`. Visual twin of `PrimaryButton(style: .primary)` (orange fill, white label, 12pt radius) as a plain `ButtonStyle` for the same sheet-safe reason.
+
 ### View extensions
 - `View+ResizableSheet` — `.resizableSheet(isPresented:cornerRadius:showsDragIndicator:onDismiss:content:)` and `.resizableSheet(item:…)`. Drop-in replacement for `.sheet(...)` that measures content with a private PreferenceKey + GeometryReader and binds the result into `.presentationDetents([.height(...)])`. Animates as the inner content's height changes.
 
 ### Shared helpers (`Arvo/Arvo/`)
+- `Shared/ConvenienceFeeInfo.swift` — single source of truth for the Convenience Fee explanatory drawer. `enum ConvenienceFeeInfo.drawerContent` (Figma-verbatim title/body) + `ConvenienceFeeInfoButton(activeInfoDrawer:)`, a reusable ⓘ trigger (44×44pt hit area via inset `contentShape`, small layout footprint). Presented through the existing `.infoDrawer(_:)` modifier (`Properties/PropertyDetails/InfoDrawerSheet.swift`). Used wherever a "Convenience Fee" label appears: `Properties/Cart/CheckoutEntryView.swift`, `Properties/Cart/ChoosePaymentMethodView.swift`, `Wallet/DepositAmountView.swift`.
 - `Helpers/AmountFormatter.swift` — `AmountFormatter.major(_ amount: Amount) -> String`. Single source for the grouped whole-major-unit money string (e.g. `5,400`); caches one `NumberFormatter`. Replaces the per-view-model `formatMajor` copies in `CheckoutViewModel` / `DepositViewModel`. Used by any VM that publishes a money display string.
 - `Properties/Cart/ReservationCountdown.swift` — `@MainActor` helper owning the per-second order-reservation timer. `start(expiresAt:onTick:onExpire:)`, `cancel()`, and `static displayText(secondsRemaining:)` for the pill copy (`10 min left` / `42 sec left` / `Expired`). Extracted from `CheckoutViewModel` so the VM no longer manages timer task lifecycle.
 

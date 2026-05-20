@@ -15,6 +15,7 @@ import SwiftUI
 struct CheckoutEntryView: View {
     @ObservedObject var viewModel: CheckoutViewModel
     var onSelectPayment: () -> Void
+    @State private var activeInfoDrawer: InfoDrawerContent?
 
     var body: some View {
         // Intrinsic-height VStack (not a ScrollView): the resizable sheet
@@ -52,6 +53,7 @@ struct CheckoutEntryView: View {
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.uiBackground)
+        .infoDrawer($activeInfoDrawer)
     }
 
     // MARK: - Header
@@ -227,6 +229,7 @@ struct CheckoutEntryView: View {
             Text("Convenience Fee")
                 .font(.blinker(size: 14))
                 .foregroundColor(.textDarkBrown)
+            ConvenienceFeeInfoButton(activeInfoDrawer: $activeInfoDrawer)
             Spacer()
             HStack(spacing: 4) {
                 Text("\(CheckoutFeeCalculator.convenienceFeeRatePercent)%")

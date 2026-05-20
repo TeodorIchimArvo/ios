@@ -14,6 +14,7 @@ import SwiftUI
 
 struct ChoosePaymentMethodView: View {
     @ObservedObject var viewModel: CheckoutViewModel
+    @State private var activeInfoDrawer: InfoDrawerContent?
     var onBack: () -> Void
     var onWalletSelected: () -> Void
     var onWireSelected: () -> Void
@@ -32,6 +33,7 @@ struct ChoosePaymentMethodView: View {
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.uiBackground)
+        .infoDrawer($activeInfoDrawer)
     }
 
     // MARK: - Header
@@ -121,9 +123,13 @@ struct ChoosePaymentMethodView: View {
             Text(title.uppercased())
                 .font(.blinkerSemiBold(size: 14))
                 .foregroundColor(.sand2)
-            Text(subtitle)
-                .font(.blinker(size: 12))
-                .foregroundColor(.textDarkBrownGray)
+            HStack(spacing: 4) {
+                Text(subtitle)
+                    .font(.blinker(size: 12))
+                    .foregroundColor(.textDarkBrownGray)
+                ConvenienceFeeInfoButton(activeInfoDrawer: $activeInfoDrawer)
+                Spacer(minLength: 0)
+            }
         }
     }
 }
