@@ -1,15 +1,4 @@
-### Cards & Layouts
-- `PropertyCard`
-- `StepCard`
-- `StepCardCarousel`
-- `FinancialsCard`
-- `NextStepsCard`
-- `ExitStrategyCard`
-- `ExpandableCard`
-- `CartItemCard`
-- `ScrollableBottomSheet`
-- `PopupContainer`
-- `CardMessage`
+# PROJECT_MAP.md — Arvo UAE iOS registry
 
 ### Button styles (DesignSystem `ButtonStyle`s)
 - `SecondaryOutlineButtonStyle` — `.buttonStyle(.secondaryOutline)`. Full-width white fill, `mortar3` (#BFBFBA) 1pt border, 12pt radius, `textVeryDark` label. Plain `ButtonStyle` (composes with SwiftUI `Button`, fires reliably inside sheets — unlike `PrimaryButton`, whose internal long-press gesture swallows taps).
@@ -25,7 +14,7 @@
 
 ### Payments package (`Payments/`)
 
-Local SPM, sibling of `Networking/` and `DesignSystem/`. Two products:
+---
 
 **`PaymentsDomain`** — pure Swift, no framework imports
 - Entities: `SavedCard`, `DepositOutcome`, `ThreeDSChallenge`
@@ -34,20 +23,465 @@ Local SPM, sibling of `Networking/` and `DesignSystem/`. Two products:
 - Ports: `SavedCardRepository`, `DepositRepository`, `CardTokenizationGateway`, `ApplePayTokenizationGateway`, `PaymentSourceProvider`, `ThreeDSChallengePresenter`, `IdempotencyKeyGenerator`
 - Use cases: `AddSavedCardUseCase`, `MakeDepositUseCase`, `ListSavedCardsUseCase`, `DeleteSavedCardUseCase`, `PollSavedCardVerificationUseCase`
 
-**`PaymentsInfrastructure`** — adapters, depends on `PaymentsDomain` + `Networking` + `Card-iOS`
-- Repositories: `NetworkSavedCardRepository`, `NetworkDepositRepository` (call `DefaultNetworkClient.shared` directly using `Networking/Core/Requests/SavedCards` and `Deposits` endpoints)
-- Tokenization: `TapCardSwiftUIView`, `TapCardSwiftUICoordinator`, `TapCardConfigBuilder`, `TapTokenResponseDecoder`, `TapCardTokenizationGateway`, `PassKitApplePayGateway`, `ApplePayButton`, `DefaultPaymentSourceProvider`
-- Reusable UI: `PayWithNewCardSheet` (Tap form + save toggle), `PaymentMethodPicker` (Apple Pay row + saved cards + Use new card)
-- 3DS: `ASWebAuthThreeDSChallengePresenter`
-- Configuration: `TapPaymentsConfiguration`
+`DesignSystem/Sources/DesignSystem/Components/`. Public SwiftUI primitives. Consumers pass configuration via `init`; nothing here owns localization or business logic.
 
-### Arvo wallet wiring
-- `Arvo/Configuration/TapPaymentsConfig.swift` — Info.plist key resolution (`TapPublicKey`, `TapApplePayMerchantId`, `TapThreeDSCallbackScheme`)
-- `Arvo/Wallet/Composition/PaymentsComposition.swift` — composition root for the use-case graph
-- `Arvo/Wallet/Composition/TapCustomerProfileProvider.swift` — bridges `AuthService.currentUser` + `Profile` row → `TapCustomerProfile`
-- `Arvo/Wallet/AddCardViewModel.swift` + `AddCardView.swift` — saved-card add flow
-- `Arvo/Wallet/DepositViewModel.swift` — deposit flow (covers all 3 source types via `PaymentMethodSelection`)
-- `Arvo/Wallet/WalletModels.swift::Card` — display-only struct (PCI scope-out: no PAN, no CVV)
-- `Arvo/Wallet/WalletRepository.swift` — backed by `ListSavedCardsUseCase` / `DeleteSavedCardUseCase`
-- `Arvo/Wallet/ChoosePaymentView.swift` + `PaymentMethodSheet.swift` — deposit-flow payment chooser (Wire / Apple Pay / saved cards / saved banks)
-- `Arvo/Wallet/ManageCardsAndBanksView.swift` + `ManageCardsAndBanksSheet.swift` — wallet-entry management surface (SAVED BANKS + SAVED DEBIT CARDS only, no Wire / Apple Pay)
+### Buttons (7)
+
+| Component | Path |
+| --- | --- |
+| `BadgeView` | `Buttons/BadgeView.swift` |
+| `CircledButton` | `Buttons/CircledButton.swift` |
+| `ContentButton` | `Buttons/ContentButton.swift` |
+| `ControlButton` | `Buttons/ControlButton.swift` |
+| `FilterButton` | `Buttons/FilterButton.swift` |
+| `PrimaryButton` | `Buttons/PrimaryButton.swift` |
+| `ButtonComponent` | `ButtonComponent.swift` (legacy top-level) |
+
+### Cards & Layouts (10)
+
+| Component | Path |
+| --- | --- |
+| `PropertyCard` | `PropertyCard/PropertyCard.swift` |
+| `PropertyCardExample` | `PropertyCard/PropertyCardExample.swift` |
+| `PropertyCardModel` | `PropertyCard/PropertyCardModel.swift` |
+| `ExpandableCard` | `Cards/ExpandableCard.swift` |
+| `CartItemCard` | `Cart/CartItemCard.swift` |
+| `CardMessage` | `CardMessage.swift` |
+| `PopupContainer` | `PopupContainer.swift` |
+| `ScrollableBottomSheet` | `ScrollableBottomSheet/ScrollableBottomSheet.swift` |
+| `ScrollableBottomSheetExample` | `ScrollableBottomSheet/ScrollableBottomSheetExample.swift` |
+| `AdditionalInfoTabsView` | `AdditionalInfoTabsView.swift` |
+
+### Step / Onboarding cards (4)
+
+| Component | Path |
+| --- | --- |
+| `StepCard` | `StepCard/StepCard.swift` |
+| `StepCardCarousel` | `StepCard/StepCardCarousel.swift` |
+| `StepCardExample` | `StepCard/StepCardExample.swift` |
+| `StepCardModel` | `StepCard/StepCardModel.swift` |
+
+### Financials (4)
+
+| Component | Path |
+| --- | --- |
+| `FinancialsCard` | `Financials/FinancialsCard.swift` |
+| `FinancialBreakdownCard` | `Financials/FinancialBreakdownCard.swift` |
+| `FinancialRowItem` | `Financials/FinancialRowItem.swift` |
+| `FinancialTab` | `Financials/FinancialTab.swift` |
+
+### Investment strategy (4)
+
+| Component | Path |
+| --- | --- |
+| `InvestmentStrategyCard` | `InvestmentStrategy/InvestmentStrategyCard.swift` |
+| `InvestmentStrategyDocumentItem` | `InvestmentStrategy/InvestmentStrategyDocumentItem.swift` |
+| `InvestmentStrategyRowItem` | `InvestmentStrategy/InvestmentStrategyRowItem.swift` |
+| `InvestmentStrategyTabContent` | `InvestmentStrategy/InvestmentStrategyTabContent.swift` |
+
+### Investment calculator (2)
+
+| Component | Path |
+| --- | --- |
+| `InvestmentCalculatorView` | `InvestmentCalculatorView.swift` |
+| `InvestmentCalculatorChartView` | `InvestmentCalculatorChartView.swift` |
+
+### Exit strategy (3)
+
+| Component | Path |
+| --- | --- |
+| `ExitStrategyCard` | `ExitStrategyCard/ExitStrategyCard.swift` |
+| `ExitOptionRow` | `ExitStrategyCard/ExitOptionRow.swift` |
+| `ExitOptionModel` | `ExitStrategyCard/ExitOptionModel.swift` |
+
+### Next-steps & timeline (3)
+
+| Component | Path |
+| --- | --- |
+| `NextStepsCard` | `NextSteps/NextStepsCard.swift` |
+| `NextStepItem` | `NextSteps/NextStepItem.swift` |
+| `TimeLine` | `Timelines/TimeLine.swift` |
+
+### Map annotations & detail popup (12)
+
+| Component | Path |
+| --- | --- |
+| `PropertyAnnotationCard` | `MapAnnotations/PropertyAnnotationCard.swift` |
+| `PropertyAnnotationCardView` | `MapAnnotations/PropertyAnnotationCardView.swift` (UIKit wrapper) |
+| `ViewedStatusView` | `MapAnnotations/ViewedStatusView.swift` |
+| `MapPropertyDetailPopup` | `MapPropertyDetailPopup/MapPropertyDetailPopup.swift` |
+| `MapPropertyDetailPopupExample` | `MapPropertyDetailPopup/MapPropertyDetailPopupExample.swift` |
+| `MapPropertyDetailPopupModel` | `MapPropertyDetailPopup/MapPropertyDetailPopupModel.swift` |
+| `PropertyDistanceTagSection` | `MapPropertyDetailPopup/PropertyDistanceTagSection.swift` |
+| `PropertyImageSection` | `MapPropertyDetailPopup/PropertyImageSection.swift` |
+| `PropertyInfoSection` | `MapPropertyDetailPopup/PropertyInfoSection.swift` |
+| `PropertyMetricsSection` | `MapPropertyDetailPopup/PropertyMetricsSection.swift` |
+| `PropertyPriceSection` | `MapPropertyDetailPopup/PropertyPriceSection.swift` |
+| `PropertySpecificationsSection` | `MapPropertyDetailPopup/PropertySpecificationsSection.swift` |
+| `PropertyStatusTagsSection` | `MapPropertyDetailPopup/PropertyStatusTagsSection.swift` |
+
+### Text input (5)
+
+| Component | Path |
+| --- | --- |
+| `LoginForm` | `Text/LoginForm.swift` |
+| `PhoneNumberInput` | `Text/PhoneNumberInput.swift` |
+| `TextInput` | `Text/TextInput.swift` |
+| `TextInputExample` | `Text/TextInputExample.swift` |
+| `VerificationCodeInput` | `Text/VerificationCodeInput.swift` |
+
+### Sliders (2)
+
+| Component | Path |
+| --- | --- |
+| `Slider` | `Sliders/Slider.swift` |
+| `SliderExample` | `Sliders/SliderExample.swift` |
+
+### Documents (3)
+
+| Component | Path |
+| --- | --- |
+| `DocumentRow` | `Documents/DocumentRow.swift` |
+| `DocumentsDropdown` | `Documents/DocumentsDropdown.swift` |
+| `DocumentTile` | `DocumentTile.swift` |
+
+### Disclaimer & tip (3)
+
+| Component | Path |
+| --- | --- |
+| `Disclaimer` | `Disclaimer/Disclaimer.swift` |
+| `DisclaimerExample` | `Disclaimer/DisclaimerExample.swift` |
+| `Tip` | `Tip/Tip.swift` |
+
+### Loader, currency, chips, misc (7)
+
+| Component | Path |
+| --- | --- |
+| `AnimatedLoader` | `Loader/AnimatedLoader.swift` |
+| `AnimatedLoaderExample` | `Loader/AnimatedLoaderExample.swift` |
+| `CurrencyText` | `CurrencyText/CurrencyText.swift` |
+| `FilterChip` | `FilterChip/FilterChip.swift` |
+| `LeafIcon` | `LeafIcon.swift` |
+| `TabLabel` | `TabLabel.swift` |
+
+Total component-source files: **69**.
+
+### View extensions (1)
+
+| Extension | Path | Purpose |
+| --- | --- | --- |
+| `View+ResizableSheet` | `Extensions/View+ResizableSheet.swift` | `.resizableSheet(isPresented:cornerRadius:showsDragIndicator:onDismiss:content:)` and `.resizableSheet(item:…)`. Drop-in replacement for `.sheet(...)` that measures content with a private PreferenceKey + GeometryReader and binds the result into `.presentationDetents([.height(...)])`. Animates as the inner content's height changes. |
+
+---
+
+## 2. Networking — Core stack
+
+`Networking/Sources/Networking/Core/`. The `RequestType` protocol seam landed in commit `c0ae96e`. Public seam: do not change without consulting `Networking/AGENTS.md`.
+
+| File | Role |
+| --- | --- |
+| `API.swift` | `enum API { case backendCore, supabaseEdge }` |
+| `RequestType.swift` | The protocol every endpoint conforms to |
+| `HTTPMethod.swift` | `enum HTTPMethod { case get, post, put, patch, delete }` |
+| `AuthStrategy.swift` | `enum AuthStrategy { case none, anon, user }` |
+| `RequestContext.swift` | Composes `RequestType` + `AuthStrategy` + dependencies |
+| `RequestBuilder.swift` | Constructs `URLRequest` from an endpoint |
+| `NetworkClient.swift` | Public client protocol (four `request(...)` overloads) |
+| `DefaultNetworkClient.swift` | Concrete client (URLSession-backed) |
+| `Dependencies/AuthTokenProvider.swift` | Resolves bearer / apikey at call time |
+| `Dependencies/BackendConfig.swift` | Per-environment hosts |
+| `Interceptors/RequestInterceptor.swift` | Middleware protocol |
+| `Interceptors/SupabaseAuthInterceptor.swift` | Injects `Authorization` + `apikey` |
+| `Performers/ResponsePerformer.swift` | Middleware protocol for responses |
+| `Performers/LogoutOnUnauthorizedPerformer.swift` | Posts `Notification.Name.userShouldLogOut` on 401 |
+| `Performers/LogoutSink.swift` | Bridges the notification to the host app |
+
+---
+
+## 3. Networking — Services (5)
+
+`Networking/Sources/Networking/`. All services are `@MainActor` singletons. Consumers (Views, ViewModels) talk only through these — never `import Supabase` at a call site.
+
+| Service | Path | Role |
+| --- | --- | --- |
+| `SupabaseClientManager` | `SupabaseClient.swift` | The one and only `SupabaseClient` instance |
+| `AuthService` | `AuthService.swift` | Sign up / sign in / OAuth bridge / `extractErrorMessage(from:)` |
+| `DatabaseService` | `DatabaseService.swift` | PostgREST CRUD wrappers |
+| `PropertiesService` | `PropertiesService.swift` | Listings, filters, favourites, polygon areas |
+| `EdgeFunctionsService` | `EdgeFunctionsService.swift` | Façade over the `RequestType` endpoints + legacy `invokeBackendCore` for un-migrated KYC v1 / user-prefs / countries |
+
+Top-level namespace exposed to the app: `Networking.swift` exports `auth`, `database`, `edgeFunctions`.
+
+---
+
+## 4. Networking — Endpoints (21)
+
+`Networking/Sources/Networking/Core/Requests/<Group>/<Name>Endpoint.swift`. Each conforms to `RequestType`; the matching façade method lives on `EdgeFunctionsService`. Add via `/new-endpoint <Name>`.
+
+### Cart (4)
+- `AddCartItemEndpoint`
+- `ListCartItemsEndpoint`
+- `DeleteCartItemEndpoint`
+- `ClearCartEndpoint`
+
+### Deposits (2)
+- `CreateDepositEndpoint`
+- `GetTapDepositEndpoint`
+
+### KYC (2)
+- `CreateKycEddSessionEndpoint`
+- `GetKycStatusEndpoint`
+
+### Orders (5)
+- `CreateOrderEndpoint`
+- `CreateCheckoutEndpoint`
+- `GetOrderEndpoint`
+- `ListOrdersEndpoint`
+- `CancelOrderEndpoint`
+
+### Properties (1)
+- `RecordPropertyClickEndpoint`
+
+### SavedCards (4)
+- `CreateSavedCardEndpoint`
+- `ListSavedCardsEndpoint`
+- `GetSavedCardEndpoint`
+- `DeleteSavedCardEndpoint`
+
+### Terms (2)
+- `GetCurrentTermsEndpoint`
+- `AcceptTermsEndpoint`
+
+### Wallet (1)
+- `ListWalletTransactionsEndpoint`
+
+---
+
+## 5. Networking — Models (14 files; ≈ 60 public types)
+
+`Networking/Sources/Networking/Models/`. Codable, immutable, one logical surface per file.
+
+| File | Public types (selected) |
+| --- | --- |
+| `BackendCoreCommon.swift` | `MoneyValue`, `ExchangedMoneyValue`, `PositiveAedMoneyValue` (typealias), `PositiveWholeAedMoneyValue` (typealias), `DepositPaymentSource`, `CheckoutPaymentSource`, `PspInstructionsDto`, `WireInstructionsDto` |
+| `CartItem.swift` | `AddCartItemRequest`, `InvestmentPropertySummaryDto`, `InvestmentFundingDto`, `InvestmentEligibilityDto`, `CartItemDetailedDto` |
+| `Deposits.swift` | `CreateDepositRequest`, `CreateDepositResponse`, `TapDepositDto` |
+| `Favorite.swift` | `Favorite` |
+| `Order.swift` | `CreateOrderRequest`, `CreateCheckoutRequest`, `CreateCheckoutResponse`, `PaymentDto`, `InvestmentDetailedDto`, `OrderDetailedDto` |
+| `Profile.swift` | `Profile`, `KYCState`, `KYCStatus` |
+| `PropertiesAPIResponse.swift` | `PropertiesListResponse`, `PropertyCardAPI`, `PropertyBadges`, `PropertyCardCustomBadge`, `PropertyCardBadgeData`, `PropertySpecs`, `PropertyCoords`, `PropertyMetrics` |
+| `Property.swift` | `Property`, `PropertyStatus`, `PropertyClassification`, `PropertyImage`, `PropertyLocation`, `PropertyLocationExtent` |
+| `PropertyDetailsAPIResponse.swift` | `PropertyDetailsAPI`, `PropertyDescriptions`, `PropertyMediaDetails`, `PropertyLocationDetails`, `PropertyLocationExtentPoint`, `PropertyFundingDetails`, `PropertyTimeline`, `PropertyTimelineEvent` |
+| `PropertyInvestmentResponse.swift` | `PropertyInvestmentResponse`, `YourShareData` |
+| `SavedCard.swift` | `SaveCardRequest`, `TapSavedCardDto` |
+| `Terms.swift` | `TermsResponse`, `AcceptTermsResponse` |
+| `Wallet.swift` | `Wallet`, `Investment`, `InvestmentStatus`, `LedgerTransaction`, `TransactionType`, `TransactionStatus`, `DepositIntent`, `DepositMethod` |
+| `WalletTransactionDto.swift` | `WalletTransactionDto`, `GetWalletTransactionsResponse`, `BackendTransactionType`, `BackendTransactionState`, `WalletTransactionUserDirection` |
+
+---
+
+## 6. Payments — local SPM + Arvo wiring
+
+Local SPM at `Payments/`, sibling of `Networking/` and `DesignSystem/`. Two products: pure-Swift domain layer and a UIKit/Tap-bound infrastructure layer. The composition root and view-models live in the Arvo app target.
+
+### `PaymentsDomain` — pure Swift, no framework imports
+
+| Category | Types |
+| --- | --- |
+| Entities | `SavedCard`, `DepositOutcome`, `ThreeDSChallenge` |
+| Value objects | `CardToken`, `ApplePayTokenData`, `IdempotencyKey`, `CardBrand`, `PaymentMethodSelection`, `PaymentSource`, `DomainMoneyValue` |
+| Errors | `PaymentError` |
+| Ports | `SavedCardRepository`, `DepositRepository`, `CardTokenizationGateway`, `ApplePayTokenizationGateway`, `PaymentSourceProvider`, `ThreeDSChallengePresenter`, `IdempotencyKeyGenerator` |
+| Use cases | `AddSavedCardUseCase`, `MakeDepositUseCase`, `ListSavedCardsUseCase`, `DeleteSavedCardUseCase`, `PollSavedCardVerificationUseCase` |
+
+### `PaymentsInfrastructure` — adapters
+
+Depends on `PaymentsDomain` + `Networking` + `Card-iOS`.
+
+| Category | Types |
+| --- | --- |
+| Repositories | `NetworkSavedCardRepository`, `NetworkDepositRepository` (call `DefaultNetworkClient.shared` directly using `Networking/Core/Requests/SavedCards` and `Deposits` endpoints) |
+| Tokenization | `TapCardSwiftUIView`, `TapCardSwiftUICoordinator`, `TapCardConfigBuilder`, `TapTokenResponseDecoder`, `TapCardTokenizationGateway`, `PassKitApplePayGateway`, `ApplePayButton`, `DefaultPaymentSourceProvider` |
+| Reusable UI | `PayWithNewCardSheet` (Tap form + save toggle), `PaymentMethodPicker` (Apple Pay row + saved cards + Use new card) |
+| 3DS | `ASWebAuthThreeDSChallengePresenter` |
+| Configuration | `TapPaymentsConfiguration` |
+
+### Arvo wallet wiring (in `Arvo/Arvo/`)
+
+| File | Role |
+| --- | --- |
+| `Configuration/TapPaymentsConfig.swift` | Info.plist key resolution (`TapPublicKey`, `TapApplePayMerchantId`, `TapThreeDSCallbackScheme`) |
+| `Wallet/Composition/PaymentsComposition.swift` | Composition root for the use-case graph |
+| `Wallet/Composition/TapCustomerProfileProvider.swift` | Bridges `AuthService.currentUser` + `Profile` row → `TapCustomerProfile` |
+| `Wallet/AddCardViewModel.swift` + `AddCardView.swift` | Saved-card add flow |
+| `Wallet/DepositViewModel.swift` | Deposit flow (covers all 3 source types via `PaymentMethodSelection`) |
+| `Wallet/WalletModels.swift::Card` | Display-only struct (PCI scope-out: no PAN, no CVV) |
+| `Wallet/WalletRepository.swift` | Backed by `ListSavedCardsUseCase` / `DeleteSavedCardUseCase` |
+| `Wallet/ChoosePaymentView.swift` + `PaymentMethodSheet.swift` | Deposit-flow payment chooser (Wire / Apple Pay / saved cards / saved banks) |
+| `Wallet/ManageCardsAndBanksView.swift` + `ManageCardsAndBanksSheet.swift` | Wallet-entry management surface (SAVED BANKS + SAVED DEBIT CARDS only, no Wire / Apple Pay) |
+
+---
+
+## 7. Arvo app — lifecycle & root
+
+| File | Role |
+| --- | --- |
+| `Arvo/Arvo/ArvoApp.swift` | `@main`. Bootstraps `MapTilerConfig.configure()`, `GoogleSignInHelper.shared.configure()`. Handles deep links. |
+| `Arvo/Arvo/AppRootView.swift` | Root SwiftUI scene coordinator |
+| `Arvo/Arvo/Navigation/TabsHolderView.swift` | Tab container; the only place that knows about tab membership |
+
+---
+
+## 8. Navigation — four enums (21 destinations)
+
+`Arvo/Arvo/Navigation/NavigationPaths.swift`. Every routable destination is a case here; never inline a routing decision in a view.
+
+### `PropertiesNavigation` (2 cases)
+- `propertyDetails(propertyCard: PropertyCardModel)`
+- `cart`
+
+### `WalletNavigation` (7 cases)
+- `transactionDetails(transaction: Transaction)`
+- `choosePaymentMethod`
+- `addCard`
+- `addBank`
+- `depositFunds`
+- `cart`
+- `rewards`
+
+### `PortfolioNavigation` (4 cases)
+- `calculator`
+- `chart`
+- `pendingInvestmentDetail`
+- `investmentDetail(investment: PortfolioInvestment)`
+
+### `AccountNavigation` (8 cases)
+- `logIn`
+- `signUp`
+- `forgotPassword`
+- `codeConfirmation`
+- `processing`
+- `termsAndConditions`
+- `testCountryPicker`
+- `currencySelection`
+
+Total navigation destinations: **21**.
+
+---
+
+## 9. Managers & singletons (8)
+
+`@MainActor` singletons for cross-cutting concerns. New managers require explicit user approval (`Arvo/AGENTS.md`).
+
+| Manager | Path | Role |
+| --- | --- | --- |
+| `OnboardingManager` | `Onboarding/OnboardingManager.swift` | 24-step onboarding state machine |
+| `CartManager` | `Properties/Managers/CartManager.swift` | Local cart cache + sync to `EdgeFunctionsService` |
+| `MapTilerManager` | `Properties/Maps/MapTilerManager.swift` | Map lifecycle; `@preconcurrency import MapTilerSDK` |
+| `ClusterManager` | `Properties/Maps/` | Property-pin clustering (separate from MapTilerManager for testability) |
+| `VerificationBannerManager` | `Helpers/VerificationBannerManager.swift` | Observes KYC state for the persistent banner |
+| `ViewedPropertiesManager` | `Utilities/ViewedPropertiesManager.swift` | Local set of seen property IDs |
+| `DebugManager` | `Helpers/DebugManager.swift` | Build-flag driven debug overlays |
+| `GoogleSignInHelper` | `Helpers/GoogleSignInHelper.swift` | Google OIDC wrapper (singleton, not strictly a "Manager") |
+
+Also under `Helpers/`: `ConfettiAnimation.swift` (animation helper, not a singleton-backed manager).
+
+---
+
+## 10. Configuration
+
+`Arvo/Arvo/Configuration/`.
+
+| File | Role |
+| --- | --- |
+| `FeatureFlags.swift` | `FeatureFlags.shared`. Today essentially empty (one TODO comment about MapTiler being the sole provider). Add a flag here, then read it through the namespace — never `Bundle.main.infoDictionary` directly at a call site. |
+| `MapTilerConfig.swift` | API key resolution (env → Info.plist → literal fallback), style URL builders, tile URL builders, geocoding + static-maps helpers. `configure()` is called from `ArvoApp.init`. |
+
+**Known pre-existing item:** `MapTilerConfig.apiKey` carries a 20-character literal fallback. `.gitleaks.toml`'s `maptiler-api-key` rule targets the 32-character format and so does not catch this older format; the Phase-8 security pass should consider tightening either the gitleaks rule or the resolution path (Info.plist-only for Release builds).
+
+---
+
+## 11. Feature roots under `Arvo/Arvo/`
+
+```
+Accounts/         ─ account screens
+Configuration/    ─ FeatureFlags, MapTilerConfig
+Extensions/       ─ Foundation / SwiftUI / UIKit extensions
+Helpers/          ─ ConfettiAnimation, DebugManager, GoogleSignInHelper, VerificationBannerManager
+Navigation/       ─ NavigationPaths, TabsHolderView
+Onboarding/       ─ 24-step flow + per-step views + OnboardingManager + OnboardingViewModel
+                  └ Steps/  (≈ 26 *.swift files)
+                  └ Components/
+Portfolio/        ─ portfolio listing + investment detail + calculator
+Properties/       ─ listings, detail, map, cart, filter
+                  ├ Models/  Services/  Managers/  Maps/  Cart/
+Rewards/          ─ rewards screen
+SupportingFiles/  ─ Assets.xcassets, Info.plist, *.lproj/Localizable.strings
+Utilities/        ─ ViewedPropertiesManager + small helpers
+Wallet/           ─ payment methods, deposits, transactions
+
+temp_scan/        ─ scratch directory; treat as deletable. Confirm safe to remove in a separate task.
+```
+
+---
+
+## 12. Localization keys — en.lproj (19 keys, only shipping locale)
+
+`Arvo/Arvo/SupportingFiles/en.lproj/Localizable.strings`. **The project is English-only.** Earlier locales (ar, de, es, pl, uk) were removed from `knownRegions` in the Xcode project; the directories are deleted. The pre-edit hook (`.claude/hooks/pre-edit.sh`) + `scripts/localize-audit.sh` still enforce that the configured locale set stays in parity (today: trivially en-with-itself). Add via `localization-agent` — re-adding a locale is one variable change (`ARVO_LOCALIZE_LANGS`).
+
+### Tab labels (6)
+- `app_title`
+- `properties_tab`
+- `wallet_tab`
+- `portfolio_tab`
+- `rewards_tab`
+- `account_tab`
+
+### Filter button labels (4)
+- `filter_high_yield`
+- `filter_capital_appreciation`
+- `filter_balanced`
+- `filter_clear_all`
+
+### Primary button labels (5)
+- `primary_button_continue`
+- `primary_button_cancel`
+- `primary_button_save`
+- `primary_button_delete`
+- `primary_button_confirm`
+
+### Primary button preview labels (2)
+- `primary_button_mint`
+- `primary_button_portfolio`
+
+### Filter button preview labels (2)
+- `filter_preview_not_active`
+- `filter_preview_active`
+
+### Parity status (current)
+
+| lproj | Status | Keys |
+| --- | --- | --- |
+| `en` | only shipping locale | 19 |
+
+`scripts/localize-audit.sh` is green. `knownRegions` in `Arvo/Arvo.xcodeproj/project.pbxproj` now lists `en` and `Base` only (plus the historical `"en 2"` placeholder that was already there).
+
+---
+
+## 13. Phase status snapshot
+
+Cross-cutting items the audit / orchestrator subagents are expected to see today. Not bugs to fix in this rewrite — context so future runs know what is pre-existing vs newly introduced.
+
+- **Build:** green via `scripts/build.sh` (xcodebuild against iOS Simulator). Workspace pin is the source of truth; `Networking/Package.resolved` may drift on standalone `swift build` and is treated as advisory.
+- **Tests:** no `Tests/` target wired for any of the three modules yet. `scripts/test.sh` returns green by skip.
+- **Supabase SDK:** workspace pins 2.33.1; `Networking/Package.resolved` resolves 2.36.0; CLAUDE.md §6 mentions 2.36.0. `dependency-auditor` will flag the drift.
+- **Swift language mode:** Swift 5; the build emits `main actor-isolated static property` warnings on `Networking.swift` and `AuthTokenProvider.swift` against `AuthService.shared` / `DatabaseService.shared` / `EdgeFunctionsService.shared`. These become errors when Phase 8 enables `SWIFT_STRICT_CONCURRENCY = complete`.
+- **Localization:** English only. `ar/de/es/pl/uk` lproj directories and `knownRegions` entries were removed after scope was narrowed. Toolchain (localization-agent, pre-edit hook, scripts/localize-audit.sh) stays in place; re-adding a locale is one variable change (`ARVO_LOCALIZE_LANGS`).
+- **`Arvo/Arvo/temp_scan/`** looks like leftover scratch; confirm safe to delete in a separate task.
+- **`MapTilerConfig.apiKey`** literal fallback is in source (20 chars; doesn't trip current `.gitleaks.toml` rule which targets 32-char keys). Consider Info.plist-only resolution for Release builds.
+
+---
+
+## 14. Adding to this map
+
+When you add a Component / Model / Service / Endpoint / NavigationPath case / Manager / FeatureFlag / localization key, update the matching section above in the same change. CLAUDE.md §12 ("Documentation-as-Code") makes the registry update a hard requirement; missing entries cause future `/prepare` runs to "discover" things that already exist, leading to duplication. The `/audit-deps` and `/audit-security` skills cross-reference this file for their `info`-severity baselines.

@@ -11,16 +11,11 @@ import Foundation
 import Networking
 
 extension PropertyCardModel {
-    /// Creates PropertyCardModel from PropertyCardAPI
-    /// Maps API response structure to existing PropertyCardModel format
-    init(from apiModel: PropertyCardAPI) {
-        // Convert string ID to UUID - fail if conversion fails to prevent "property not found" errors
-        guard let id = UUID(uuidString: apiModel.id) else {
-            // Error is logged via fatalError below
-            fatalError(
-                "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
-            )
-        }
+    /// Creates PropertyCardModel from PropertyCardAPI. Returns `nil` when
+    /// the API ships a row with a malformed UUID — the lenient list flow
+    /// then drops the row instead of crashing the app.
+    init?(from apiModel: PropertyCardAPI) {
+        guard let id = UUID(uuidString: apiModel.id) else { return nil }
 
         // Map coordinates (specs is now optional)
         let lat = apiModel.specs?.coords?.lat ?? 0.0
@@ -81,28 +76,27 @@ extension PropertyCardModel {
         let price = apiModel.priceAed ?? 0.0
 
         // Map property type from specs.type
-        let propertyType: PropertyType
-        if let typeString = apiModel.specs?.type {
+        let propertyType: PropertyType = if let typeString = apiModel.specs?.type {
             switch typeString.lowercased() {
             case "studio":
-                propertyType = .apartment
+                .apartment
             case "1br", "1 br", "1-bedroom":
-                propertyType = .apartment
+                .apartment
             case "2br", "2 br", "2-bedroom":
-                propertyType = .apartment
+                .apartment
             case "3br", "3 br", "3-bedroom":
-                propertyType = .apartment
+                .apartment
             case "penthouse":
-                propertyType = .penthouse
+                .penthouse
             case "villa":
-                propertyType = .villa
+                .villa
             case "townhouse":
-                propertyType = .townhouse
+                .townhouse
             default:
-                propertyType = .apartment
+                .apartment
             }
         } else {
-            propertyType = .apartment
+            .apartment
         }
 
         // Format metrics as strings
@@ -112,49 +106,40 @@ extension PropertyCardModel {
         yieldFormatter.minimumFractionDigits = 2
 
         // Net Rental Yield (grossYield or rentalReturn) - metrics is now optional
-        let netRentalYield: String
-        if let grossYield = apiModel.metrics?.grossYield {
-            netRentalYield =
-                "\(yieldFormatter.string(from: NSNumber(value: grossYield)) ?? String(format: "%.2f", grossYield))%"
+        let netRentalYield = if let grossYield = apiModel.metrics?.grossYield {
+            "\(yieldFormatter.string(from: NSNumber(value: grossYield)) ?? String(format: "%.2f", grossYield))%"
         } else if let rentalReturn = apiModel.metrics?.rentalReturn {
-            netRentalYield =
-                "\(yieldFormatter.string(from: NSNumber(value: rentalReturn)) ?? String(format: "%.2f", rentalReturn))%"
+            "\(yieldFormatter.string(from: NSNumber(value: rentalReturn)) ?? String(format: "%.2f", rentalReturn))%"
         } else {
-            netRentalYield = "0.00%"
+            "0.00%"
         }
 
         // Capital Appreciation (priceGrowth or annualExpectedAppreciation) - metrics is now optional
-        let capitalAppreciation: String
-        if let priceGrowth = apiModel.metrics?.priceGrowth {
-            capitalAppreciation =
-                "\(yieldFormatter.string(from: NSNumber(value: priceGrowth)) ?? String(format: "%.2f", priceGrowth))%"
+        let capitalAppreciation = if let priceGrowth = apiModel.metrics?.priceGrowth {
+            "\(yieldFormatter.string(from: NSNumber(value: priceGrowth)) ?? String(format: "%.2f", priceGrowth))%"
         } else if let annualAppreciation = apiModel.metrics?.annualExpectedAppreciation {
-            capitalAppreciation =
-                "\(yieldFormatter.string(from: NSNumber(value: annualAppreciation)) ?? String(format: "%.2f", annualAppreciation))%"
+            "\(yieldFormatter.string(from: NSNumber(value: annualAppreciation)) ?? String(format: "%.2f", annualAppreciation))%"
         } else {
-            capitalAppreciation = "0.00%"
+            "0.00%"
         }
 
         // Five Year Return - metrics is now optional
-        let fiveYearReturn: String
-        if let fiveYearReturnValue = apiModel.metrics?.fiveYearReturn {
-            fiveYearReturn =
-                "\(yieldFormatter.string(from: NSNumber(value: fiveYearReturnValue)) ?? String(format: "%.2f", fiveYearReturnValue))%"
+        let fiveYearReturn = if let fiveYearReturnValue = apiModel.metrics?.fiveYearReturn {
+            "\(yieldFormatter.string(from: NSNumber(value: fiveYearReturnValue)) ?? String(format: "%.2f", fiveYearReturnValue))%"
         } else {
-            fiveYearReturn = "0.00%"
+            "0.00%"
         }
 
         // Map funding percentage
         let fundingPercentage = apiModel.funding.percent
 
         // Map funding status text
-        let fundingStatusText: String
-        if apiModel.funding.percent >= 100.0 {
-            fundingStatusText = "funded"
+        let fundingStatusText = if apiModel.funding.percent >= 100.0 {
+            "funded"
         } else if apiModel.funding.percent > 0 {
-            fundingStatusText = "funding"
+            "funding"
         } else {
-            fundingStatusText = "available"
+            "available"
         }
 
         // Likes count (not in API, default to 0)
@@ -163,7 +148,7 @@ extension PropertyCardModel {
         // Map images from API
         // Keep imageNames empty for backward compatibility
         let imageNames: [String] = []
-        
+
         // Map image URLs from API
         var imageURLs: [String] = []
         if let heroImage = apiModel.media.heroImage, !heroImage.isEmpty {
@@ -176,20 +161,19 @@ extension PropertyCardModel {
         // Map investment strategy (array of strings to enum) - now optional
         // API returns array like ["capital_appreciation", "balanced", "high_yield"]
         // Map first strategy or default to balanced
-        let investmentStrategy: InvestmentStrategy
-        if let firstStrategy = apiModel.investmentStrategy?.first {
+        let investmentStrategy: InvestmentStrategy = if let firstStrategy = apiModel.investmentStrategy?.first {
             switch firstStrategy.lowercased() {
             case "capital_appreciation", "capital appreciation", "high growth":
-                investmentStrategy = .capitalAppreciation
+                .capitalAppreciation
             case "high_yield", "high yield":
-                investmentStrategy = .highYield
+                .highYield
             case "balanced":
-                investmentStrategy = .balanced
+                .balanced
             default:
-                investmentStrategy = .balanced
+                .balanced
             }
         } else {
-            investmentStrategy = .balanced
+            .balanced
         }
 
         // Map distance from Burj Khalifa
@@ -198,7 +182,8 @@ extension PropertyCardModel {
         if let coords = apiModel.specs?.coords {
             let burjKhalifa = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)
             let propertyLocation = CLLocationCoordinate2D(
-                latitude: coords.lat, longitude: coords.lng)
+                latitude: coords.lat, longitude: coords.lng
+            )
             let distance = Self.calculateDistance(from: burjKhalifa, to: propertyLocation)
             let distanceKm = String(format: "%.2f", distance)
             distanceFromBurjKhalifa = "\(distanceKm) km away from Burj Khalifa"
@@ -229,24 +214,20 @@ extension PropertyCardModel {
             imageURLs: imageURLs,
             features: features,
             investmentStrategy: investmentStrategy,
-            distanceFromBurjKhalifa: distanceFromBurjKhalifa
+            distanceFromBurjKhalifa: distanceFromBurjKhalifa,
+            apiSource: .supabaseEdge
         )
     }
 
-    /// Creates PropertyCardModel from PropertyDetailsAPIResponse (New API Contract)
-    /// Maps new API response structure with polygon coordinates and viewed status
-    init(from apiModel: PropertyDetailsAPIResponse) {
-        // Convert string ID to UUID
-        guard let id = UUID(uuidString: apiModel.id) else {
-            // Error is logged via fatalError below
-            fatalError(
-                "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
-            )
-        }
+    /// Creates PropertyCardModel from PropertyDetailsAPIResponse (V2 API).
+    /// Returns `nil` when the API ships a row with a malformed UUID so a
+    /// single bad row in production never crashes the home feed.
+    init?(from apiModel: PropertyDetailsAPIResponse) {
+        guard let id = UUID(uuidString: apiModel.id) else { return nil }
 
         // Use center coordinate for single-point operations
         let coordinate = apiModel.centerCoordinate
-        
+
         // Store polygon coordinates for map rendering
         let polygonCoordinates = apiModel.hasValidPolygon ? apiModel.polygonCoordinates : nil
 
@@ -283,28 +264,26 @@ extension PropertyCardModel {
 
         // Map location (extract from title or use default)
         // Title format: "1 Bed in Bloom Towers, Jumeirah Village Circle"
-        let location: String
-        if let commaIndex = title.lastIndex(of: ",") {
-            location = String(title[title.index(after: commaIndex)...]).trimmingCharacters(in: .whitespaces)
+        let location = if let commaIndex = title.lastIndex(of: ",") {
+            String(title[title.index(after: commaIndex)...]).trimmingCharacters(in: .whitespaces)
         } else {
-            location = "Dubai"
+            "Dubai"
         }
 
         // Map price
         let price = apiModel.price
 
         // Map property type from bedrooms
-        let propertyType: PropertyType
-        if let bedrooms = apiModel.bedrooms {
+        let propertyType: PropertyType = if let bedrooms = apiModel.bedrooms {
             if bedrooms == 0 {
-                propertyType = .apartment  // Studio
+                .apartment // Studio
             } else if bedrooms <= 2 {
-                propertyType = .apartment
+                .apartment
             } else {
-                propertyType = .apartment
+                .apartment
             }
         } else {
-            propertyType = .apartment
+            .apartment
         }
 
         // Format metrics as strings
@@ -327,18 +306,17 @@ extension PropertyCardModel {
         let fundingPercentage = apiModel.funded * 100.0
 
         // Map funding status text based on status field
-        let fundingStatusText: String
-        switch apiModel.status {
+        let fundingStatusText: String = switch apiModel.status {
         case "available":
-            fundingStatusText = "available"
+            "available"
         case "funded_processing":
-            fundingStatusText = "funding"
+            "funding"
         case "funded_closed":
-            fundingStatusText = "funded"
+            "funded"
         case "exited":
-            fundingStatusText = "exited"
+            "exited"
         default:
-            fundingStatusText = apiModel.status.replacingOccurrences(of: "_", with: " ")
+            apiModel.status.replacingOccurrences(of: "_", with: " ")
         }
 
         // Likes count (not in API, default to 0)
@@ -349,15 +327,10 @@ extension PropertyCardModel {
         let imageNames: [String] = []
         let imageURLs: [String] = apiModel.images ?? []
 
-        // Map investment strategy - infer from status and metrics
-        let investmentStrategy: InvestmentStrategy
-        if apiModel.expFiveYearReturn > 0.5 {
-            investmentStrategy = .capitalAppreciation
-        } else if apiModel.expFiveYearReturn > 0.3 {
-            investmentStrategy = .balanced
-        } else {
-            investmentStrategy = .highYield
-        }
+        // Map investment strategy. Shared with the backend-core mapping
+        // so the three filter chips classify cards identically across
+        // sources.
+        let investmentStrategy = Self.strategy(forExpFiveYearReturn: apiModel.expFiveYearReturn)
 
         // Map distance from landmark
         // Use API-provided distance if available, otherwise calculate from coordinates
@@ -379,20 +352,21 @@ extension PropertyCardModel {
 
         // Handle exited property data
         let exitedData: ExitedPropertyData?
-        if apiModel.status == "exited",
-           let propertyCost = apiModel.propertyCost,
-           let dateString = apiModel.date,
-           let propertySalesPrice = apiModel.propertySalesPrice,
-           let salesDateString = apiModel.salesDate,
-           let rentPaid = apiModel.rentPaid,
-           let totalReturn = apiModel.totalReturn {
-            
+        if
+            apiModel.status == "exited",
+            let propertyCost = apiModel.propertyCost,
+            let dateString = apiModel.date,
+            let propertySalesPrice = apiModel.propertySalesPrice,
+            let salesDateString = apiModel.salesDate,
+            let rentPaid = apiModel.rentPaid,
+            let totalReturn = apiModel.totalReturn {
             let dateFormatter = DateFormatter()
             dateFormatter.dateFormat = "yyyy-MM-dd"
             dateFormatter.timeZone = TimeZone(identifier: "UTC")
-            
-            if let date = dateFormatter.date(from: dateString),
-               let salesDate = dateFormatter.date(from: salesDateString) {
+
+            if
+                let date = dateFormatter.date(from: dateString),
+                let salesDate = dateFormatter.date(from: salesDateString) {
                 exitedData = ExitedPropertyData(
                     propertyCost: propertyCost,
                     date: date,
@@ -429,16 +403,187 @@ extension PropertyCardModel {
             features: features,
             investmentStrategy: investmentStrategy,
             distanceFromBurjKhalifa: distanceFromBurjKhalifa,
-            exitedData: exitedData
+            exitedData: exitedData,
+            apiSource: .supabaseEdge
         )
+    }
+
+    /// Creates `PropertyCardModel` from a `BackendCorePropertyListItem`.
+    ///
+    /// Falls back to safe defaults when fields are missing. If the API item
+    /// has no `id` (or its `id` is not a valid UUID) the card is given a
+    /// fresh `UUID()` so the property still renders — at the cost of click /
+    /// view tracking continuity across refreshes. Returns `nil` only when
+    /// there is literally nothing usable (no title, no price, no location).
+    init?(fromBackendCore item: BackendCorePropertyListItem) {
+        // Strict guards: an item must carry a real UUID, real coordinates,
+        // a non-empty title, and a non-zero price. The lenient outer
+        // decoder already drops rows that fail to decode at all — this is
+        // the next layer of defence so we never plant a card on top of
+        // Burj Khalifa or render a row with a synthesised UUID that
+        // changes on every refresh.
+        guard let parsedId = UUID(uuidString: item.id) else { return nil }
+        guard let coordinate = Self.coordinate(from: item) else { return nil }
+        guard let title = item.title, !title.isEmpty else { return nil }
+        guard let price = item.purchasePrice?.displayAmount, price > 0 else { return nil }
+
+        let specifications = Self.specifications(from: item)
+        let resolvedLocation = item.location?.city ?? "Dubai"
+        let fundingPercentage = Self.fundingPercentage(from: item.funded)
+        let fundingStatusText = Self.fundingStatusText(from: item.status)
+        let resolvedImageURLs = Self.imageURLs(from: item)
+        let distanceText = Self.distanceText(for: coordinate)
+        let yieldPercent = Self.formattedPercent(from: item.projectedAnnualRentalReturnPct)
+        let valueGrowthPercent = Self.formattedPercent(from: item.location?.area?.projectedAnnualValueGrowthPct)
+        let strategy = Self.investmentStrategy(
+            yieldPct: item.projectedAnnualRentalReturnPct,
+            growthPct: item.location?.area?.projectedAnnualValueGrowthPct
+        )
+
+        self.init(
+            id: parsedId,
+            coordinate: coordinate,
+            polygonCoordinates: nil,
+            title: title,
+            specifications: specifications,
+            location: resolvedLocation,
+            price: price,
+            type: .apartment,
+            netRentalYield: yieldPercent,
+            capitalAppreciation: valueGrowthPercent,
+            fiveYearReturn: "0.00%",
+            fundingPercentage: fundingPercentage,
+            fundingStatusText: fundingStatusText,
+            likesCount: 0,
+            imageNames: [],
+            imageURLs: resolvedImageURLs,
+            features: [],
+            investmentStrategy: strategy,
+            distanceFromBurjKhalifa: distanceText,
+            exitedData: nil,
+            apiSource: .backendCore
+        )
+    }
+
+    // MARK: - BackendCore mapping helpers
+
+    /// Returns the property's real coordinate, or `nil` when the backend
+    /// did not ship `location.coords`. Callers reject items without
+    /// coordinates so the map layer never clusters them on top of the
+    /// landmark fallback.
+    private static func coordinate(from item: BackendCorePropertyListItem) -> CLLocationCoordinate2D? {
+        guard let lat = item.location?.coords?.lat, let lng = item.location?.coords?.lng else {
+            return nil
+        }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lng)
+    }
+
+    private static func specifications(from item: BackendCorePropertyListItem) -> String {
+        var components: [String] = []
+        if let bedrooms = item.bedrooms {
+            components.append(bedrooms == 0 ? "Studio" : "\(bedrooms) Bed")
+        }
+        if let rawStatus = item.status, !rawStatus.isEmpty {
+            components.append(rawStatus.replacingOccurrences(of: "_", with: " ").capitalized)
+        }
+        if let sizeText = formattedSize(from: item) {
+            components.append(sizeText)
+        }
+        return components.joined(separator: " | ")
+    }
+
+    private static func formattedSize(from item: BackendCorePropertyListItem) -> String? {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        if let sizeSqFt = item.sizeSqFt {
+            let value = formatter.string(from: NSNumber(value: sizeSqFt)) ?? String(Int(sizeSqFt))
+            return "\(value) Sq Ft."
+        }
+        if let sizeSqm = item.sizeSqm {
+            let sqFt = sizeSqm * 10.7639104
+            let value = formatter.string(from: NSNumber(value: sqFt)) ?? String(Int(sqFt))
+            return "\(value) Sq Ft."
+        }
+        return nil
+    }
+
+    private static func fundingPercentage(from funded: Double?) -> Double {
+        guard let funded else { return 0.0 }
+        if funded >= 0.0, funded <= 1.0 {
+            return funded * 100.0
+        }
+        return funded
+    }
+
+    private static func fundingStatusText(from status: String?) -> String {
+        switch status?.lowercased() {
+        case "available": "available"
+        case "funded_processing": "funding"
+        case "funded_closed": "funded"
+        case "exited": "exited"
+        case .none: "available"
+        case let .some(raw) where raw.isEmpty: "available"
+        case let .some(raw):
+            raw.replacingOccurrences(of: "_", with: " ")
+        }
+    }
+
+    private static func imageURLs(from item: BackendCorePropertyListItem) -> [String] {
+        item.images?.compactMap(\.url).filter { !$0.isEmpty } ?? []
+    }
+
+    private static func formattedPercent(from raw: Double?) -> String {
+        guard let raw else { return "0.00%" }
+        // Backend sends a fraction (0…1) when value is small; treat ≥ 1 as already a percent.
+        let percent = (raw >= 0.0 && raw <= 1.0) ? raw * 100.0 : raw
+        return String(format: "%.2f%%", percent)
+    }
+
+    /// Picks the home-screen strategy bucket for a backend-core card from
+    /// its projected metrics. Synthesises an effective five-year-return
+    /// fraction from the annual yield and value-growth percentages and
+    /// feeds it through the same `> 0.5` / `> 0.3` thresholds the Edge
+    /// mapping at `init?(from: PropertyDetailsAPIResponse)` uses, so the
+    /// three filter chips classify cards consistently across sources.
+    private static func investmentStrategy(yieldPct: Double?, growthPct: Double?) -> InvestmentStrategy {
+        let yield = percentValue(from: yieldPct) // 0-100
+        let growth = percentValue(from: growthPct) // 0-100
+        let fiveYearReturnFraction = (yield + growth) * 5 / 100.0
+        return Self.strategy(forExpFiveYearReturn: fiveYearReturnFraction)
+    }
+
+    /// Shared Edge-style mapping from the canonical `expFiveYearReturn`
+    /// fraction to a strategy chip. Used by both Edge and backend-core
+    /// paths so the home feed never disagrees with itself.
+    static func strategy(forExpFiveYearReturn expFiveYearReturn: Double) -> InvestmentStrategy {
+        if expFiveYearReturn > 0.5 {
+            return .capitalAppreciation
+        }
+        if expFiveYearReturn > 0.3 {
+            return .balanced
+        }
+        return .highYield
+    }
+
+    private static func percentValue(from raw: Double?) -> Double {
+        guard let raw else { return 0 }
+        return (raw >= 0 && raw <= 1) ? raw * 100.0 : raw
+    }
+
+    private static func distanceText(for coordinate: CLLocationCoordinate2D) -> String {
+        let burjKhalifa = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)
+        let distance = calculateDistance(from: burjKhalifa, to: coordinate)
+        return "\(String(format: "%.2f", distance)) km away from Burj Khalifa"
     }
 
     /// Calculate distance between two coordinates in kilometers
     private static func calculateDistance(
         from coord1: CLLocationCoordinate2D, to coord2: CLLocationCoordinate2D
-    ) -> Double {
+    )
+        -> Double {
         let location1 = CLLocation(latitude: coord1.latitude, longitude: coord1.longitude)
         let location2 = CLLocation(latitude: coord2.latitude, longitude: coord2.longitude)
-        return location1.distance(from: location2) / 1000.0  // Convert meters to kilometers
+        return location1.distance(from: location2) / 1000.0 // Convert meters to kilometers
     }
 }

@@ -403,6 +403,32 @@ public class EdgeFunctionsService: ObservableObject {
         try await client.request(request: AcceptTermsEndpoint(), responseType: AcceptTermsResponse.self)
     }
 
+    // MARK: - Properties (backend-core)
+
+    /// List properties from Arvo backend-core. Optional `city` filter.
+    /// Mirrors `GET /properties?page&limit&city`.
+    public func listProperties(
+        page: Int = 1,
+        limit: Int = 100,
+        city: String? = nil
+    ) async throws -> BackendCorePropertiesListResponse {
+        try await client.request(
+            request: ListPropertiesEndpoint(page: page, limit: limit, city: city),
+            responseType: BackendCorePropertiesListResponse.self
+        )
+    }
+
+    /// Fetch a single property by id from Arvo backend-core.
+    /// Mirrors `GET /properties/{propertyId}`.
+    public func getBackendCorePropertyDetails(
+        propertyId: UUID
+    ) async throws -> BackendCorePropertyDetails {
+        try await client.request(
+            request: GetPropertyDetailsEndpoint(propertyId: propertyId),
+            responseType: BackendCorePropertyDetails.self
+        )
+    }
+    
     // MARK: - Property analytics (backend-core)
 
     /// Record a property detail-view click for the authenticated user.
@@ -732,7 +758,9 @@ public class EdgeFunctionsService: ObservableObject {
                 throw EdgeFunctionError.invalidResponse("Backend core URL is not configured for this environment")
             }
             let fullURL = "\(baseURL)\(path)"
+            #if DEBUG
             print("📞 EdgeFunctionsService - Calling backend core: \(method) \(fullURL)")
+            #endif
 
             guard let url = URL(string: fullURL) else {
                 throw EdgeFunctionError.invalidResponse("Invalid URL: \(fullURL)")
@@ -752,20 +780,26 @@ public class EdgeFunctionsService: ObservableObject {
             if let body = body, (method == "POST" || method == "PUT" || method == "PATCH") {
                 let jsonData = try JSONSerialization.data(withJSONObject: body)
                 request.httpBody = jsonData
+                #if DEBUG
                 print("   - Request body: \(String(data: jsonData, encoding: .utf8) ?? "nil")")
+                #endif
             }
 
             let (data, response) = try await URLSession.shared.data(for: request)
 
             let rawBody = String(data: data, encoding: .utf8) ?? "<non-utf8>"
+            #if DEBUG
             print("   - Response [\(method) \(path)]: \(rawBody.prefix(500))")
+            #endif
 
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw EdgeFunctionError.networkError("Invalid response type")
             }
 
             guard (200...299).contains(httpResponse.statusCode) else {
+                #if DEBUG
                 print("❌ EdgeFunctionsService - HTTP \(httpResponse.statusCode): \(rawBody)")
+                #endif
                 throw EdgeFunctionError.httpError(statusCode: httpResponse.statusCode, body: rawBody)
             }
 
@@ -776,18 +810,24 @@ public class EdgeFunctionsService: ObservableObject {
             do {
                 result = try decoder.decode(T.self, from: data)
             } catch {
+                #if DEBUG
                 print("❌ EdgeFunctionsService - Decode failed for \(T.self): \(error)")
                 print("   - Raw body was: \(rawBody.prefix(1000))")
+                #endif
                 throw error
             }
+            #if DEBUG
             print("✅ EdgeFunctionsService - Backend core \(method) \(path) succeeded")
+            #endif
             isLoading = false
             return result
         } catch {
             isLoading = false
             let errorMsg = "Failed to call backend core \(method) \(path): \(error.localizedDescription)"
             errorMessage = errorMsg
+            #if DEBUG
             print("❌ EdgeFunctionsService - \(errorMsg)")
+            #endif
             throw error
         }
     }

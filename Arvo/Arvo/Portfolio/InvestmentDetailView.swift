@@ -301,8 +301,9 @@ struct InvestmentDetailView: View {
 
         if let propertyId = investment.propertyId,
            let response = try? await PropertiesService.shared.fetchPropertiesListV2(),
-           let match = response.data.first(where: { UUID(uuidString: $0.id) == propertyId }) {
-            propertiesPath = [.propertyDetails(propertyCard: PropertyCardModel(from: match))]
+           let match = response.data.first(where: { UUID(uuidString: $0.id) == propertyId }),
+           let card = PropertyCardModel(from: match) {
+            propertiesPath = [.propertyDetails(propertyCard: card)]
         }
         generalSelectedTab = .properties
         dismiss()

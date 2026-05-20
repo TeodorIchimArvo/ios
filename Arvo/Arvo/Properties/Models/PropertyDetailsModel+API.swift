@@ -10,17 +10,15 @@ import Foundation
 import Networking
 
 extension PropertyDetailsModel {
-    /// Creates PropertyDetailsModel from PropertyDetailsAPI
-    /// Maps API response structure to existing PropertyDetailsModel format
-    init(from apiModel: PropertyDetailsAPI) {
-        // Convert string ID to UUID - fail if conversion fails to prevent "property not found" errors
+    /// Creates PropertyDetailsModel from PropertyDetailsAPI. Returns `nil`
+    /// when the API ships a malformed UUID instead of crashing the app —
+    /// callers fall back to mock data when this happens.
+    init?(from apiModel: PropertyDetailsAPI) {
         guard let id = UUID(uuidString: apiModel.id) else {
             print(
                 "❌ PropertyDetailsModel+API: Failed to convert property ID '\(apiModel.id)' to UUID"
             )
-            fatalError(
-                "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
-            )
+            return nil
         }
 
         // Map name from title
@@ -51,13 +49,14 @@ extension PropertyDetailsModel {
 
         // Calculate days left from timeline events
         var daysLeft = 0
-        if let firstUpcomingEvent = apiModel.funding.timeline.events.first(where: { event in
-            // Find first event with date in the future
-            if let eventDate = Self.parseDate(event.date) {
-                return eventDate > Date()
-            }
-            return false
-        }) {
+        if
+            let firstUpcomingEvent = apiModel.funding.timeline.events.first(where: { event in
+                // Find first event with date in the future
+                if let eventDate = Self.parseDate(event.date) {
+                    return eventDate > Date()
+                }
+                return false
+            }) {
             if let eventDate = Self.parseDate(firstUpcomingEvent.date) {
                 let calendar = Calendar.current
                 let components = calendar.dateComponents([.day], from: Date(), to: eventDate)
@@ -67,7 +66,7 @@ extension PropertyDetailsModel {
 
         let fundingStatus = FundingStatus(
             currentInvestors: apiModel.funding.investors,
-            targetInvestors: apiModel.funding.investors,  // API doesn't have target, use current
+            targetInvestors: apiModel.funding.investors, // API doesn't have target, use current
             percentageFunded: percentageFunded,
             daysLeft: daysLeft,
             totalInvestors: apiModel.funding.investors
@@ -114,9 +113,9 @@ extension PropertyDetailsModel {
                         let titleLower = group.title.lowercased()
                         if titleLower.contains("ownership") || titleLower.contains("title") {
                             return .ownership
-                        } else if titleLower.contains("valuation")
-                            || titleLower.contains("appraisal")
-                        {
+                        } else if
+                            titleLower.contains("valuation")
+                            || titleLower.contains("appraisal") {
                             return .valuation
                         } else if titleLower.contains("inspection") {
                             return .inspection
@@ -135,7 +134,8 @@ extension PropertyDetailsModel {
                             subtitle: group.title,
                             type: documentType,
                             url: signedUrl
-                        ))
+                        )
+                    )
                 }
             }
         }
@@ -172,8 +172,9 @@ extension PropertyDetailsModel {
                         $0.event.status == .inProgress
                     })
 
-                    if let inProgressIdx = firstInProgressIndex,
-                       let currentIdx = currentIndex {
+                    if
+                        let inProgressIdx = firstInProgressIndex,
+                        let currentIdx = currentIndex {
                         if currentIdx < inProgressIdx {
                             return .completed
                         }
@@ -188,8 +189,9 @@ extension PropertyDetailsModel {
                     if eventDate < Date() {
                         return .completed
                     }
-                    if let firstFuture = sortedEvents.first(where: { $0.date > Date() }),
-                       firstFuture.event.date == event.date {
+                    if
+                        let firstFuture = sortedEvents.first(where: { $0.date > Date() }),
+                        firstFuture.event.date == event.date {
                         return .inProgress
                     }
                     return .upcoming
@@ -200,7 +202,8 @@ extension PropertyDetailsModel {
                         title: event.label,
                         date: eventDate,
                         status: status
-                    ))
+                    )
+                )
             }
         }
         let timeline = timelineItems.sorted { $0.date < $1.date }
@@ -212,7 +215,7 @@ extension PropertyDetailsModel {
             targetReturn: apiModel.funding.fiveYearReturn ?? apiModel.financials.est5YearReturn
                 ?? 50.0,
             description:
-                "Long-term hold strategy focusing on rental income accumulation with strategic exit timing"
+            "Long-term hold strategy focusing on rental income accumulation with strategic exit timing"
         )
 
         // Map description
@@ -230,23 +233,21 @@ extension PropertyDetailsModel {
             highlights.isEmpty ? ["Premium location", "Modern amenities"] : highlights
 
         // Map property type
-        let propertyType: String
-        if let bedrooms = apiModel.bedrooms {
+        let propertyType = if let bedrooms = apiModel.bedrooms {
             if bedrooms == 0 {
-                propertyType = "Studio"
+                "Studio"
             } else {
-                propertyType = "\(bedrooms)BR"
+                "\(bedrooms)BR"
             }
         } else {
-            propertyType = "Property"
+            "Property"
         }
 
         // Map status
-        let status: String
-        if let rented = apiModel.rented {
-            status = rented ? "Rented" : "Available"
+        let status: String = if let rented = apiModel.rented {
+            rented ? "Rented" : "Available"
         } else {
-            status = apiModel.status.replacingOccurrences(of: "_", with: " ").capitalized
+            apiModel.status.replacingOccurrences(of: "_", with: " ").capitalized
         }
 
         // Map size (in sq. ft.)
@@ -258,9 +259,9 @@ extension PropertyDetailsModel {
         if let distanceKm = apiModel.location.distanceToLandmarkKm {
             distanceFromLandmark = String(format: "%.2f", distanceKm)
             landmark = apiModel.location.landmark ?? "Landmark"
-        } else if let mapLat = apiModel.location.mapLat,
-            let mapLng = apiModel.location.mapLng
-        {
+        } else if
+            let mapLat = apiModel.location.mapLat,
+            let mapLng = apiModel.location.mapLng {
             let burjKhalifa = CLLocationCoordinate2D(latitude: 25.1972, longitude: 55.2744)
             let propertyLocation = CLLocationCoordinate2D(latitude: mapLat, longitude: mapLng)
             let distance = Self.calculateDistance(from: burjKhalifa, to: propertyLocation)
@@ -287,8 +288,8 @@ extension PropertyDetailsModel {
         // Average investment from funding section
         let averageInvestment =
             apiModel.funding.averageInvestment
-            ?? (apiModel.funding.investors > 0 && apiModel.funding.fundedAmount > 0
-                ? apiModel.funding.fundedAmount / Double(apiModel.funding.investors) : 5000.0)
+                ?? (apiModel.funding.investors > 0 && apiModel.funding.fundedAmount > 0
+                    ? apiModel.funding.fundedAmount / Double(apiModel.funding.investors) : 5000.0)
 
         // Annual gross yield from financials (use rental return percentage, not monetary amount)
         let annualGrossYield =
@@ -343,28 +344,25 @@ extension PropertyDetailsModel {
         return formatter.date(from: dateString)
     }
 
-    /// Creates PropertyDetailsModel from PropertyDetailsAPIResponse (New API Contract)
-    /// Maps new API response structure with polygon coordinates
-    init(from apiModel: PropertyDetailsAPIResponse) {
-        // Convert string ID to UUID
+    /// Creates PropertyDetailsModel from PropertyDetailsAPIResponse (V2).
+    /// Returns `nil` when the API ships a malformed UUID instead of
+    /// crashing the app — the detail screen drops back to mock data.
+    init?(from apiModel: PropertyDetailsAPIResponse) {
         guard let id = UUID(uuidString: apiModel.id) else {
             print(
                 "❌ PropertyDetailsModel+API: Failed to convert property ID '\(apiModel.id)' to UUID"
             )
-            fatalError(
-                "Invalid property ID format: \(apiModel.id). Property ID must be a valid UUID string."
-            )
+            return nil
         }
 
         // Map name from title
         let name = apiModel.title
 
         // Map location (extract from title or use default)
-        let location: String
-        if let commaIndex = apiModel.title.lastIndex(of: ",") {
-            location = String(apiModel.title[apiModel.title.index(after: commaIndex)...]).trimmingCharacters(in: .whitespaces)
+        let location = if let commaIndex = apiModel.title.lastIndex(of: ",") {
+            String(apiModel.title[apiModel.title.index(after: commaIndex)...]).trimmingCharacters(in: .whitespaces)
         } else {
-            location = "Dubai"
+            "Dubai"
         }
 
         // Map images - not available in new API structure, use empty array
@@ -377,18 +375,17 @@ extension PropertyDetailsModel {
         let currency = "AED"
 
         // Map investment type - infer from metrics
-        let investmentType: InvestmentType
-        if apiModel.expFiveYearReturn > 0.5 {
-            investmentType = .capitalAppreciation
+        let investmentType: InvestmentType = if apiModel.expFiveYearReturn > 0.5 {
+            .capitalAppreciation
         } else if apiModel.expFiveYearReturn > 0.3 {
-            investmentType = .balanced
+            .balanced
         } else {
-            investmentType = .highYield
+            .highYield
         }
 
         // Map funding status
         let percentageFunded = apiModel.funded * 100.0
-        
+
         // Calculate days left - not available in new API, use 0
         let daysLeft = 0
 
@@ -401,8 +398,8 @@ extension PropertyDetailsModel {
         )
 
         // Map key metrics
-        let expectedReturn = apiModel.expFiveYearReturn * 100.0  // Convert to percentage
-        
+        let expectedReturn = apiModel.expFiveYearReturn * 100.0 // Convert to percentage
+
         // Calculate price per share (simplified)
         let pricePerShare = apiModel.investors.map { investors in
             investors > 0 ? apiModel.price / Double(investors) : 0.0
@@ -418,9 +415,9 @@ extension PropertyDetailsModel {
 
         let keyMetrics = KeyMetrics(
             expectedReturn: expectedReturn,
-            rentalYield: 0.0,  // Not available in new API
-            netRoi: 0.0,  // Not available in new API
-            growthRate: 0.0,  // Not available in new API
+            rentalYield: 0.0, // Not available in new API
+            netRoi: 0.0, // Not available in new API
+            growthRate: 0.0, // Not available in new API
             pricePerShare: pricePerShare,
             totalShares: totalShares,
             minInvestment: minInvestment,
@@ -448,15 +445,14 @@ extension PropertyDetailsModel {
         let highlights: [String] = []
 
         // Map property type
-        let propertyType: String
-        if let bedrooms = apiModel.bedrooms {
+        let propertyType = if let bedrooms = apiModel.bedrooms {
             if bedrooms == 0 {
-                propertyType = "Studio"
+                "Studio"
             } else {
-                propertyType = "\(bedrooms)BR"
+                "\(bedrooms)BR"
             }
         } else {
-            propertyType = "Property"
+            "Property"
         }
 
         // Map status
@@ -466,11 +462,10 @@ extension PropertyDetailsModel {
         let size = apiModel.area
 
         // Map distance from landmark
-        let distanceFromLandmark: String
-        if apiModel.landmark.distance > 0 {
-            distanceFromLandmark = String(format: "%.2f", apiModel.landmark.distance)
+        let distanceFromLandmark = if apiModel.landmark.distance > 0 {
+            String(format: "%.2f", apiModel.landmark.distance)
         } else {
-            distanceFromLandmark = "N/A"
+            "N/A"
         }
         let landmark = apiModel.landmark.name
 
@@ -534,9 +529,115 @@ extension PropertyDetailsModel {
     /// Calculate distance between two coordinates in kilometers
     private static func calculateDistance(
         from coord1: CLLocationCoordinate2D, to coord2: CLLocationCoordinate2D
-    ) -> Double {
+    )
+        -> Double {
         let location1 = CLLocation(latitude: coord1.latitude, longitude: coord1.longitude)
         let location2 = CLLocation(latitude: coord2.latitude, longitude: coord2.longitude)
-        return location1.distance(from: location2) / 1000.0  // Convert meters to kilometers
+        return location1.distance(from: location2) / 1000.0 // Convert meters to kilometers
+    }
+
+    /// Creates `PropertyDetailsModel` from a `BackendCorePropertyDetails`
+    /// payload (`GET /properties/{id}` on the Arvo backend-core).
+    /// `fallbackId` is the UUID the caller asked the backend for — if the
+    /// backend echoes back a malformed `id` field we still render under
+    /// the stable id the user navigated to.
+    init(fromBackendCore item: BackendCorePropertyDetails, fallbackId: UUID) {
+        let resolvedId = UUID(uuidString: item.id) ?? fallbackId
+        let name = item.title ?? "Property"
+        let location = item.location?.city ?? "Dubai"
+
+        let price = item.purchasePrice?.displayAmount ?? 0
+        let currency = item.purchasePrice?.currency ?? "AED"
+
+        let yieldRaw = item.projectedAnnualRentalReturnPct ?? 0
+        let annualGrossYield = (yieldRaw >= 0 && yieldRaw <= 1) ? yieldRaw * 100.0 : yieldRaw
+        let growthRaw = item.location?.area?.projectedAnnualValueGrowthPct ?? 0
+        let estimatedCapitalAppreciation = (growthRaw >= 0 && growthRaw <= 1) ? growthRaw * 100.0 : growthRaw
+
+        let investmentType: InvestmentType = if estimatedCapitalAppreciation >= 8 {
+            .capitalAppreciation
+        } else if annualGrossYield >= 6 {
+            .highYield
+        } else {
+            .balanced
+        }
+
+        let fundedPct = (item.funded ?? 0) <= 1.0 ? (item.funded ?? 0) * 100.0 : (item.funded ?? 0)
+        let fundingStatus = FundingStatus(
+            currentInvestors: item.investors ?? 0,
+            targetInvestors: item.investors ?? 0,
+            percentageFunded: fundedPct,
+            daysLeft: 0,
+            totalInvestors: item.investors
+        )
+
+        let keyMetrics = KeyMetrics(
+            expectedReturn: annualGrossYield * 5,
+            rentalYield: annualGrossYield,
+            netRoi: annualGrossYield,
+            growthRate: estimatedCapitalAppreciation,
+            pricePerShare: 0,
+            totalShares: 0,
+            minInvestment: 5000,
+            currency: currency
+        )
+
+        let exitStrategy = ExitStrategy(
+            strategy: "5 Year Exit Strategy",
+            years: 5,
+            targetReturn: annualGrossYield * 5,
+            description: "Long-term hold strategy focusing on rental income accumulation with strategic exit timing"
+        )
+
+        let propertyType: String = if let bedrooms = item.bedrooms {
+            bedrooms == 0 ? "Studio" : "\(bedrooms)BR"
+        } else {
+            "Property"
+        }
+
+        let images = item.images?.compactMap(\.url).filter { !$0.isEmpty } ?? []
+
+        // Distance to Burj Khalifa from the property coordinates the backend
+        // returned. Falls back to "N/A" only when the response truly has no
+        // coords (every item we have seen so far ships them).
+        let distanceFromLandmark: String
+        if let lat = item.location?.coords?.lat, let lng = item.location?.coords?.lng {
+            let propertyLocation = CLLocation(latitude: lat, longitude: lng)
+            let burjKhalifa = CLLocation(latitude: 25.1972, longitude: 55.2744)
+            let kilometres = propertyLocation.distance(from: burjKhalifa) / 1000.0
+            distanceFromLandmark = String(format: "%.2f", kilometres)
+        } else {
+            distanceFromLandmark = "N/A"
+        }
+
+        self.init(
+            id: resolvedId,
+            name: name,
+            location: location,
+            images: images,
+            price: price,
+            currency: currency,
+            investmentType: investmentType,
+            fundingStatus: fundingStatus,
+            keyMetrics: keyMetrics,
+            documents: [],
+            timeline: [],
+            exitStrategy: exitStrategy,
+            description: item.longDescription ?? "",
+            highlights: [],
+            propertyType: propertyType,
+            status: item.status?.capitalized ?? "Available",
+            size: item.sizeSqFt ?? 0,
+            distanceFromLandmark: distanceFromLandmark,
+            landmark: "Burj Khalifa",
+            viewsCount: 0,
+            fundedDate: nil,
+            currentValuation: price,
+            averageInvestment: 5000,
+            annualGrossYield: annualGrossYield,
+            estimatedCapitalAppreciation: estimatedCapitalAppreciation,
+            discountToValuation: nil,
+            investorPortfolio: nil
+        )
     }
 }

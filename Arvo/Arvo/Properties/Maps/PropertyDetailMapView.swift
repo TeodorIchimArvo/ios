@@ -260,7 +260,7 @@ class PropertyDetailMapViewModel: ObservableObject {
         if propertiesToSearch.isEmpty {
             do {
                 let response = try await PropertiesService.shared.fetchPropertiesList()
-                propertiesToSearch = response.items.map { PropertyCardModel(from: $0) }
+                propertiesToSearch = response.items.compactMap { PropertyCardModel(from: $0) }
             } catch {
                 print(
                     "⚠️ Failed to load properties in PropertyDetailMapView: \(error.localizedDescription)"

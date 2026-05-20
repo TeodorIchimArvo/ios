@@ -132,7 +132,7 @@ class MapTilerViewModel: MapTilerViewModelProtocol {
             do {
                 // Use V2 API contract
                 let response = try await PropertiesService.shared.fetchPropertiesListV2()
-                let loadedProperties = response.data.map { PropertyCardModel(from: $0) }
+                let loadedProperties = response.data.compactMap { PropertyCardModel(from: $0) }
 
                 await MainActor.run {
                     self.properties = loadedProperties

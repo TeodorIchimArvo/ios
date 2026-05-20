@@ -20,7 +20,15 @@ public class PropertiesService: ObservableObject {
 
     /// When true, 4 mock scenario properties are appended to the real API response
     /// Set to false when done testing
+    // Mock scenarios are only merged into the list/detail flows in DEBUG
+    // builds; in production the toggle defaults to `false` so end users
+    // never see the four built-in scenarios. QA can still flip it on a
+    // shipped build by setting the property directly if needed.
+    #if DEBUG
     public var appendMockData: Bool = true
+    #else
+    public var appendMockData: Bool = false
+    #endif
 
     /// Fixed UUIDs for the 4 mock properties — each maps to a different scenario
     private let mockPropertyScenarios: [(id: String, scenario: MockScenario)] = [
@@ -39,24 +47,24 @@ public class PropertiesService: ObservableObject {
 
         var isFundedClosed: Bool {
             switch self {
-            case .fundedInvested, .fundedNotInvested: return true
-            case .notFundedInvested, .notFundedNotInvested: return false
+            case .fundedInvested, .fundedNotInvested: true
+            case .notFundedInvested, .notFundedNotInvested: false
             }
         }
 
         var hasInvestments: Bool {
             switch self {
-            case .fundedInvested, .notFundedInvested: return true
-            case .fundedNotInvested, .notFundedNotInvested: return false
+            case .fundedInvested, .notFundedInvested: true
+            case .fundedNotInvested, .notFundedNotInvested: false
             }
         }
 
         var label: String {
             switch self {
-            case .notFundedNotInvested: return "Not Funded / Not Invested"
-            case .notFundedInvested: return "Not Funded / Invested"
-            case .fundedNotInvested: return "Funded / Not Invested"
-            case .fundedInvested: return "Funded / Invested"
+            case .notFundedNotInvested: "Not Funded / Not Invested"
+            case .notFundedInvested: "Not Funded / Invested"
+            case .fundedNotInvested: "Funded / Not Invested"
+            case .fundedInvested: "Funded / Invested"
             }
         }
     }
@@ -125,7 +133,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.authenticationRequired(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             guard (200...299).contains(httpResponse.statusCode) else {
@@ -135,7 +144,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.networkError(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             // Log response details for verbose mode
@@ -160,9 +170,9 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.decodingError(
-                    error.localizedDescription, responseBody: responseBody)
+                    error.localizedDescription, responseBody: responseBody
+                )
             }
-
         } catch let error as PropertiesAPIError {
             isLoading = false
             errorMessage = error.localizedDescription
@@ -222,7 +232,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.authenticationRequired(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             guard (200...299).contains(httpResponse.statusCode) else {
@@ -232,7 +243,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.networkError(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             // Validate response is not empty
@@ -257,7 +269,6 @@ public class PropertiesService: ObservableObject {
 
             isLoading = false
             return result
-
         } catch let error as PropertiesAPIError {
             isLoading = false
             errorMessage = error.localizedDescription
@@ -271,7 +282,7 @@ public class PropertiesService: ObservableObject {
     }
 
     // MARK: - Unified Response Handler
-    
+
     /// Handle properties list response with format detection and conversion
     /// Detects V1 or V2 format and converts V1 to V2 if needed
     /// - Parameters:
@@ -284,64 +295,67 @@ public class PropertiesService: ObservableObject {
         data: Data,
         request: URLRequest,
         httpResponse: HTTPURLResponse
-    ) async throws -> PropertiesListResponseV2 {
+    ) async throws
+        -> PropertiesListResponseV2 {
         // Parse response as JSON to detect format
         guard let jsonObject = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw PropertiesAPIError.decodingError("Response is not valid JSON", responseBody: String(data: data, encoding: .utf8))
+            throw PropertiesAPIError.decodingError(
+                "Response is not valid JSON",
+                responseBody: String(data: data, encoding: .utf8)
+            )
         }
-        
+
         // Detect format based on top-level keys
         let isV2Format = jsonObject.keys.contains("data")
         let isV1Format = jsonObject.keys.contains("items")
-        
+
         if isV2Format {
             // V2 format detected - decode directly
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
-            
+
             do {
-                let result = try decoder.decode(PropertiesListResponseV2.self, from: data)
-                return result
+                return try decoder.decode(PropertiesListResponseV2.self, from: data)
             } catch {
                 let responseBody = String(data: data, encoding: .utf8)
                 logRequestDetails(request)
                 logResponseDetails(httpResponse, data: data)
                 throw PropertiesAPIError.decodingError(
-                    error.localizedDescription, responseBody: responseBody)
+                    error.localizedDescription, responseBody: responseBody
+                )
             }
-            
         } else if isV1Format {
             // V1 format detected - decode and convert to V2
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
-            
+
             do {
                 // Decode V1 format
                 let v1Response = try decoder.decode(PropertiesListResponse.self, from: data)
-                
+
                 // Convert V1 items to V2 format
                 let v2Items = v1Response.items.map { v1Item in
                     PropertyDetailsAPIResponse.fromV1(v1Item)
                 }
-                
+
                 // Return as V2 response
                 return PropertiesListResponseV2(data: v2Items)
-                
             } catch {
                 let responseBody = String(data: data, encoding: .utf8)
                 logRequestDetails(request)
                 logResponseDetails(httpResponse, data: data)
                 throw PropertiesAPIError.decodingError(
-                    "Failed to decode V1 format: \(error.localizedDescription)", responseBody: responseBody)
+                    "Failed to decode V1 format: \(error.localizedDescription)", responseBody: responseBody
+                )
             }
-            
         } else {
             // Unknown format
             let responseBody = String(data: data, encoding: .utf8)
             logRequestDetails(request)
             logResponseDetails(httpResponse, data: data)
             throw PropertiesAPIError.decodingError(
-                "Unknown response format. Expected 'data' or 'items' key.", responseBody: responseBody)
+                "Unknown response format. Expected 'data' or 'items' key.", responseBody: responseBody
+            )
         }
     }
 
@@ -366,11 +380,11 @@ public class PropertiesService: ObservableObject {
             // URL encoding UUIDs can cause backend parsing issues
             // Verify it's a valid UUID format before using directly in URL
             let isValidUUID = UUID(uuidString: id) != nil
-            
+
             // Use ID directly in URL path without encoding (UUIDs are URL-safe)
             // Only encode if it's not a standard UUID format (shouldn't happen in normal flow)
             let idForURL = isValidUUID ? id : (id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)
-            
+
             let fullURL = "\(supabaseURL)/functions/v1/properties/\(idForURL)"
 
             guard let url = URL(string: fullURL) else {
@@ -407,7 +421,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.authenticationRequired(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             guard (200...299).contains(httpResponse.statusCode) else {
@@ -417,7 +432,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.networkError(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             // Log response details for verbose mode
@@ -442,9 +458,9 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.decodingError(
-                    error.localizedDescription, responseBody: responseBody)
+                    error.localizedDescription, responseBody: responseBody
+                )
             }
-
         } catch let error as PropertiesAPIError {
             isLoading = false
             errorMessage = error.localizedDescription
@@ -458,7 +474,7 @@ public class PropertiesService: ObservableObject {
     }
 
     // MARK: - Property Investment
-    
+
     /// Fetch property investment data for a specific property
     /// - Parameter id: Property ID (string UUID)
     /// - Returns: PropertyInvestmentResponse containing investment data
@@ -508,7 +524,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.authenticationRequired(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             guard (200...299).contains(httpResponse.statusCode) else {
@@ -518,7 +535,8 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.networkError(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody)
+                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
+                )
             }
 
             // Log response details for verbose mode
@@ -543,9 +561,9 @@ public class PropertiesService: ObservableObject {
                 logResponseDetails(httpResponse, data: data)
                 isLoading = false
                 throw PropertiesAPIError.decodingError(
-                    error.localizedDescription, responseBody: responseBody)
+                    error.localizedDescription, responseBody: responseBody
+                )
             }
-
         } catch let error as PropertiesAPIError {
             isLoading = false
             errorMessage = error.localizedDescription
@@ -564,22 +582,30 @@ public class PropertiesService: ObservableObject {
     /// All use status "available" so they appear in the default tab;
     /// the real scenario status is applied in fetchPropertyDetails
     private func mockPropertiesList() -> PropertiesListResponseV2 {
+        // Spread `expFiveYearReturn` across the four mock scenarios so the
+        // home-screen strategy filter (`.capitalAppreciation` / `.balanced`
+        // / `.highYield`) returns non-empty results for every option.
+        let expFiveYearReturnByIndex: [Double] = [0.60, 0.40, 0.40, 0.20]
         let items = mockPropertyScenarios.enumerated().map { index, entry in
             let scenario = entry.scenario
+            // Funded scenarios surface on the "Funded" status tab; the rest
+            // stay on "Available" alongside Edge + backend-core data.
+            let mockStatus = scenario.isFundedClosed ? "funded_closed" : "available"
+            let fundedFraction: Double = scenario.isFundedClosed ? 1.0 : 0.65
 
             return PropertyDetailsAPIResponse(
                 id: entry.id,
                 title: "[\(scenario.label)] Mock Property \(index + 1), Dubai",
                 description: "Mock property for scenario: \(scenario.label)",
-                status: "available",
+                status: mockStatus,
                 objectStatus: "rented",
                 bedrooms: index,
                 bathrooms: 1,
                 area: 800 + Double(index) * 200,
                 landmark: LandmarkInfo(name: "Burj Khalifa", distance: 1.45),
                 price: 400_000 + Double(index) * 100_000,
-                expFiveYearReturn: 0.426,
-                funded: 0.65,
+                expFiveYearReturn: expFiveYearReturnByIndex[index],
+                funded: fundedFraction,
                 coordinates: [
                     [55.2744, 25.1972],
                     [55.2754, 25.1972],
@@ -669,14 +695,14 @@ public class PropertiesService: ObservableObject {
         if scenario.hasInvestments {
             return PropertyInvestmentResponse(
                 hasInvestments: true,
-                userInvestmentAmount: 5_000,
-                totalRentEarned: 55_000,
+                userInvestmentAmount: 5000,
+                totalRentEarned: 55000,
                 totalValueGrowth: 100_000,
-                rentEarnedTotal: 55_000,
+                rentEarnedTotal: 55000,
                 netRentalReturn: 7.32,
                 yourShare: YourShareData(
-                    rentEarned: 5_000,
-                    valueGrowth: 15_123,
+                    rentEarned: 5000,
+                    valueGrowth: 15123,
                     netRentalReturn: 7.32
                 )
             )
@@ -685,7 +711,7 @@ public class PropertiesService: ObservableObject {
         return PropertyInvestmentResponse(
             hasInvestments: false,
             userInvestmentAmount: nil,
-            totalRentEarned: 55_000,
+            totalRentEarned: 55000,
             totalValueGrowth: 100_000,
             rentEarnedTotal: nil,
             netRentalReturn: 7.32,
@@ -719,16 +745,16 @@ public class PropertiesService: ObservableObject {
         print("📥 RESPONSE:")
         print("   Status: \(response.statusCode)")
         print("   Headers:")
-        response.allHeaderFields.forEach { key, value in
+        for (key, value) in response.allHeaderFields {
             print("     \(key): \(value)")
         }
-        if let data = data {
+        if let data {
             print("   Body Size: \(data.count) bytes")
             if let bodyString = String(data: data, encoding: .utf8) {
                 let truncated =
                     bodyString.count > 10000
-                    ? String(bodyString.prefix(10000)) + "... [truncated]"
-                    : bodyString
+                        ? String(bodyString.prefix(10000)) + "... [truncated]"
+                        : bodyString
                 print("   Body: \(truncated)")
             } else {
                 print("   Body: [Binary data, cannot decode as UTF-8]")
@@ -750,33 +776,33 @@ public enum PropertiesAPIError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .authenticationRequired(let message, let statusCode, let responseBody):
+        case let .authenticationRequired(message, statusCode, responseBody):
             var desc = "Authentication Required: \(message)"
-            if let statusCode = statusCode {
+            if let statusCode {
                 desc += " (HTTP \(statusCode))"
             }
-            if let responseBody = responseBody, !responseBody.isEmpty {
+            if let responseBody, !responseBody.isEmpty {
                 let snippet = String(responseBody.prefix(200))
                 desc += "\nResponse: \(snippet)"
             }
             return desc
-        case .networkError(let message, let statusCode, let responseBody):
+        case let .networkError(message, statusCode, responseBody):
             var desc = "Network Error: \(message)"
-            if let statusCode = statusCode {
+            if let statusCode {
                 desc += " (HTTP \(statusCode))"
             }
-            if let responseBody = responseBody, !responseBody.isEmpty {
+            if let responseBody, !responseBody.isEmpty {
                 let snippet = String(responseBody.prefix(200))
                 desc += "\nResponse: \(snippet)"
             }
             return desc
-        case .invalidResponse(let message):
+        case let .invalidResponse(message):
             return "Invalid Response: \(message)"
-        case .invalidURL(let message):
+        case let .invalidURL(message):
             return "Invalid URL: \(message)"
-        case .decodingError(let message, let responseBody):
+        case let .decodingError(message, responseBody):
             var desc = "Decoding Error: \(message)"
-            if let responseBody = responseBody, !responseBody.isEmpty {
+            if let responseBody, !responseBody.isEmpty {
                 let snippet = String(responseBody.prefix(200))
                 desc += "\nResponse: \(snippet)"
             }
@@ -785,6 +811,6 @@ public enum PropertiesAPIError: Error, LocalizedError {
     }
 
     public var localizedDescription: String {
-        return errorDescription ?? "Unknown error"
+        errorDescription ?? "Unknown error"
     }
 }
