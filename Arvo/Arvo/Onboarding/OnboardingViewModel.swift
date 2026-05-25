@@ -29,6 +29,11 @@ public class OnboardingViewModel: ObservableObject {
     @Published public var isNewUser: Bool = false
     private var resendTimer: Timer?
 
+    /// In-flight verification task started by `handleStartVerification`.
+    /// Kept so the view can cancel it on disappear and so a re-tap cancels
+    /// the previous attempt instead of stacking two parallel pre-screens.
+    private var verificationTask: Task<Void, Never>?
+
     // MARK: - Social Auth Data
     private var appleNameData: (givenName: String?, familyName: String?)? = nil
 
@@ -644,6 +649,16 @@ public class OnboardingViewModel: ObservableObject {
         userData.wealthSources.removeAll { $0 == title }
     }
 
+    /// Whether the citizenship at `index` is on the server-authoritative
+    /// blocked-countries list. Returns `false` for empty slots and out-of-range
+    /// indices so callers can ask about a secondary slot without bounds checks.
+    public func isCitizenshipBlocked(at index: Int, countryService: CountryService = .shared) -> Bool {
+        guard index < userData.citizenships.count else { return false }
+        let name = userData.citizenships[index]
+        guard !name.isEmpty else { return false }
+        return countryService.isBlocked(countryName: name)
+    }
+
     public func skipTaxIdentificationNumber() {
         userData.taxIdentificationNumber = ""
         handleAction(.next)
@@ -735,7 +750,13 @@ public class OnboardingViewModel: ObservableObject {
         case .phoneNumber:
             return true // Optional - can skip with "Do this later"
         case .citizenship:
-            return !userData.citizenships.isEmpty && !userData.citizenships.allSatisfy({ $0.isEmpty })
+            let nonEmpty = userData.citizenships.enumerated()
+                .filter { !$1.isEmpty }
+            guard !nonEmpty.isEmpty else { return false }
+            // Allow Next as long as at least one selected citizenship is on the
+            // supported list (matches Figma 425:122617 — primary can be blocked
+            // if the user adds a supported secondary).
+            return nonEmpty.contains(where: { !isCitizenshipBlocked(at: $0.offset) })
         case .employmentStatus:
             return !userData.employmentStatus.isEmpty
         case .employmentDetails:
@@ -1157,10 +1178,23 @@ public class OnboardingViewModel: ObservableObject {
         }
     }
 
+    /// Cancel any in-flight verification task and force state back to idle.
+    /// Safe to call multiple times; cheap when no task is running.
+    public func cancelInFlightVerification() {
+        verificationTask?.cancel()
+        verificationTask = nil
+        if case .loading = state {
+            state = .idle
+        }
+    }
+
     private func handleStartVerification() {
+        // Re-tap cancels the previous attempt so a stalled `postKycStatus`
+        // doesn't keep state pinned to `.loading` after the user comes back.
+        verificationTask?.cancel()
         state = .loading
 
-        Task {
+        verificationTask = Task {
             do {
                 switch currentStep {
                 case .verifyIdentity:
@@ -1447,13 +1481,17 @@ public class OnboardingViewModel: ObservableObject {
 
                 switch status.applicantStatus {
                 case .approved, .pendingEdd:
-                    print("✅ Verification complete (\(status.state)) — advancing")
+                    print("✅ Verification complete (\(status.state)) — dismissing onboarding")
                     self.userData.isIdentityVerified = true
                     self.state = .success
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        self.moveToNextStep()
-                    }
-                case .kycInProgress, .notStarted, .draft, .termsAccepted, .preScreeningRequired,
+                    OnboardingManager.shared.dismissOnboarding()
+                    // Dispatch directly with the polled status so the "Verification
+                    // complete" popup fires immediately — `checkVerificationStatus`
+                    // would be early-returned by `suppressedUntilNextLaunch` if the
+                    // user had ever tapped Do This Later, deferring the popup to
+                    // the following app launch.
+                    VerificationBannerManager.shared.dispatchUI(for: status)
+                case .kycInProgress, .actionRequired, .notStarted, .draft, .termsAccepted, .preScreeningRequired,
                      .eddRequired, .none:
                     print("ℹ️ Status still \(status.state) after polling — surfacing in-progress UI")
                     self.state = .idle
@@ -1462,6 +1500,7 @@ public class OnboardingViewModel: ObservableObject {
                      .reVerificationRequired, .additionalVerificationRequired:
                     print("⚠️ Verification ended with \(status.state) — surfacing rejection UI")
                     self.state = .idle
+                    OnboardingManager.shared.dismissOnboarding()
                     VerificationBannerManager.shared.dispatchUI(for: status)
                 }
             }

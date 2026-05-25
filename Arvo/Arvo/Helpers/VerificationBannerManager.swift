@@ -19,6 +19,16 @@ public class VerificationBannerManager: ObservableObject {
     @Published var popupState: VerificationPopupState = .inProgress
     @Published var activeNoticeSheet: KYCNoticeSheetKind?
 
+    /// Latest applicant status from `POST /api/v1/kyc/status`. Authoritative
+    /// source of "are they verified yet" — `Profile.kycStatus` from Supabase
+    /// lags behind the Sumsub webhook by a few seconds and should not be used
+    /// to drive UI gating.
+    @Published public private(set) var latestApplicantStatus: KYCApplicantStatus?
+
+    public var isKycApproved: Bool {
+        latestApplicantStatus == .approved
+    }
+
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
     private let authService = AuthService.shared
@@ -82,6 +92,17 @@ public class VerificationBannerManager: ObservableObject {
         lastSumsubOutcome = outcome
     }
 
+    /// Wipe every persisted KYC flag for the active user so the next
+    /// `checkVerificationStatus` cycle dispatches as if the user is new.
+    /// Paired with the dev-only `resetKycApplicant()` backend call.
+    public func resetLocalKycState() {
+        lastSumsubOutcome = nil
+        hasShownInProgressPopup = false
+        hasShownApprovedPopup = false
+        suppressedUntilNextLaunch = false
+        clearTransientKYCUI()
+    }
+
     /// Session-scoped flag — when the user taps "Do This Later" in the KYC flow,
     /// we suppress all KYC UI (popups, toasts, banners) for the rest of this app
     /// session. Resets automatically on next app launch (non-persisted).
@@ -136,6 +157,7 @@ public class VerificationBannerManager: ObservableObject {
         guard !hasShownApprovedPopup else {
             print("📋 KYC: user already verified and acknowledged — skipping check")
             shouldShowBanner = false
+            latestApplicantStatus = .approved
             return
         }
 
@@ -189,6 +211,18 @@ public class VerificationBannerManager: ObservableObject {
     }
 
     private func dispatchUI(forStatus applicantStatus: KYCApplicantStatus?, rawState: String) {
+        latestApplicantStatus = applicantStatus
+
+        // Idempotent shortcut: re-dispatching the same .approved status while the
+        // celebratory popup is still on-screen would `clearTransientKYCUI()` it
+        // (hide animation) and immediately show it again (show animation).
+        // Two redispatches happen by design — once from `handleSumsubDidDismiss`
+        // poll, then again from a view's `.task { await checkVerificationStatus }`.
+        if applicantStatus == .approved && showProgressPopup && popupState == .complete {
+            print("📋 Status: APPROVED — complete popup already on-screen, skipping re-animate")
+            return
+        }
+
         clearTransientKYCUI()
 
         guard let applicantStatus else {
@@ -198,7 +232,8 @@ public class VerificationBannerManager: ObservableObject {
         }
 
         switch applicantStatus {
-        case .notStarted, .draft, .termsAccepted, .preScreeningRequired:
+        case .notStarted, .draft, .termsAccepted, .preScreeningRequired,
+             .actionRequired:
             // User accepted T&C / needs to start or resume pre-screening — prompt them.
             print("📋 Status: \(applicantStatus.rawValue) → Get Verified banner")
             withAnimation(.easeInOut(duration: 0.3)) { shouldShowBanner = true }

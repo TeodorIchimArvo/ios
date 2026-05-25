@@ -13,6 +13,7 @@ struct AccountView: View {
     @Binding var path: [AccountNavigation]
     @Binding var generalSelectedTab: AppTab
     @StateObject private var debugManager = DebugManager.shared
+    @StateObject private var verificationManager = VerificationBannerManager.shared
     @EnvironmentObject private var authService: AuthService
     @State private var showingLogoutAlert = false
     @State private var isLoggingOut = false
@@ -20,7 +21,6 @@ struct AccountView: View {
     @State private var isDeletingAccount = false
     @State private var notificationsEnabled = true
     @State private var selectedCurrency = "AED"
-    @State private var kycStatus: KYCStatus?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -36,8 +36,8 @@ struct AccountView: View {
                             .padding(.horizontal, 12)
                             .padding(.top, 12)
 
-                        // KYC Verification Card — hidden once `kycStatus == .verified`
-                        if kycStatus != .verified {
+                        // KYC Verification Card — hidden once the backend confirms approval.
+                        if !verificationManager.isKycApproved {
                             kycVerificationCard
                                 .padding(.horizontal, 12)
                                 .padding(.top, 12)
@@ -100,7 +100,7 @@ struct AccountView: View {
                 }
                 
                 Task {
-                    await loadKycStatus()
+                    await verificationManager.checkVerificationStatus()
                 }
             }
             .alert("Sign Out", isPresented: $showingLogoutAlert) {
@@ -642,16 +642,6 @@ struct AccountView: View {
     
     private func triggerConfetti() {
         ConfettiManager.shared.triggerConfetti(particleCount: 75, duration: 4.0)
-    }
-
-    private func loadKycStatus() async {
-        guard let userId = authService.currentUser?.id else { return }
-        do {
-            let profile = try await DatabaseService.shared.fetchProfile(userId: userId)
-            await MainActor.run { kycStatus = profile?.kycStatus }
-        } catch {
-            print("⚠️ AccountView: failed to load KYC status — \(error.localizedDescription)")
-        }
     }
 
     private func performLogout() async {

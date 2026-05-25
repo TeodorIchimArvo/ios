@@ -15,6 +15,7 @@ struct PortfolioView: View {
     @Binding var generalSelectedTab: AppTab
     @StateObject private var viewModel = PortfolioViewModel()
     @StateObject private var mapViewModel = MapTilerViewModel()
+    @StateObject private var verificationManager = VerificationBannerManager.shared
     @State private var showCalculator = false
     @State private var showEarnMore = false
     @State private var isBottomSheetExpanded: Bool = true // Default to expanded
@@ -50,7 +51,7 @@ struct PortfolioView: View {
                 
                 // Bottom Sheet with Portfolio Content - positioned 46px from top
                 GeometryReader { geometry in
-                    if !viewModel.isKycVerified {
+                    if !verificationManager.isKycApproved {
                         ScrollableBottomSheet(
                             isExpanded: $isBottomSheetExpanded,
                             collapsedHeight: 138,
@@ -122,7 +123,7 @@ struct PortfolioView: View {
                 viewModel.loadPortfolio()
             }
             .task {
-                await viewModel.refreshKycStatus()
+                await verificationManager.checkVerificationStatus()
             }
             .overlay(alignment: .bottom) {
                 if let amount = withdrawSuccessAmount {
@@ -408,8 +409,8 @@ struct PortfolioView: View {
             ) {
                 // Handle deposit
             }
-            .opacity(viewModel.isKycVerified ? 1.0 : 0.5)
-            .disabled(!viewModel.isKycVerified)
+            .opacity(verificationManager.isKycApproved ? 1.0 : 0.5)
+            .disabled(!verificationManager.isKycApproved)
             
             Spacer()
 

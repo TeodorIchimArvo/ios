@@ -5,6 +5,7 @@
 
 import SwiftUI
 import DesignSystem
+import Networking
 
 struct KycSettingsView: View {
     @ObservedObject private var verificationManager = VerificationBannerManager.shared
@@ -39,7 +40,21 @@ struct KycSettingsView: View {
                 triggerRow("Run KYC Verification") {
                     OnboardingManager.shared.startOnboarding(flow: .verification)
                 }
+                triggerRow("Reset KYC applicant (start from scratch)") {
+                    Task { await resetKyc() }
+                }
             }
+        }
+    }
+
+    @MainActor
+    private func resetKyc() async {
+        do {
+            try await EdgeFunctionsService.shared.resetKycApplicant()
+            verificationManager.resetLocalKycState()
+            print("✅ KYC applicant reset; local state cleared")
+        } catch {
+            print("⚠️ KYC reset failed: \(error.localizedDescription)")
         }
     }
 

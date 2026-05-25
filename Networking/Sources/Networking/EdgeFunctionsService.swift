@@ -335,6 +335,13 @@ public class EdgeFunctionsService: ObservableObject {
         try await client.request(request: RedeemReferralCodeEndpoint(code: code), responseType: ReferralRedeemResponse.self)
     }
 
+    /// Dev-only — wipes the user's Sumsub applicant on the backend so the
+    /// next pre-screening submission re-creates it from scratch. Backend
+    /// gates this with `kyc.testing-api.enabled`; calls on prod will 404.
+    public func resetKycApplicant() async throws {
+        _ = try await client.request(request: ResetKycApplicantEndpoint(), responseType: EmptyResponse.self)
+    }
+
     /// Mutating status endpoint introduced by the Sumsub migration SDR. Backend
     /// may transition the user (create a Sumsub applicant, refresh the SDK
     /// access token) and returns the current `state`, suggested `action`, and
@@ -1157,6 +1164,7 @@ public struct KYCSessionResponse: Codable {
 /// public spec. The raw value is the exact string returned by the backend.
 public enum KYCApplicantStatus: String, Codable {
     case notStarted = "NOT_STARTED"
+    case actionRequired = "ACTION_REQUIRED"
     case draft = "DRAFT"
     case termsAccepted = "TERMS_ACCEPTED"
     case preScreeningRequired = "PRE_SCREENING_REQUIRED"

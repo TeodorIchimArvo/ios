@@ -31,11 +31,19 @@ public struct OnboardingView: View {
             dismissKeyboard()
         }
         .onAppear {
+            // If the previous session left an in-flight verification Task
+            // stalled on a slow `postKycStatus` await, state is still
+            // `.loading` here and the primary button reads as greyed.
+            // Drop the stale task so the button is immediately tappable.
+            viewModel.cancelInFlightVerification()
             viewModel.startOnboarding()
             // Lock orientation to portrait
             if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
                 windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
             }
+        }
+        .onDisappear {
+            viewModel.cancelInFlightVerification()
         }
     }
     

@@ -10,9 +10,10 @@ import DesignSystem
 
 // MARK: - Onboarding Flow Type
 public enum OnboardingFlowType {
-    case unified        // Email-first OTP flow for both sign-in and sign-up
+    case unified           // Email-first OTP flow for both sign-in and sign-up
     case forgotPassword
-    case verification
+    case onboarding        // Terms, referral, marketing, notifications — runs once after sign-up
+    case verification      // KYC questions, starts at citizenship and ends at identity verification
 }
 
 // MARK: - Onboarding Step
@@ -267,12 +268,15 @@ public struct OnboardingConfiguration {
                 .resetLinkSent,
                 .createPassword
             ]
-        case .verification:
+        case .onboarding:
             return [
                 .termsAndConditions,
                 .referralCode,
                 .marketingConsent,
-                .notifications,
+                .notifications
+            ]
+        case .verification:
+            return [
                 .citizenship,
                 .employmentDetails,
                 .employerAddress,

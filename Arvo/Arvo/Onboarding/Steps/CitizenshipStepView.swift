@@ -29,17 +29,9 @@ struct CitizenshipStepView: View {
                     showPrimaryPicker = true
                 }
 
-                // Error for restricted country
-                if let first = viewModel.userData.citizenships.first,
-                   countryService.isBlocked(countryName: first) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundColor(.primaryOrange)
-                        Text("We are unable to service investors from \(first) at this time.")
-                            .font(.blinker(size: 13))
-                            .foregroundColor(.primaryOrange)
-                    }
+                if viewModel.isCitizenshipBlocked(at: 0),
+                   let first = viewModel.userData.citizenships.first {
+                    blockedCitizenshipError(country: first)
                 }
             }
 
@@ -76,6 +68,11 @@ struct CitizenshipStepView: View {
                         placeholder: "Select citizenship"
                     ) {
                         showSecondaryPicker = true
+                    }
+
+                    if viewModel.isCitizenshipBlocked(at: 1),
+                       viewModel.userData.citizenships.count > 1 {
+                        blockedCitizenshipError(country: viewModel.userData.citizenships[1])
                     }
                 }
             }
@@ -160,6 +157,17 @@ struct CitizenshipStepView: View {
     }
 
     // MARK: - Components
+
+    private func blockedCitizenshipError(country: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.system(size: 12))
+                .foregroundColor(.primaryOrange)
+            Text("We are unable to service investors from \(country) at this time.")
+                .font(.blinker(size: 13))
+                .foregroundColor(.primaryOrange)
+        }
+    }
 
     private func citizenshipDropdown(value: String, placeholder: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {

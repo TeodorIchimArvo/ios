@@ -68,8 +68,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SumSubstance/IdensicMobileSDK-iOS.git",
       "state" : {
-        "revision" : "2ca68b95c6599e8c219e10d68fdf52c3463fe46b",
-        "version" : "1.39.1"
+        "revision" : "a05c6305caf5e18008ee6e58648d896bdf5272a4",
+        "version" : "1.44.0"
       }
     },
     {
@@ -79,15 +79,6 @@
       "state" : {
         "revision" : "53eb110ef22761dc1b2683c69894e2a41b96fce1",
         "version" : "1.2.1"
-      }
-    },
-    {
-      "identity" : "openssl",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/krzyzanowskim/OpenSSL",
-      "state" : {
-        "revision" : "e7d34385da795aaaeb2212e38c7401e5c333f792",
-        "version" : "3.6.1"
       }
     },
     {
@@ -232,15 +223,6 @@
       "state" : {
         "revision" : "eb93da82e1eb70bcac864df8da3c4d916f743860",
         "version" : "0.0.11"
-      }
-    },
-    {
-      "identity" : "twilio-video-ios",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/twilio/twilio-video-ios",
-      "state" : {
-        "revision" : "392798ea29ff3428b1c2a028c1c5d96e8662c2f3",
-        "version" : "5.10.2"
       }
     },
     {

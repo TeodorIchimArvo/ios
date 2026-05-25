@@ -20,8 +20,6 @@
 		4C1287732E89A74900C26F95 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1287722E89A74900C26F95 /* GoogleSignInSwift */; };
 		4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */ = {isa = PBXBuildFile; productRef = 4C8560BA2E76ADFC00C4D37D /* SwiftUITooltip */; };
 		4CBA86A42F7A82BF009844FA /* IdensicMobileSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4CBA86A32F7A82BF009844FA /* IdensicMobileSDK */; };
-		4CBA86A62F7A82BF009844FA /* IdensicMobileSDK_MRTDReader in Frameworks */ = {isa = PBXBuildFile; productRef = 4CBA86A52F7A82BF009844FA /* IdensicMobileSDK_MRTDReader */; };
-		4FA5512B0001000000000001 /* IdensicMobileSDK_VideoIdent in Frameworks */ = {isa = PBXBuildFile; productRef = 4FA5512B0001000000000002 /* IdensicMobileSDK_VideoIdent */; };
 		5A99001D2E6B0004005C7185 /* PaymentsDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 5A99001D2E6B0002005C7185 /* PaymentsDomain */; };
 		5A99001D2E6B0005005C7185 /* PaymentsInfrastructure in Frameworks */ = {isa = PBXBuildFile; productRef = 5A99001D2E6B0003005C7185 /* PaymentsInfrastructure */; };
 /* End PBXBuildFile section */
@@ -72,7 +70,6 @@
 				5A99001D2E6B0005005C7185 /* PaymentsInfrastructure in Frameworks */,
 				4CBA86A42F7A82BF009844FA /* IdensicMobileSDK in Frameworks */,
 				4C1287602E89A43D00C26F95 /* Auth in Frameworks */,
-				4FA5512B0001000000000001 /* IdensicMobileSDK_VideoIdent in Frameworks */,
 				4C1287732E89A74900C26F95 /* GoogleSignInSwift in Frameworks */,
 				4C1287712E89A74900C26F95 /* GoogleSignIn in Frameworks */,
 				4C8560BB2E76ADFC00C4D37D /* SwiftUITooltip in Frameworks */,
@@ -81,7 +78,6 @@
 				3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */,
 				4C1287682E89A43D00C26F95 /* Storage in Frameworks */,
 				32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */,
-				4CBA86A62F7A82BF009844FA /* IdensicMobileSDK_MRTDReader in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -164,8 +160,6 @@
 				4C1287702E89A74900C26F95 /* GoogleSignIn */,
 				4C1287722E89A74900C26F95 /* GoogleSignInSwift */,
 				4CBA86A32F7A82BF009844FA /* IdensicMobileSDK */,
-				4CBA86A52F7A82BF009844FA /* IdensicMobileSDK_MRTDReader */,
-				4FA5512B0001000000000002 /* IdensicMobileSDK_VideoIdent */,
 			);
 			productName = Arvo;
 			productReference = 3263EAFA2E6AFE46005C7185 /* Arvo.app */;
@@ -1105,7 +1099,7 @@
 			repositoryURL = "https://github.com/SumSubstance/IdensicMobileSDK-iOS.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.39.1;
+				minimumVersion = 1.44.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1173,16 +1167,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */;
 			productName = IdensicMobileSDK;
-		};
-		4CBA86A52F7A82BF009844FA /* IdensicMobileSDK_MRTDReader */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */;
-			productName = IdensicMobileSDK_MRTDReader;
-		};
-		4FA5512B0001000000000002 /* IdensicMobileSDK_VideoIdent */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 4CBA86A22F7A82BF009844FA /* XCRemoteSwiftPackageReference "IdensicMobileSDK-iOS" */;
-			productName = IdensicMobileSDK_VideoIdent;
 		};
 		5A99001D2E6B0002005C7185 /* PaymentsDomain */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -166,13 +166,16 @@ struct AppRootView: View {
                     
                     // Update initialized state after auth check
                     await MainActor.run {
+                        let isFirstCheck = !self.isInitialized
                         self.isInitialized = true
 
-                        if self.authService.isAuthenticated && !self.onboardingManager.onboardingCompleted {
-                            // User is already authenticated but onboarding flag not set
-                            // (e.g. logged in before onboarding system or flag was lost)
-                            // Mark as completed so the overlay doesn't show
-                            print("   - User already authenticated, marking onboarding as completed")
+                        if isFirstCheck && self.authService.isAuthenticated && !self.onboardingManager.onboardingCompleted {
+                            // App relaunch with a persisted session (legacy user, or
+                            // onboarding flag was lost). Mark complete so the overlay
+                            // doesn't appear. NEVER mark complete on subsequent auth
+                            // changes (e.g. mid-flow OTP confirmation) — that would
+                            // race against the onboarding flow itself.
+                            print("   - User already authenticated on launch, marking onboarding as completed")
                             self.onboardingManager.completeOnboarding()
                         } else if !self.authService.isAuthenticated && self.onboardingManager.onboardingCompleted {
                             // If user is not authenticated and onboarding is completed,
