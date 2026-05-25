@@ -46,14 +46,22 @@ final class WalletViewModel: WalletViewModelProtocol {
         self.pageSize = pageSize
     }
 
+    /// `kycStatusProvider` defaults to `nil` rather than
+    /// `DefaultWalletKycStatusProvider()` because parameter default
+    /// expressions are evaluated in the caller's isolation context — and
+    /// `SWIFT_STRICT_CONCURRENCY = complete` (Swift 5 mode) treats that as
+    /// nonisolated regardless of `@MainActor` on the enclosing init.
+    /// Constructing the default inside the body keeps that call on
+    /// `MainActor` where it belongs. Revisit when the project moves to
+    /// Swift 6 or enables the `IsolatedDefaultValues` upcoming feature.
     convenience init(
         composition: PaymentsComposition = .shared,
-        kycStatusProvider: WalletKycStatusProviding = DefaultWalletKycStatusProvider(),
+        kycStatusProvider: WalletKycStatusProviding? = nil,
         cardsLoader: WalletCardsLoading = WalletRepository.shared
     ) {
         self.init(
             listTransactionsUseCase: composition.listWalletTransactionsUseCase(),
-            kycStatusProvider: kycStatusProvider,
+            kycStatusProvider: kycStatusProvider ?? DefaultWalletKycStatusProvider(),
             cardsLoader: cardsLoader
         )
     }

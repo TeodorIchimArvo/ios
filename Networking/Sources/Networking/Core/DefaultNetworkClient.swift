@@ -129,8 +129,12 @@ public final class DefaultNetworkClient: NetworkClient {
         }
 
         if let body = urlRequest.httpBody, !body.isEmpty {
+            #if DEBUG
             print("   ↪︎ Body:")
             print(Self.formatBodyForLog(body))
+            #else
+            print("   ↪︎ Body: <\(body.count) bytes — body logging disabled in release>")
+            #endif
         }
 
         // 3. Send.
@@ -178,12 +182,21 @@ public final class DefaultNetworkClient: NetworkClient {
         }
 
         let isSuccess = (200...299).contains(httpResponse.statusCode)
+        // Success lines (including the URL) are DEBUG-only — they otherwise
+        // leak request paths + query strings to syslog. Non-2xx responses
+        // still log unconditionally so production failures stay diagnosable.
+        #if DEBUG
         let prefix = isSuccess ? "📞" : "❌"
         print("\(prefix) NetworkClient \(methodLabel) → \(httpResponse.statusCode)")
         if !data.isEmpty {
             print("   ↳ Response:")
             print(Self.formatBodyForLog(data))
         }
+        #else
+        if !isSuccess {
+            print("❌ NetworkClient \(methodLabel) → \(httpResponse.statusCode) — body suppressed in release")
+        }
+        #endif
 
         guard isSuccess else {
             switch httpResponse.statusCode {
@@ -200,21 +213,18 @@ public final class DefaultNetworkClient: NetworkClient {
     // MARK: - JSON
 
     /// Pretty-prints a body for logging when it's valid JSON; falls back to
-    /// raw UTF-8 otherwise. Truncated to 1500 characters so a large payload
-    /// doesn't drown the log.
-    private static func formatBodyForLog(_ data: Data, maxChars: Int = 1500) -> String {
+    /// raw UTF-8 otherwise. Emits the full payload (no truncation) — the
+    /// console can handle it, and silently cutting bodies has bitten
+    /// debugging sessions where the missing tail held the actual problem.
+    private static func formatBodyForLog(_ data: Data) -> String {
         if let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
            let pretty = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted]),
            let string = String(data: pretty, encoding: .utf8) {
-            return Self.truncate(string, max: maxChars)
+            return string
         }
         if let raw = String(data: data, encoding: .utf8) {
-            return Self.truncate(raw, max: maxChars)
+            return raw
         }
         return "<non-utf8 \(data.count) bytes>"
-    }
-
-    private static func truncate(_ string: String, max: Int) -> String {
-        string.count > max ? String(string.prefix(max)) + "…" : string
     }
 }
