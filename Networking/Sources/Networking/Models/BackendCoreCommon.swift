@@ -8,40 +8,8 @@
 //  CodingKeys remap).
 //
 
+import CommonDTO
 import Foundation
-
-// MARK: - Money
-
-/// Mirrors `MoneyValue` from the spec: amount in minor units (cents) plus ISO currency code.
-public struct MoneyValue: Codable, Hashable {
-    public let minorAmount: Int64
-    public let currency: String
-
-    public init(minorAmount: Int64, currency: String) {
-        self.minorAmount = minorAmount
-        self.currency = currency
-    }
-}
-
-/// Mirrors `ExchangedMoneyValue` — base amount in property currency plus an
-/// `exchanged` value in the user's display currency.
-public struct ExchangedMoneyValue: Codable, Hashable {
-    public let minorAmount: Int64
-    public let currency: String
-    public let exchanged: MoneyValue
-
-    public init(minorAmount: Int64, currency: String, exchanged: MoneyValue) {
-        self.minorAmount = minorAmount
-        self.currency = currency
-        self.exchanged = exchanged
-    }
-}
-
-/// Spec models PositiveAedMoneyValue / PositiveWholeAedMoneyValue as
-/// constrained MoneyValue subtypes. iOS uses the same shape and relies on
-/// the backend to validate the constraints (currency=AED, divisible by 100).
-public typealias PositiveAedMoneyValue = MoneyValue
-public typealias PositiveWholeAedMoneyValue = MoneyValue
 
 // MARK: - Payment sources (discriminated unions)
 

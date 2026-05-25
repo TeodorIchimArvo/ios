@@ -1,3 +1,4 @@
+import CommonDomain
 import XCTest
 @testable import PaymentsDomain
 

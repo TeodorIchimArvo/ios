@@ -8,6 +8,7 @@
 //
 
 import DesignSystem
+import CommonDomain
 import PaymentsDomain
 import SwiftUI
 

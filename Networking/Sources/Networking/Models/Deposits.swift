@@ -6,6 +6,7 @@
 //  (`POST /api/v1/deposits`, `GET /api/v1/deposits/tap`).
 //
 
+import CommonDTO
 import Foundation
 
 /// Request body for `POST /api/v1/deposits`.

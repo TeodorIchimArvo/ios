@@ -5,6 +5,7 @@
 //  Created by Konrad on 15.01.2025.
 //
 
+import CommonDTO
 import Foundation
 import Supabase
 import Functions

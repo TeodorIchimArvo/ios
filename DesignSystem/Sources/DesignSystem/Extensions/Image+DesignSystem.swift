@@ -194,6 +194,7 @@ extension Image {
     public static let calculator = Image("calculator", bundle: Bundle.module)
 
     public static let walletNoTransactions = Image("wallet-no-transactions", bundle: Bundle.module)
+    public static let walletPlaceholderBackground = Image("wallet-placeholder-background", bundle: Bundle.module)
     public static let applePay = Image("apple-pay", bundle: Bundle.module)
     public static let creditCard = Image("credit-card", bundle: Bundle.module)
     public static let bankAccount = Image("bank-account", bundle: Bundle.module)

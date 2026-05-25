@@ -1,5 +1,6 @@
 import Foundation
 import Networking
+import CommonDomain
 import PaymentsDomain
 import PaymentsInfrastructure
 

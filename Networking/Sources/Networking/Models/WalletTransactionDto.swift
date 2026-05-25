@@ -7,6 +7,7 @@
 //  `LedgerTransaction` table-row model in Wallet.swift.
 //
 
+import CommonDTO
 import Foundation
 
 /// Mirrors the `TransactionType` enum from the backend-core spec.

@@ -1,3 +1,4 @@
+import CommonDomain
 import Foundation
 
 /// Bridges a user's `PaymentMethodSelection` to a concrete `PaymentSource` by

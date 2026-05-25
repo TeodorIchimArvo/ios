@@ -1,3 +1,4 @@
+import CommonDomain
 import Foundation
 
 /// Resolves a `CheckoutMethodSelection` into a concrete `CheckoutFundingSource`

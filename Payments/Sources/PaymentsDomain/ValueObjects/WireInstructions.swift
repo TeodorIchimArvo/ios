@@ -1,3 +1,4 @@
+import CommonDomain
 import Foundation
 
 /// Wire-transfer instructions the backend returns when the user creates a

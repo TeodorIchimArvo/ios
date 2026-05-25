@@ -14,6 +14,7 @@ let package = Package(
     ],
     dependencies: [
         // Dependencies declare other packages that this package depends on.
+        .package(path: "../Common"),
         .package(url: "https://github.com/quassum/SwiftUI-Tooltip.git", from: "1.4.0"),
     ],
     targets: [
@@ -22,6 +23,7 @@ let package = Package(
         .target(
             name: "DesignSystem",
             dependencies: [
+                .product(name: "CommonDomain", package: "Common"),
                 .product(name: "SwiftUITooltip", package: "SwiftUI-Tooltip"),
             ],
             resources: [

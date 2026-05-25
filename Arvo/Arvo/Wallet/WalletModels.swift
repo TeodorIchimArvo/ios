@@ -4,11 +4,12 @@
 //
 
 import Foundation
+import SwiftUI
+import DesignSystem
 import PaymentsDomain
 
 // MARK: - Transaction Models
 struct Transaction: Identifiable, Hashable {
-    let id = UUID()
     let description: String
     let status: TransactionStatus
     let amount: String
@@ -18,19 +19,113 @@ struct Transaction: Identifiable, Hashable {
     let depositedFrom: String?
     let property: Property?
 
-    static func == (lhs: Transaction, rhs: Transaction) -> Bool { lhs.id == rhs.id }
-    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    /// Stable identity is the backend transaction id, not a random UUID, so
+    /// list diffing / dedupe stays correct across pagination and refresh.
+    var id: String { transactionId }
+
+    static func == (lhs: Transaction, rhs: Transaction) -> Bool { lhs.transactionId == rhs.transactionId }
+    func hash(into hasher: inout Hasher) { hasher.combine(transactionId) }
 }
 
 enum TransactionStatus: String, CaseIterable {
-    case pending = "Pending"
-    case completed = "Completed"
+    case pending
+    case completed
+    case declined
+    case failed
+    case cancelled
+    case reverted
+    case deleted
+    case refunded
+    case partiallyFunded
+    case awaitingPayment
+    case funded
+
+    var displayName: String {
+        switch self {
+        case .pending: return NSLocalizedString("wallet.tx.status.pending", comment: "")
+        case .completed: return NSLocalizedString("wallet.tx.status.completed", comment: "")
+        case .declined: return NSLocalizedString("wallet.tx.status.declined", comment: "")
+        case .failed: return NSLocalizedString("wallet.tx.status.failed", comment: "")
+        case .cancelled: return NSLocalizedString("wallet.tx.status.cancelled", comment: "")
+        case .reverted: return NSLocalizedString("wallet.tx.status.reverted", comment: "")
+        case .deleted: return NSLocalizedString("wallet.tx.status.deleted", comment: "")
+        case .refunded: return NSLocalizedString("wallet.tx.status.refunded", comment: "")
+        case .partiallyFunded: return NSLocalizedString("wallet.tx.status.partiallyFunded", comment: "")
+        case .awaitingPayment: return NSLocalizedString("wallet.tx.status.awaitingPayment", comment: "")
+        case .funded: return NSLocalizedString("wallet.tx.status.funded", comment: "")
+        }
+    }
+
+    var badgeStyle: TransactionBadgeStyle {
+        switch self {
+        case .pending:
+            return TransactionBadgeStyle(
+                background: .stateAwayLighter,
+                text: .stateAwayDark,
+                dot: .stateAwayDark
+            )
+        case .completed:
+            return TransactionBadgeStyle(
+                background: .successLighter,
+                text: .primaryGreen,
+                dot: .primaryGreen
+            )
+        case .partiallyFunded, .refunded:
+            return TransactionBadgeStyle(
+                background: .white,
+                text: .textDarkBrownGray,
+                dot: .cardOutline
+            )
+        case .funded, .awaitingPayment, .cancelled, .declined, .failed, .reverted, .deleted:
+            return TransactionBadgeStyle(
+                background: .white,
+                text: .textSub600,
+                dot: .cardOutline
+            )
+        }
+    }
+}
+
+struct TransactionBadgeStyle {
+    let background: Color
+    let text: Color
+    let dot: Color
+}
+
+enum TransactionVisualCategory {
+    case inflow
+    case outflow
+    case investment
 }
 
 enum TransactionType: String, CaseIterable {
-    case deposit = "deposit"
-    case withdrawal = "withdrawal"
-    case rentPayment = "rentPayment"
+    case deposit
+    case withdrawal
+    case rentPayment
+    case investment
+    case rewards
+    case refund
+    case distribution
+    case fee
+
+    var visualCategory: TransactionVisualCategory {
+        switch self {
+        case .investment: return .investment
+        case .withdrawal, .fee: return .outflow
+        case .deposit, .rentPayment, .rewards, .refund, .distribution: return .inflow
+        }
+    }
+
+    var chipColors: (background: Color, glyph: Color) {
+        switch visualCategory {
+        case .inflow:
+            return (.successLighter, .primaryGreen)
+        case .outflow:
+            return (.stateErrorLightest, .stateErrorBase)
+        case .investment:
+            return (.alertInformationBackground, .stateInformationBase)
+        }
+    }
 }
 
 struct TransactionGroup: Identifiable {

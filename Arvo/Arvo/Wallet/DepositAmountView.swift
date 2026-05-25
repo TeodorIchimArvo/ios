@@ -10,6 +10,7 @@
 
 import DesignSystem
 import PassKit
+import CommonDomain
 import PaymentsDomain
 import SwiftUI
 

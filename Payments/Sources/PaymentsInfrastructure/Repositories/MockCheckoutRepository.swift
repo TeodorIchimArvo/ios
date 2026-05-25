@@ -1,4 +1,5 @@
 #if DEBUG
+import CommonDomain
 import Foundation
 import PaymentsDomain
 

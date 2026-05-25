@@ -9,6 +9,7 @@
 //
 
 import DesignSystem
+import CommonDomain
 import PaymentsDomain
 import PaymentsInfrastructure
 import SwiftUI
@@ -39,6 +40,10 @@ struct DepositSheet: View {
     /// Tapped from the post-deposit success step. Expected to dismiss the
     /// sheet and switch the app to the properties tab.
     var onExploreProperties: () -> Void
+    /// Fired once when a deposit actually completes (reaches the success
+    /// step) — not on cancel/back/plain dismiss. The wallet uses this to
+    /// reload its transactions.
+    var onDepositCompleted: () -> Void = {}
 
     var body: some View {
         Group {
@@ -128,6 +133,7 @@ struct DepositSheet: View {
             let deposited = viewModel.depositedAmount
             let newBalance = currentBalance + deposited
             step = .success(depositedAmount: deposited, newBalance: newBalance)
+            onDepositCompleted()
         case .wireInstructionsIssued(let instructions):
             step = .wireInstructions(instructions)
         case .threeDSRequired:

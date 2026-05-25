@@ -244,4 +244,35 @@ extension Color {
     /// Placeholder text brown color from the design system (#6A635F) — used
     /// for placeholder copy in wallet picker cells.
     public static let placeholderBrown = Color(hex: "6A635F")
+
+    // MARK: - Figma semantic tokens
+    //
+    // Named after the Figma design-token taxonomy (stroke/*, state/*,
+    // text/*, bg/*) so code maps 1:1 to the handoff. Hexes that already
+    // have an existing token above are reused rather than re-declared.
+
+    /// Figma `stroke/soft-100` (#EBEBEB) — card / badge hairline borders.
+    public static let strokeSoft100 = Color(hex: "EBEBEB")
+    /// Figma `stroke/soft-200` (#D6CFCC) — bordered secondary buttons.
+    public static let strokeSoft200 = Color(hex: "D6CFCC")
+    /// Figma `state/away/lighter` (#FFFAEB) — pending badge background.
+    public static let stateAwayLighter = Color(hex: "FFFAEB")
+    /// Figma `state/away/dark` (#624C18) — pending badge text / dot.
+    public static let stateAwayDark = Color(hex: "624C18")
+    /// Figma `text/sub-600` neutral (#5C5C5C) — neutral badge text.
+    public static let textSub600 = Color(hex: "5C5C5C")
+    /// Figma `text/soft-300` (#68748A) — transaction-row date text.
+    public static let textSoft300 = Color(hex: "68748A")
+    /// Figma `state/faded/dark` (#262626) — "+N" count pill text.
+    public static let stateFadedDark = Color(hex: "262626")
+    /// Figma `bg/surface-800` (#F7F7F7) — "+N" count pill background.
+    public static let bgSurface800 = Color(hex: "F7F7F7")
+    /// Figma `state/error/the-lightiest` (#FFEBEC) — outflow chip background.
+    public static let stateErrorLightest = Color(hex: "FFEBEC")
+    /// Outflow transaction icon-chip glyph (#D92D20).
+    public static let stateErrorBase = Color(hex: "D92D20")
+    /// Investment transaction icon-chip glyph (#1D4ED8).
+    public static let stateInformationBase = Color(hex: "1D4ED8")
+    /// Peach gradient stop for the "Earn Rewards" banner (#FFDBCB).
+    public static let bannerPeach = Color(hex: "FFDBCB")
 }

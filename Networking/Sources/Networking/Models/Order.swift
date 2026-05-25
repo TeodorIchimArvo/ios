@@ -7,6 +7,7 @@
 //  `POST /api/v1/orders/{id}/checkout`).
 //
 
+import CommonDTO
 import Foundation
 
 /// Request body for `POST /api/v1/orders`.

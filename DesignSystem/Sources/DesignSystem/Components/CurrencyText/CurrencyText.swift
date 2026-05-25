@@ -5,17 +5,21 @@
 //  Created by Farid Shabonov on 26.01.2025.
 //
 
+import CommonDomain
 import SwiftUI
 
 /// A text component that displays currency amounts with the Dirham sign icon
 /// The icon automatically aligns with the text font size
 ///
+/// Numeric values are routed through `AmountFormatter` so grouping/decimal
+/// rules stay consistent. There is intentionally no `String` initializer —
+/// callers must pass `Double` or `Int` to keep the formatter as the single
+/// source of truth for money strings.
+///
 /// Usage:
 /// ```swift
-/// CurrencyText(value: 3000, font: .blinkerBold(size: 24))
+/// CurrencyText(value: 3000, font: .blinkerBold(size: 24), fontSize: 24)
 ///     .foregroundStyle(Color.darkGray)
-///
-/// CurrencyText(value: "3,000", font: .blinker(size: 16), color: .gray)
 /// ```
 public struct CurrencyText: View {
     // MARK: - Properties
@@ -49,30 +53,7 @@ public struct CurrencyText: View {
         iconPosition: IconPosition = .leading,
         spacing: CGFloat = 2
     ) {
-        self.value = Self.formatNumber(value)
-        self.font = font
-        self.fontSize = fontSize
-        self.color = color
-        self.iconPosition = iconPosition
-        self.spacing = spacing
-    }
-
-    /// Creates a currency text with a string value
-    /// - Parameters:
-    ///   - value: The string value to display
-    ///   - font: The font to use (e.g., .blinkerBold(size: 24))
-    ///   - color: Optional text color
-    ///   - iconPosition: Position of the dirham icon (default: .leading)
-    ///   - spacing: Spacing between icon and text (default: 2)
-    public init(
-        value: String,
-        font: Font,
-        fontSize: CGFloat,
-        color: Color? = nil,
-        iconPosition: IconPosition = .leading,
-        spacing: CGFloat = 2
-    ) {
-        self.value = value
+        self.value = AmountFormatter.grouped(majorUnits: value)
         self.font = font
         self.fontSize = fontSize
         self.color = color
@@ -95,7 +76,7 @@ public struct CurrencyText: View {
         iconPosition: IconPosition = .leading,
         spacing: CGFloat = 2
     ) {
-        self.value = Self.formatNumber(Double(value))
+        self.value = AmountFormatter.grouped(majorUnits: Double(value))
         self.font = font
         self.fontSize = fontSize
         self.color = color
@@ -135,18 +116,6 @@ public struct CurrencyText: View {
     /// Icon is slightly smaller (85%) than the font size for better visual alignment
     private var iconSize: CGFloat {
         fontSize * 0.85
-    }
-
-    // MARK: - Helpers
-
-    /// Formats a number with thousand separators (e.g., 100,000,000)
-    private static func formatNumber(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.groupingSeparator = ","
-        formatter.usesGroupingSeparator = true
-        formatter.maximumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        return formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
     }
 }
 
@@ -249,7 +218,7 @@ public extension CurrencyText {
             )
 
             CurrencyText(
-                value: "250",
+                value: 250,
                 font: .blinker(size: 16),
                 fontSize: 16,
                 color: .gray

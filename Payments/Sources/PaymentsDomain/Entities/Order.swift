@@ -1,3 +1,4 @@
+import CommonDomain
 import Foundation
 
 public enum OrderState: Hashable, Sendable {

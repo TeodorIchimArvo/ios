@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import CommonDomain
 import PaymentsDomain
 import PaymentsInfrastructure
 

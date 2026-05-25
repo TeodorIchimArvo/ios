@@ -10,6 +10,7 @@
 //
 
 import Foundation
+import CommonDomain
 import PaymentsDomain
 import PaymentsInfrastructure
 
@@ -111,7 +112,15 @@ final class CheckoutNewCardViewModel: ObservableObject, PayWithCardFormViewModel
         }
         coordinator.onHeightChange = { [weak self] height in
             Task { @MainActor [weak self] in
-                self?.formHeight = max(80, CGFloat(height) + Self.formHeightBuffer)
+                guard let self else { return }
+                self.formHeight = max(80, CGFloat(height) + Self.formHeightBuffer)
+                // Card-iOS fires `onReady` only once per process; on a second
+                // presentation we get height callbacks but never `onReady`,
+                // leaving `isFormReady = false` forever. A positive height
+                // proves the SDK has rendered the form, so treat it as ready.
+                if !self.isFormReady, height > 0 {
+                    self.isFormReady = true
+                }
             }
         }
     }

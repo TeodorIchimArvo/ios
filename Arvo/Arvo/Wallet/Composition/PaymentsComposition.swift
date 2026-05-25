@@ -13,6 +13,7 @@ final class PaymentsComposition {
     private let savedCardRepository: SavedCardRepository
     private let depositRepository: DepositRepository
     private let checkoutRepository: CheckoutRepository
+    private let walletTransactionRepository: WalletTransactionRepository
     private let walletBalanceProvider: WalletBalanceProvider
     private let applePayGateway: PassKitApplePayGateway
     private let presenter: ASWebAuthThreeDSChallengePresenter
@@ -31,6 +32,7 @@ final class PaymentsComposition {
         #else
         self.checkoutRepository = NetworkCheckoutRepository(client: client)
         #endif
+        self.walletTransactionRepository = NetworkWalletTransactionRepository(client: client)
         self.walletBalanceProvider = MockWalletBalanceProvider()
         self.applePayGateway = PassKitApplePayGateway(configuration: configuration)
         self.presenter = ASWebAuthThreeDSChallengePresenter(callbackURLScheme: configuration.threeDSCallbackURLScheme)
@@ -103,6 +105,10 @@ final class PaymentsComposition {
 
     func cancelOrderUseCase() -> CancelOrderUseCase {
         DefaultCancelOrderUseCase(repository: checkoutRepository)
+    }
+
+    func listWalletTransactionsUseCase() -> ListWalletTransactionsUseCase {
+        DefaultListWalletTransactionsUseCase(repository: walletTransactionRepository)
     }
 
     func walletBalanceProviderInstance() -> WalletBalanceProvider {

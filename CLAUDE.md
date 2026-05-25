@@ -152,6 +152,17 @@ Use extensions to separate protocol conformances into distinct blocks.
 - Document parameters, return values, and thrown errors.
 - Use MARK comments to organize code sections. Do not add doc comments to private code unless the logic is non-obvious.
 
+### Money & currency formatting
+- **`CommonDomain.AmountFormatter` is the single source of truth for formatting monetary amounts.** **All new code that presents money must route through it.** Pre-existing hand-formatted sites (`PortfolioView`, `PortfolioCalculatorSheet`, `CheckoutSuccessView`, `PropertyDetailsModel`, `PropertyCardModel+API`, `CartItem`, and a handful of others) are scheduled for migration — do not add new ones, and prefer routing through `AmountFormatter` whenever you're already editing one of those files.
+- **Never hand-format an amount.** Do not build a `NumberFormatter` inline, do not interpolate raw `Double`/`Int` values, and do not duplicate the grouping/decimal setup in a view or view model. Route every amount through `AmountFormatter`.
+- The universal formatting rules `AmountFormatter` enforces, applied consistently regardless of device locale:
+  - **Thousands** are grouped with commas (`,`) — e.g. `5,400`.
+  - **Decimals** use a dot (`.`) as the separator.
+  - **No spaces** anywhere inside an amount.
+- The app is English-only at present (`knownRegions` trimmed to `en`/`Base`). Revisit these universal rules when localizations beyond English return — Arabic-Indic digits and European separators will conflict.
+- For rendering an amount together with the dirham symbol, use the `CurrencyText` DesignSystem component. `CurrencyText` only accepts `Double`/`Int` (no `String` initializer) so the formatter stays the single entry point. **The dirham symbol color must always match the amount text color** — apply one color to the whole component; never color the symbol and the digits separately.
+- If you need a format `AmountFormatter` doesn't expose (always-two-decimal receipts, signed refund amounts, etc.), **add a method to `AmountFormatter`** — don't bypass it inline.
+
 ---
 
 ## 5. Object Calisthenics
@@ -188,6 +199,13 @@ These are aspirational standards. Existing code may not follow them. Do not refa
 - Services are `@MainActor` singletons. When adding new service methods, follow the existing patterns: async/await, Codable models, typed error enums.
 - `SupabaseClient.swift` initializes the shared Supabase client instance.
 
+### Common
+- Local SPM at `Common/`. Holds framework-free primitives that every other module can consume. Two dynamic library products so the same symbols aren't duplicated across feature frameworks:
+  - **`CommonDomain`** — pure-Swift value objects with no framework dependency (`Amount`, `AmountFormatter`). Consumed by every `*Domain` target and by DesignSystem.
+  - **`CommonDTO`** — Codable transport models that mirror the backend wire format (`MoneyValue`). Consumed by Networking and each `*Infrastructure` target so mappers convert directly without redeclaring shapes.
+- **Dependency direction is one-way.** Every other module may depend on `Common`; `Common` depends on nothing in this repo and pulls in nothing beyond `Foundation`. Do not add UIKit, SwiftUI, or third-party imports here.
+- Products are declared `type: .dynamic` and must be embedded in the Arvo target (Embed & Sign). Static products in other local SPMs must not be embedded.
+
 ### Payments
 - Local SPM at `Payments/`. Two targets: `PaymentsDomain` (pure Swift, zero framework imports — entities, value objects, ports, use cases) and `PaymentsInfrastructure` (Tap Card SDK adapter via `TapCardSwiftUIView`, PassKit Apple Pay gateway, `ASWebAuthenticationSession`-based 3DS presenter, `NetworkClient`-backed repositories, reusable `PayWithNewCardSheet` and `PaymentMethodPicker` UI).
 - Composition root lives in the Arvo target at `Arvo/Wallet/Composition/PaymentsComposition.swift`. ViewModels depend on use-case protocols only.
@@ -195,7 +213,7 @@ These are aspirational standards. Existing code may not follow them. Do not refa
 - Configuration loads from `Info.plist` only — `TapPublicKey`, `TapApplePayMerchantId`, `TapThreeDSCallbackScheme`. Missing keys crash at first use.
 
 ### Main App
-- Imports the three local packages (`Networking`, `DesignSystem`, `Payments`) plus: MapTilerSDK, GoogleSignIn, GoogleSignInSwift, IdensicMobileSDK.
+- Imports the four local packages (`Common`, `Networking`, `DesignSystem`, `Payments`) plus: MapTilerSDK, GoogleSignIn, GoogleSignInSwift, IdensicMobileSDK.
 - Feature flags defined in `Configuration/FeatureFlags.swift`.
 - Map configuration in `Configuration/MapTilerConfig.swift`.
 - Tap configuration in `Configuration/TapPaymentsConfig.swift`.
@@ -282,6 +300,7 @@ Before submitting code, verify:
 - [ ] No force-unwraps outside tests
 - [ ] No retain cycles (weak self in closures)
 - [ ] Uses existing DesignSystem components instead of custom UI
+- [ ] All money amounts are formatted through `AmountFormatter` (no inline `NumberFormatter` or hand-formatting)
 - [ ] Uses existing Networking models instead of duplicating
 - [ ] File placement follows project structure conventions
 

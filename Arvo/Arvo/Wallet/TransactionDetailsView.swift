@@ -100,6 +100,12 @@ struct TransactionDetailsView: View {
             return "fi-withdrawal"
         case .rentPayment:
             return "fi-rent-payment"
+        case .investment:
+            return "fi-deposit"
+        case .rewards, .refund, .distribution:
+            return "fi-deposit"
+        case .fee:
+            return "fi-withdrawal"
         }
     }
     
@@ -111,6 +117,16 @@ struct TransactionDetailsView: View {
             return "Withdrawal Amount"
         case .rentPayment:
             return "Received"
+        case .investment:
+            return "Invested"
+        case .rewards:
+            return "Rewards"
+        case .refund:
+            return "Refunded"
+        case .distribution:
+            return "Received"
+        case .fee:
+            return "Fee"
         }
     }
     
@@ -122,6 +138,12 @@ struct TransactionDetailsView: View {
             return Color(hex: "#FF9800") // Orange
         case .rentPayment:
             return Color(hex: "#757575") // Grey
+        case .investment:
+            return Color(hex: "#1D4ED8") // Blue
+        case .rewards, .refund, .distribution:
+            return Color(hex: "#4CAF50") // Green
+        case .fee:
+            return Color(hex: "#FF9800") // Orange
         }
     }
     
@@ -173,7 +195,7 @@ struct TransactionDetailsView: View {
         formatter.dateFormat = "MMMM d, yyyy, h:mm a"
         
         var items: [(key: String, value: String)] = [
-            ("Status", transaction.status.rawValue),
+            ("Status", transaction.status.displayName),
             ("Type", transactionTypeDisplay),
             ("Date", formatter.string(from: transaction.date)),
             ("Transaction ID", transaction.transactionId)
@@ -194,6 +216,16 @@ struct TransactionDetailsView: View {
             return "Withdrawal"
         case .rentPayment:
             return "Rent Payment"
+        case .investment:
+            return "Investment"
+        case .rewards:
+            return "Rewards"
+        case .refund:
+            return "Refund"
+        case .distribution:
+            return "Distribution"
+        case .fee:
+            return "Fee"
         }
     }
     

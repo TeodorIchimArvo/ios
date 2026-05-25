@@ -15,12 +15,14 @@ let package = Package(
             targets: ["Networking"]),
     ],
     dependencies: [
+        .package(path: "../Common"),
         .package(url: "https://github.com/supabase/supabase-swift.git", from: "2.0.0"),
     ],
     targets: [
         .target(
             name: "Networking",
             dependencies: [
+                .product(name: "CommonDTO", package: "Common"),
                 .product(name: "Supabase", package: "supabase-swift"),
                 .product(name: "Auth", package: "supabase-swift"),
                 .product(name: "Realtime", package: "supabase-swift"),
@@ -30,7 +32,10 @@ let package = Package(
             ]),
         .testTarget(
             name: "NetworkingTests",
-            dependencies: ["Networking"]
+            dependencies: [
+                "Networking",
+                .product(name: "CommonDTO", package: "Common"),
+            ]
         ),
     ]
 )

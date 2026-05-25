@@ -26,4 +26,41 @@
 "filter_preview_not_active" = "Not Active";
 "filter_preview_active" = "Active";
 
+// Wallet
+"wallet.title" = "Arvo Wallet";
+"wallet.balance.title" = "Wallet Balance";
+"wallet.balance.rewards" = "Rewards Balance:";
+"wallet.action.deposit" = "Deposit";
+"wallet.action.withdraw" = "Withdraw";
+"wallet.action.invest" = "Invest";
+"wallet.banner.title" = "Earn Rewards. Build Your Portfolio";
+"wallet.banner.referFriends" = "Refer Friends";
+"wallet.banner.achievements" = "Achievements";
+"wallet.banner.goToRewards" = "Go To Rewards";
+"wallet.manageCardsBanks" = "Manage Debit Cards & Banks";
+"wallet.activity.title" = "Activity";
+"wallet.activity.showMore" = "Show More";
+"wallet.empty.title" = "Nothing to show yet";
+"wallet.empty.subtitle" = "Your deposits, withdrawals, and investment will appear here";
+"wallet.error.load" = "Couldn't load your transactions. Please try again.";
+"wallet.error.retry" = "Retry";
+"wallet.tx.status.pending" = "Pending";
+"wallet.tx.status.completed" = "Completed";
+"wallet.tx.status.declined" = "Declined";
+"wallet.tx.status.failed" = "Failed";
+"wallet.tx.status.cancelled" = "Cancelled";
+"wallet.tx.status.reverted" = "Reverted";
+"wallet.tx.status.deleted" = "Deleted";
+"wallet.tx.status.refunded" = "Refunded";
+"wallet.tx.status.partiallyFunded" = "Partially Funded";
+"wallet.tx.status.awaitingPayment" = "Awaiting Payment";
+"wallet.tx.status.funded" = "Funded";
+"wallet.tx.desc.deposit" = "Deposit";
+"wallet.tx.desc.withdrawal" = "Withdrawal";
+"wallet.tx.desc.investment" = "Investment";
+"wallet.tx.desc.rewards" = "Rewards";
+"wallet.tx.desc.refund" = "Refund";
+"wallet.tx.desc.distribution" = "Distribution";
+"wallet.tx.desc.fee" = "Fee";
+
 

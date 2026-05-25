@@ -6,6 +6,7 @@
 
 ### View extensions
 - `View+ResizableSheet` — `.resizableSheet(isPresented:cornerRadius:showsDragIndicator:onDismiss:content:)` and `.resizableSheet(item:…)`. Drop-in replacement for `.sheet(...)` that measures content with a private PreferenceKey + GeometryReader and binds the result into `.presentationDetents([.height(...)])`. Animates as the inner content's height changes.
+- `View+Refreshable` — `.nonCancellingRefreshable(action:)`. Drop-in replacement for `.refreshable` that survives the gesture-end task cancellation SwiftUI applies to `.refreshable` on a `ScrollView` (iOS 16+). Wraps the action in an unstructured `Task { … }.value` so in-flight `URLSession` requests aren't cancelled when the user lifts their finger.
 
 ### Shared helpers (`Arvo/Arvo/`)
 - `Shared/ConvenienceFeeInfo.swift` — single source of truth for the Convenience Fee explanatory drawer. `enum ConvenienceFeeInfo.drawerContent` (Figma-verbatim title/body) + `ConvenienceFeeInfoButton(activeInfoDrawer:)`, a reusable ⓘ trigger (44×44pt hit area via inset `contentShape`, small layout footprint). Presented through the existing `.infoDrawer(_:)` modifier (`Properties/PropertyDetails/InfoDrawerSheet.swift`). Used wherever a "Convenience Fee" label appears: `Properties/Cart/CheckoutEntryView.swift`, `Properties/Cart/ChoosePaymentMethodView.swift`, `Wallet/DepositAmountView.swift`.
@@ -25,7 +26,7 @@
 
 `DesignSystem/Sources/DesignSystem/Components/`. Public SwiftUI primitives. Consumers pass configuration via `init`; nothing here owns localization or business logic.
 
-### Buttons (7)
+### Buttons (8)
 
 | Component | Path |
 | --- | --- |
@@ -35,6 +36,7 @@
 | `ControlButton` | `Buttons/ControlButton.swift` |
 | `FilterButton` | `Buttons/FilterButton.swift` |
 | `PrimaryButton` | `Buttons/PrimaryButton.swift` |
+| `ShowMoreButton` | `Buttons/ShowMoreButton.swift` — full-width tertiary button (Figma `bg/weak-50` fill, `stroke/soft-200` border, radius 12, Blinker SemiBold 16pt). Used in paginated lists below the visible items; sibling of `AnimatedLoader` (the in-flight indicator while the next page is fetching). |
 | `ButtonComponent` | `ButtonComponent.swift` (legacy top-level) |
 
 ### Cards & Layouts (10)
@@ -164,13 +166,14 @@
 | `LeafIcon` | `LeafIcon.swift` |
 | `TabLabel` | `TabLabel.swift` |
 
-Total component-source files: **69**.
+Total component-source files: **70**.
 
-### View extensions (1)
+### View extensions (2)
 
 | Extension | Path | Purpose |
 | --- | --- | --- |
 | `View+ResizableSheet` | `Extensions/View+ResizableSheet.swift` | `.resizableSheet(isPresented:cornerRadius:showsDragIndicator:onDismiss:content:)` and `.resizableSheet(item:…)`. Drop-in replacement for `.sheet(...)` that measures content with a private PreferenceKey + GeometryReader and binds the result into `.presentationDetents([.height(...)])`. Animates as the inner content's height changes. |
+| `View+Refreshable` | `Extensions/View+Refreshable.swift` | `.nonCancellingRefreshable(action:)`. Drop-in replacement for `.refreshable` that survives the gesture-end task cancellation SwiftUI applies to `.refreshable` on a `ScrollView` (iOS 16+). Wraps the action in an unstructured `Task { … }.value` so in-flight `URLSession` requests aren't cancelled when the user lifts their finger. See https://stackoverflow.com/q/74977787. |
 
 ---
 
@@ -319,6 +322,36 @@ Depends on `PaymentsDomain` + `Networking` + `Card-iOS`.
 | `Wallet/WalletRepository.swift` | Backed by `ListSavedCardsUseCase` / `DeleteSavedCardUseCase` |
 | `Wallet/ChoosePaymentView.swift` + `PaymentMethodSheet.swift` | Deposit-flow payment chooser (Wire / Apple Pay / saved cards / saved banks) |
 | `Wallet/ManageCardsAndBanksView.swift` + `ManageCardsAndBanksSheet.swift` | Wallet-entry management surface (SAVED BANKS + SAVED DEBIT CARDS only, no Wire / Apple Pay) |
+
+### Wallet transactions (Clean Architecture, NetworkClient-only — no EdgeFunctionsService)
+
+| File | Role |
+| --- | --- |
+| `Payments/Sources/PaymentsDomain/Entities/WalletTransaction.swift` | Domain entity (+ `visualCategory`) |
+| `Payments/Sources/PaymentsDomain/ValueObjects/WalletTransaction{Type,Status,Direction,VisualCategory,Page}.swift` | Value objects; enums degrade to `.unknown(raw)`; `WalletTransactionPage` is the paginated first-class collection (`hasMore`) |
+| `Payments/Sources/PaymentsDomain/Ports/WalletTransactionRepository.swift` | `list(limit:page:)` port |
+| `Payments/Sources/PaymentsDomain/UseCases/ListWalletTransactionsUseCase.swift` | Protocol + `Default…` |
+| `Payments/Sources/PaymentsInfrastructure/Repositories/NetworkWalletTransactionRepository.swift` + `WalletTransactionMapper.swift` | `NetworkClient` adapter for `GET /api/v1/wallet/transactions` |
+| `Arvo/Wallet/Composition/PaymentsComposition.swift::listWalletTransactionsUseCase()` | Wiring |
+| `Arvo/Wallet/WalletViewModel.swift` + `WalletViewModelProtocol.swift` | Paginated activity (page size 6, `Show More` button via `hasMoreTransactions`, dedupe, refresh); balance/rewards are placeholders |
+| `Arvo/Wallet/WalletTransactionPresentation.swift` | Domain `WalletTransaction` → app `Transaction` |
+| `Arvo/Wallet/WalletModels.swift::Transaction` | Identity is the backend id; `TransactionStatus`/`TransactionType` carry badge/chip styling |
+| `Arvo/Wallet/WalletView.swift` | Redesigned wallet page (balance card, Earn Rewards banner, Activity list, empty + KYC-required states) |
+| `DesignSystem/Components/Wallet/WalletTransactionCard.swift` + `TransactionStatusBadge.swift` | Presentation-only row card + status pill |
+
+---
+
+## 6a. Common — shared primitives (dynamic SPM)
+
+`Common/` SPM with two **dynamic** library products consumed by every feature package — eliminates duplicate `Amount` / `MoneyValue` definitions. Xcode silently statically inlines them into the Arvo binary (no `.framework` in `Arvo.app/Frameworks/`); the `.dynamic` declaration shaves ~44 KB off the linked binary via PIC codegen but does **not** produce a true `dyld`-loaded framework. Don't add an Embed Frameworks build phase until a watchOS / widget / share-extension target also consumes the symbols — see comments in `Common/Package.swift`.
+
+| File | Role |
+| --- | --- |
+| `Common/Sources/CommonDomain/Amount.swift` | Canonical money value — `minorUnits: Int64`, `currency: String`, `.zero`, `majorUnitsValue`, `decimalPlaces`. Consumed by `PaymentsDomain`, `DesignSystem`, and every Arvo source file that talks about money. |
+| `Common/Sources/CommonDomain/AmountFormatter.swift` | Single source of truth for money number strings — `major(_:)` (whole units) and `grouped(majorUnits:)` (up to 2 decimals). Pins commas for thousands, a dot for decimals, no spaces. `CurrencyText` and the Arvo wallet / checkout view models route through it. |
+| `Common/Sources/CommonDTO/MoneyValue.swift` | Wire-format DTOs `MoneyValue` / `ExchangedMoneyValue` / `PositiveAedMoneyValue` / `PositiveWholeAedMoneyValue`. Consumed by `Networking` and `PaymentsInfrastructure`. |
+
+Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.currency)`.
 
 ---
 

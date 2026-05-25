@@ -1,9 +1,13 @@
 import Foundation
 
 /// Project-wide money value — minor units (e.g. AED fils, USD cents)
-/// plus an ISO currency code. Use this anywhere the payments stack
-/// needs to talk about money. The infrastructure layer maps it to /
-/// from the backend's `MoneyValue` DTO at the network boundary.
+/// plus an ISO currency code. Use this anywhere a domain layer needs to
+/// talk about money. The infrastructure layer maps it to / from the
+/// backend's `MoneyValue` DTO at the network boundary.
+///
+/// Lives in `CommonDomain` so every feature SPM (Payments, Rewards, …)
+/// can share a single canonical money type and infrastructure mappers
+/// stay trivial (`Amount(minorUnits: dto.minorAmount, currency: dto.currency)`).
 public struct Amount: Hashable, Sendable {
     public let minorUnits: Int64
     public let currency: String
@@ -12,6 +16,10 @@ public struct Amount: Hashable, Sendable {
         self.minorUnits = minorUnits
         self.currency = currency
     }
+
+    /// Zero-AED constant. Use as a default / placeholder when an `Amount`
+    /// is required before the backend value resolves.
+    public static let zero = Amount(minorUnits: 0, currency: "AED")
 }
 
 // MARK: - Currency-aware conversions

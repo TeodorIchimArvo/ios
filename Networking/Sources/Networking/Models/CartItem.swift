@@ -6,6 +6,7 @@
 //  (`GET/POST/DELETE /api/v1/cart-items`, `DELETE /api/v1/cart-items/{id}`).
 //
 
+import CommonDTO
 import Foundation
 
 /// Request body for `POST /api/v1/cart-items`.

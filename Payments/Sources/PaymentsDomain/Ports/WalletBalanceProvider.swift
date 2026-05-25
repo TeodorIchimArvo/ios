@@ -1,3 +1,4 @@
+import CommonDomain
 import Foundation
 
 /// Read-only access to the user's wallet and rewards balances. The checkout

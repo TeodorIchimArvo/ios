@@ -10,6 +10,7 @@
 //
 
 import Foundation
+import CommonDomain
 import PaymentsDomain
 
 enum DepositAmountMath {

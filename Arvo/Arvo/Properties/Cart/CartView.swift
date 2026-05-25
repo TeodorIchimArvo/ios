@@ -6,12 +6,17 @@
 //
 
 import DesignSystem
+import CommonDomain
 import PaymentsDomain
 import SwiftUI
 
 struct CartView: View {
     @Binding var generalSelectedTab: AppTab
     let onPopToRoot: () -> Void
+    /// Fired once the checkout actually completes (a transaction was
+    /// created) — not on cancel/dismiss. Defaulted so existing call sites
+    /// that don't care stay source-compatible.
+    var onCheckoutCompleted: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var cartManager = CartManager.shared
@@ -160,7 +165,10 @@ struct CartView: View {
             CheckoutSheet(
                 cartTotal: cartTotalAmount,
                 onDismiss: { showCheckoutSheet = false },
-                onCheckoutCompleted: { cartManager.clearCart() },
+                onCheckoutCompleted: {
+                    cartManager.clearCart()
+                    onCheckoutCompleted()
+                },
                 onViewPortfolio: {
                     showCheckoutSheet = false
                     onPopToRoot()
