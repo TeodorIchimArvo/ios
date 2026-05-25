@@ -95,7 +95,6 @@ final class WalletViewModel: WalletViewModelProtocol {
         if let status = await kycStatusProvider.loadKycStatus() {
             kycStatus = status
         }
-        kycStatus = .verified
         await cardsLoader.loadCards()
     }
 
