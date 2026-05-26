@@ -6,122 +6,240 @@
 import SwiftUI
 import DesignSystem
 import Networking
+import PDFKit
 
 struct TermsAndConditionsStepView: View {
     @ObservedObject var viewModel: OnboardingViewModel
-    @State private var termsContent: String = ""
-    @State private var isLoadingContent: Bool = false
+
+    enum LoadState: Equatable {
+        case loading
+        case loaded(PDFDocument)
+        case failed(String)
+    }
+
+    @State private var loadState: LoadState = .loading
     @State private var hasScrolledToBottom: Bool = false
-    @State private var contentHeight: CGFloat = 0
-    @State private var scrollViewHeight: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            iconBadge
-
-            ZStack(alignment: .bottom) {
-                ScrollViewReader { proxy in
-                    ScrollView(showsIndicators: false) {
-                        Text(termsContent.isEmpty ? placeholderContent : termsContent)
-                            .font(.blinker(size: 14))
-                            .foregroundColor(KYCColors.sand4)
-                            .lineSpacing(4)
-                            .padding(16)
-                            .background(
-                                GeometryReader { geo in
-                                    Color.clear
-                                        .preference(key: HeightKey.self, value: geo.size.height)
-                                        .onChange(of: geo.frame(in: .named("termsScroll")).maxY) { _, maxY in
-                                            updateScrolledToBottom(maxY: maxY)
-                                        }
-                                }
-                            )
-                            .id("termsTop")
-                    }
-                    .coordinateSpace(name: "termsScroll")
-                    .background(KYCColors.cardFillMedium)
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(KYCColors.cardOutline1, lineWidth: 1))
-                    .background(GeometryReader { geo in
-                        Color.clear.onAppear { scrollViewHeight = geo.size.height }
-                            .onChange(of: geo.size.height) { _, new in scrollViewHeight = new }
-                    })
-                    .onPreferenceChange(HeightKey.self) { contentHeight = $0 }
-                }
-
-                if !hasScrolledToBottom {
-                    HStack(spacing: 4) {
-                        Spacer()
-                        Text("Scroll To The Bottom")
-                            .font(.blinker(size: 12))
-                            .foregroundColor(KYCColors.sand5)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(KYCColors.sand5)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 6)
-                }
-            }
-            .frame(maxHeight: 380)
-
-            if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage)
-                    .font(.blinkerSemiBold(size: 14))
-                    .foregroundStyle(Color.primaryOrange)
+        ZStack(alignment: .bottom) {
+            contentCard
+            if showScrollHint {
+                scrollHint
             }
         }
-        .onAppear {
-            Task { await loadTerms() }
-        }
+        // Bound the T&C card so the surrounding sheet sizes naturally
+        // (like the KYC flow) instead of stretching to fill all available
+        // height. The PDF scrolls inside this bounded frame.
+        .frame(maxWidth: .infinity)
+        .frame(height: min(420, UIScreen.main.bounds.height * 0.45))
+        .onAppear { Task { await loadTerms() } }
     }
 
-    private var iconBadge: some View {
-        ZStack {
-            Circle()
-                .fill(KYCColors.infoLighter)
-                .frame(width: 40, height: 40)
-            Image(systemName: "doc.text.fill")
-                .font(.system(size: 16))
-                .foregroundColor(KYCColors.infoBase)
+    // MARK: - Subviews
+
+    private var contentCard: some View {
+        Group {
+            switch loadState {
+            case .loading:
+                loadingState
+            case .loaded(let document):
+                TermsPDFView(
+                    document: document,
+                    onScrolledToBottom: { markScrolledToBottom() },
+                    onFitsInViewport: { markScrolledToBottom() }
+                )
+                .padding(8)
+            case .failed(let message):
+                failedState(message)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(KYCColors.cardFillMedium)
+        .cornerRadius(12)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(KYCColors.cardOutline1, lineWidth: 1))
     }
 
-    private func updateScrolledToBottom(maxY: CGFloat) {
+    private var loadingState: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+                .controlSize(.large)
+                .tint(.primaryOrange)
+            Text("Loading current Terms and Conditions…")
+                .font(.blinker(size: 14))
+                .foregroundColor(KYCColors.sand5)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func failedState(_ message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 28))
+                .foregroundColor(KYCColors.warningBase)
+            Text("Couldn't load the Terms.")
+                .font(.blinkerSemiBold(size: 14))
+                .foregroundColor(KYCColors.sand2)
+            Text(message)
+                .font(.blinker(size: 12))
+                .foregroundColor(KYCColors.sand5)
+                .multilineTextAlignment(.center)
+            Button("Retry") {
+                Task { await loadTerms() }
+            }
+            .font(.blinkerSemiBold(size: 14))
+            .foregroundColor(.primaryOrange)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var scrollHint: some View {
+        HStack(spacing: 4) {
+            Spacer()
+            Text("Scroll To The Bottom")
+                .font(.blinker(size: 12))
+                .foregroundColor(KYCColors.sand5)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(KYCColors.sand5)
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 6)
+    }
+
+    private var showScrollHint: Bool {
+        if case .loaded = loadState {
+            return !hasScrolledToBottom
+        }
+        return false
+    }
+
+    // MARK: - Behavior
+
+    private func markScrolledToBottom() {
         guard !hasScrolledToBottom else { return }
-        guard contentHeight > 0, scrollViewHeight > 0 else { return }
-        if maxY <= scrollViewHeight + 30 {
-            hasScrolledToBottom = true
-            viewModel.updateUserData(\.termsAccepted, value: true)
-        }
+        hasScrolledToBottom = true
+        viewModel.updateUserData(\.termsAccepted, value: true)
     }
 
     @MainActor
     private func loadTerms() async {
-        isLoadingContent = true
-        defer { isLoadingContent = false }
+        loadState = .loading
+        hasScrolledToBottom = false
         do {
             let terms = try await EdgeFunctionsService.shared.getCurrentTerms()
             guard let url = URL(string: terms.contentUrl) else {
-                termsContent = placeholderContent
+                loadState = .failed("Backend returned an invalid Terms URL.")
                 return
             }
-            let (data, _) = try await URLSession.shared.data(from: url)
-            termsContent = String(data: data, encoding: .utf8) ?? placeholderContent
+            let (data, response) = try await URLSession.shared.data(from: url)
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                loadState = .failed("Terms content request returned HTTP \(http.statusCode).")
+                return
+            }
+            guard let document = PDFDocument(data: data) else {
+                loadState = .failed("Couldn't read the Terms PDF.")
+                return
+            }
+            loadState = .loaded(document)
         } catch {
             print("⚠️ Failed to load terms content: \(error.localizedDescription)")
-            termsContent = placeholderContent
+            loadState = .failed(error.localizedDescription)
         }
-    }
-
-    private var placeholderContent: String {
-        "Loading the current Terms and Conditions…"
     }
 }
 
-private struct HeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+// MARK: - PDF view bridge
+
+private struct TermsPDFView: UIViewRepresentable {
+    let document: PDFDocument
+    let onScrolledToBottom: () -> Void
+    let onFitsInViewport: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(
+            onScrolledToBottom: onScrolledToBottom,
+            onFitsInViewport: onFitsInViewport
+        )
+    }
+
+    func makeUIView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.document = document
+        view.autoScales = true
+        view.displayMode = .singlePageContinuous
+        view.displayDirection = .vertical
+        view.backgroundColor = .clear
+        view.usePageViewController(false)
+        if let scrollView = view.firstScrollView {
+            scrollView.delegate = context.coordinator
+            scrollView.showsVerticalScrollIndicator = true
+        }
+        context.coordinator.evaluateInitialFit(view: view)
+        return view
+    }
+
+    func updateUIView(_ uiView: PDFView, context: Context) {
+        if uiView.document !== document {
+            uiView.document = document
+        }
+    }
+
+    final class Coordinator: NSObject, UIScrollViewDelegate {
+        let onScrolledToBottom: () -> Void
+        let onFitsInViewport: () -> Void
+
+        init(
+            onScrolledToBottom: @escaping () -> Void,
+            onFitsInViewport: @escaping () -> Void
+        ) {
+            self.onScrolledToBottom = onScrolledToBottom
+            self.onFitsInViewport = onFitsInViewport
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            let offsetY = scrollView.contentOffset.y + scrollView.bounds.height
+            let bottom = scrollView.contentSize.height
+            if bottom > 0, offsetY >= bottom - 32 {
+                onScrolledToBottom()
+            }
+        }
+
+        func evaluateInitialFit(view: PDFView) {
+            // After PDFView lays out, check whether the whole document already
+            // fits — short Terms shouldn't gate Accept behind an impossible
+            // scroll. We re-check on a couple of run-loop ticks because
+            // contentSize isn't valid the moment the view is created.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                self?.checkFit(view: view)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.checkFit(view: view)
+            }
+        }
+
+        private func checkFit(view: PDFView) {
+            guard let scrollView = view.firstScrollView else { return }
+            if scrollView.contentSize.height > 0,
+               scrollView.contentSize.height <= scrollView.bounds.height + 1 {
+                onFitsInViewport()
+            }
+        }
+    }
+}
+
+private extension PDFView {
+    var firstScrollView: UIScrollView? {
+        for subview in subviews {
+            if let scrollView = subview as? UIScrollView {
+                return scrollView
+            }
+            for inner in subview.subviews {
+                if let scrollView = inner as? UIScrollView {
+                    return scrollView
+                }
+            }
+        }
+        return nil
     }
 }

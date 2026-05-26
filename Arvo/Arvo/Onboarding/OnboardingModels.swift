@@ -287,24 +287,21 @@ public struct OnboardingConfiguration {
         }
     }
     
-    /// Get steps for social authentication (Apple/Google) - excludes confirmCode
-    /// T&C is shown BEFORE notifications: legally required, must be accepted first.
+    /// Get steps for social authentication (Apple/Google) — auth ends here.
+    /// New users continue into the standalone `.onboarding` flow afterwards.
     public static func socialAuthSteps() -> [OnboardingStep] {
         return [
-            .emailEntry,
-            .termsAndConditions,
-            .notifications
+            .emailEntry
         ]
     }
 
-    /// Get steps for unified flow when user is new (after OTP verification)
-    /// T&C is shown BEFORE notifications: legally required, must be accepted first.
+    /// Get steps for unified flow when user is new (after OTP verification).
+    /// After this flow completes the user transitions to the `.onboarding`
+    /// flow which owns T&C / referral / marketing / notifications.
     public static func unifiedNewUserSteps() -> [OnboardingStep] {
         return [
             .emailEntry,
-            .confirmCode,
-            .termsAndConditions,
-            .notifications
+            .confirmCode
         ]
     }
 

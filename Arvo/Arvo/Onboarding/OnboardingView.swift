@@ -7,10 +7,12 @@
 
 import SwiftUI
 import DesignSystem
+import Networking
 
 public struct OnboardingView: View {
     @StateObject private var viewModel: OnboardingViewModel
     @State private var isAnimating: Bool = false
+    @State private var showLogoutConfirmation: Bool = false
     
     public init(configuration: OnboardingConfiguration) {
         self._viewModel = StateObject(wrappedValue: OnboardingViewModel(configuration: configuration))
@@ -45,6 +47,14 @@ public struct OnboardingView: View {
         .onDisappear {
             viewModel.cancelInFlightVerification()
         }
+        .alert("Logout?", isPresented: $showLogoutConfirmation) {
+            Button("Logout", role: .destructive) {
+                Task { try? await AuthService.shared.signOut() }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Declining the Terms and Conditions will sign you out. Cancel to return to the Terms.")
+        }
     }
     
     // MARK: - Background View
@@ -67,7 +77,10 @@ public struct OnboardingView: View {
             // its inner content cross-fades/slides when the step changes.
             verificationStepContent
         } else {
-            // Other flows: full horizontal slider with all steps
+            // Other flows: full horizontal slider with all steps.
+            // .onboarding extends through the bottom safe area like KYC so the
+            // sheet docks flush with the device edge.
+            let isOnboarding = viewModel.configuration.flowType == .onboarding
             GeometryReader { geometry in
                 HStack(spacing: 0) {
                     ForEach(Array(viewModel.configuration.steps.enumerated()), id: \.offset) { index, step in
@@ -80,6 +93,7 @@ public struct OnboardingView: View {
                 .animation(viewModel.isRestoringProgress ? nil : .easeInOut(duration: 0.4), value: viewModel.currentStepIndex)
             }
             .clipped()
+            .ignoresSafeArea(edges: isOnboarding ? .bottom : [])
         }
     }
 
@@ -97,17 +111,21 @@ public struct OnboardingView: View {
     
     // MARK: - Individual Step View
     private func stepView(for step: OnboardingStep, at index: Int) -> some View {
-        GeometryReader { geometry in
+        let flow = viewModel.configuration.flowType
+        let isBottomSheet = flow == .verification || flow == .onboarding
+        return GeometryReader { geometry in
             VStack(spacing: 0) {
                 Spacer()
                 stepCard(for: step, geometry: geometry)
-                // Center vertically for non-verification flows; dock to bottom for verification
-                if viewModel.configuration.flowType != .verification {
+                // Dock to bottom for verification + standalone .onboarding flow;
+                // center for all other flows (sign-in / sign-up / unified / reset).
+                if !isBottomSheet {
                     Spacer()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .ignoresSafeArea(edges: isBottomSheet ? .bottom : [])
     }
     
     // MARK: - Step Card
@@ -126,7 +144,7 @@ public struct OnboardingView: View {
             .cornerRadius(20)
             .shadow(color: .black.opacity(0.12), radius: 18, x: 0, y: 4)
         } else {
-            // Regular step - full card with header and content
+            // Regular step - full card with header and content.
             KeyboardAwareCard(
                 maxHeight: geometry.size.height * 0.85 - 100,
                 step: step,
@@ -154,6 +172,8 @@ public struct OnboardingView: View {
         
         var body: some View {
             let isVerification = viewModel.configuration.flowType == .verification
+            let isOnboarding = viewModel.configuration.flowType == .onboarding
+            let isBottomSheet = isVerification || isOnboarding
             VStack(spacing: 0) {
                 // Top bar with icon/step counter and close button
                 let shouldUseCenterAlignment = step == .welcome || step == .emailEntry || step == .signIn || step == .signUp || step == .confirmCode || step == .verified
@@ -198,8 +218,12 @@ public struct OnboardingView: View {
                     .padding(.horizontal, 16)
                 } else {
                     HStack(alignment: .top) {
-                        // Icon and step counter (left-aligned for non-center steps)
-                        if !shouldUseCenterAlignment {
+                        // Icon and step counter (left-aligned for non-center steps).
+                        // The standalone .onboarding flow (T&C / referral / marketing /
+                        // notifications) suppresses the logo + STEP counter to match
+                        // Figma — its step views render their own per-step icon at the
+                        // top of the body instead.
+                        if !shouldUseCenterAlignment && !isOnboarding {
                             VStack(alignment: .leading, spacing: 8) {
                                 Image.arvoLogo
                                     .resizable()
@@ -228,9 +252,12 @@ public struct OnboardingView: View {
                 // smoothly when the user advances/back-navigates.
                 Group {
                     VStack(spacing: 0) {
-                        // Header (tappable to dismiss keyboard)
+                        // Header (tappable to dismiss keyboard).
+                        // .onboarding renders its own per-step icon at the top of
+                        // the card (no logo bar above), so we add extra breathing
+                        // room between the sheet's top edge and the icon.
                         header()
-                            .padding(.top, isVerification ? 0 : (shouldUseCenterAlignment ? 20 : 8))
+                            .padding(.top, isVerification ? 0 : (isOnboarding ? 32 : (shouldUseCenterAlignment ? 20 : 8)))
                             .padding(.horizontal, 16)
                             .contentShape(Rectangle())
                             .onTapGesture {
@@ -290,12 +317,13 @@ public struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity)
             .background(
-                // For verification flow, extend the white background through the bottom
-                // safe area so there's no visible gap between the card and the screen edge.
+                // Bottom-sheet flows extend the white background through the
+                // bottom safe area so there's no visible gap between the card
+                // and the screen edge.
                 Color.white
-                    .ignoresSafeArea(edges: isVerification ? .bottom : [])
+                    .ignoresSafeArea(edges: isBottomSheet ? .bottom : [])
             )
-            .clipShape(cardShape(isVerification: isVerification))
+            .clipShape(cardShape(isBottomSheet: isBottomSheet))
             .shadow(color: .black.opacity(0.12), radius: 18, x: 0, y: 4)
             .scaleEffect(isAnimating ? 0.95 : 1.0)
             .animation(.easeInOut(duration: 0.1), value: isAnimating)
@@ -339,8 +367,8 @@ public struct OnboardingView: View {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
 
-        private func cardShape(isVerification: Bool) -> AnyShape {
-            if isVerification {
+        private func cardShape(isBottomSheet: Bool) -> AnyShape {
+            if isBottomSheet {
                 return AnyShape(UnevenRoundedRectangle(
                     topLeadingRadius: 32,
                     bottomLeadingRadius: 0,
@@ -487,10 +515,17 @@ public struct OnboardingView: View {
     @ViewBuilder
     private func stepHeader(for step: OnboardingStep) -> some View {
         let isVerification = viewModel.configuration.flowType == .verification
+        let isOnboarding = viewModel.configuration.flowType == .onboarding
         VStack(alignment: .leading, spacing: isVerification ? 8 : 16) {
+            // Per-step icon badge for the .onboarding flow (T&C / referral /
+            // marketing / notifications) — sits above the title to match Figma.
+            if isOnboarding {
+                onboardingHeaderIcon(for: step)
+            }
+
             // Logo centered (only for center-aligned steps)
             let shouldUseCenterAlignment = step == .welcome || step == .emailEntry || step == .signIn || step == .signUp || step == .confirmCode || step == .verified
-            
+
             if shouldUseCenterAlignment {
             Image.arvoLogo
                 .resizable()
@@ -516,8 +551,8 @@ public struct OnboardingView: View {
             if !step.title.isEmpty {
                 Text(step.title)
                     .font(.blinkerBold(size: 30))
-                    .tracking(-0.3)
-                    .foregroundColor(Color(red: 76/255, green: 71/255, blue: 68/255)) // #4c4744
+                    .tracking(-1)
+                    .foregroundColor(KYCColors.sand2)
                     .multilineTextAlignment(textAlignment)
                     .frame(maxWidth: .infinity, alignment: shouldUseCenterAlignment ? .center : .leading)
             }
@@ -609,8 +644,10 @@ public struct OnboardingView: View {
             // Secondary action
             secondaryAction(for: step)
 
-            // Back navigation
-            if viewModel.configuration.allowBackNavigation && viewModel.currentStepIndex > 0 {
+            // Back navigation — suppressed for .onboarding (Figma has no Back).
+            if viewModel.configuration.allowBackNavigation
+                && viewModel.currentStepIndex > 0
+                && viewModel.configuration.flowType != .onboarding {
                 backButton
             }
         }
@@ -716,16 +753,25 @@ public struct OnboardingView: View {
             }
         case .referralCode:
             if !viewModel.userData.referralCodeApplied {
-                KYCSecondaryButton(title: "Skip") {
-                    viewModel.handleAction(.next)
-                }
+                PrimaryButton(
+                    title: "Skip",
+                    style: .secondary,
+                    widthMode: .fullWidth,
+                    action: {
+                        // Skip just advances — no validation, no redeem call.
+                        viewModel.moveToNextStep()
+                    }
+                )
             } else {
                 EmptyView()
             }
         case .notifications:
-            KYCSecondaryButton(title: "Not Now") {
-                viewModel.handleAction(.doThisLater)
-            }
+            PrimaryButton(
+                title: "Not Now",
+                style: .secondary,
+                widthMode: .fullWidth,
+                action: { viewModel.handleAction(.doThisLater) }
+            )
         case .residentialSituation:
             PrimaryButton(
                 title: "Do this later",
@@ -749,9 +795,7 @@ public struct OnboardingView: View {
                 title: "Deny",
                 style: .secondary,
                 widthMode: .fullWidth,
-                action: {
-                    viewModel.resetToFirstStep()
-                }
+                action: { showLogoutConfirmation = true }
             )
         case .forgotPassword:
             Button(action: {
@@ -856,6 +900,57 @@ public struct OnboardingView: View {
         }
     }
     
+    // MARK: - Onboarding Header Icon
+
+    @ViewBuilder
+    private func onboardingHeaderIcon(for step: OnboardingStep) -> some View {
+        switch step {
+        case .termsAndConditions:
+            iconBadge(systemName: "doc.text")
+        case .referralCode:
+            if viewModel.userData.referralCodeApplied {
+                iconBadge(
+                    systemName: "checkmark",
+                    tint: KYCColors.successDark,
+                    background: KYCColors.successLighter
+                )
+            } else {
+                iconBadge(systemName: "person.2")
+            }
+        case .marketingConsent:
+            iconBadge(systemName: "envelope", showNotificationDot: true)
+        case .notifications:
+            iconBadge(systemName: "bell", showNotificationDot: true)
+        default:
+            EmptyView()
+        }
+    }
+
+    private func iconBadge(
+        systemName: String,
+        tint: Color = KYCColors.iconSoft,
+        background: Color = KYCColors.bgWeak25,
+        showNotificationDot: Bool = false
+    ) -> some View {
+        ZStack(alignment: .topTrailing) {
+            ZStack {
+                Circle()
+                    .fill(background)
+                    .frame(width: 40, height: 40)
+                    .overlay(Circle().stroke(KYCColors.strokeSoft200, lineWidth: 1))
+                Image(systemName: systemName)
+                    .font(.system(size: 16))
+                    .foregroundColor(tint)
+            }
+            if showNotificationDot {
+                Circle()
+                    .fill(Color.primaryOrange)
+                    .frame(width: 8, height: 8)
+                    .offset(x: -2, y: 2)
+            }
+        }
+    }
+
     // MARK: - Helper Methods
     private func primaryActionInfo(for step: OnboardingStep) -> (String, () -> Void) {
         switch step {

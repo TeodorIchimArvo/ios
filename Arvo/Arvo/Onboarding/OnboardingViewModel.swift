@@ -1032,53 +1032,27 @@ public class OnboardingViewModel: ObservableObject {
                         print("🔄 OnboardingViewModel - User already completed or profile complete, completing onboarding")
                         self.completeOnboarding()
                     } else {
-                        // Profile incomplete - show T&C step
-                        print("🔄 OnboardingViewModel - Profile incomplete, showing termsAndConditions step")
+                        // New social-auth user — leave the unified auth flow and
+                        // switch to the standalone .onboarding flow.
+                        print("🆕 New social-auth user — entering .onboarding flow")
 
-                        // Store Apple name data for pre-filling
+                        // Pre-fill name from Apple (if available) before transitioning
                         if provider == .apple, let appleName = capturedAppleName {
                             self.appleNameData = appleName
-                            print("🍎 OnboardingViewModel - Stored Apple name data")
                         }
-
-                        // Pre-fill user data with Apple name if available
                         if let appleName = capturedAppleName {
                             if let givenName = appleName.givenName, !givenName.isEmpty, self.userData.firstName.isEmpty {
                                 self.userData.firstName = givenName
-                                print("🍎 OnboardingViewModel - Pre-filled firstName: \(givenName)")
                             }
                             if let familyName = appleName.familyName, !familyName.isEmpty, self.userData.lastName.isEmpty {
                                 self.userData.lastName = familyName
-                                print("🍎 OnboardingViewModel - Pre-filled lastName: \(familyName)")
                             }
                         }
-
-                        // Pre-fill email (only if not already filled from profile)
                         if let email = emailToPreFill, !email.isEmpty, self.userData.email.isEmpty {
                             self.userData.email = email
-                            print("📧 OnboardingViewModel - Pre-filled email: \(email)")
                         }
 
-                        // Create new configuration without confirmCode
-                        let socialAuthSteps = OnboardingConfiguration.socialAuthSteps()
-                        self.configuration = OnboardingConfiguration(
-                            flowType: .unified,
-                            steps: socialAuthSteps,
-                            allowBackNavigation: self.configuration.allowBackNavigation,
-                            allowSkipSteps: self.configuration.allowSkipSteps,
-                            autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
-                        )
-
-                        // Jump to T&C step (legally required, must be accepted before continuing)
-                        if let tcIndex = self.configuration.steps.firstIndex(of: .termsAndConditions) {
-                            print("🔄 OnboardingViewModel - Updated configuration, jumping to T&C at index \(tcIndex)")
-                            self.currentStepIndex = tcIndex
-                            self.state = .idle
-                        } else {
-                            // Fallback: just move to next step
-                            print("🔄 OnboardingViewModel - T&C not found, moving to next step")
-                            self.moveToNextStep()
-                        }
+                        self.transitionToOnboardingFlow()
                     }
                 }
             } catch {
@@ -1176,6 +1150,19 @@ public class OnboardingViewModel: ObservableObject {
             print("   - Other step: moving to next step")
         moveToNextStep()
         }
+    }
+
+    /// Swap the active configuration to the standalone `.onboarding` flow
+    /// (T&C → Referral → Marketing → Notifications) and reset to its first
+    /// step. Used after a new user finishes the unified auth flow so T&C
+    /// lives entirely outside auth.
+    public func transitionToOnboardingFlow() {
+        print("🔄 OnboardingViewModel - transitioning to .onboarding flow")
+        configuration = OnboardingConfiguration(flowType: .onboarding)
+        currentStepIndex = 0
+        state = .idle
+        errorMessage = nil
+        OnboardingManager.shared.currentFlow = .onboarding
     }
 
     /// Cancel any in-flight verification task and force state back to idle.
@@ -1535,7 +1522,15 @@ public class OnboardingViewModel: ObservableObject {
         print("   - Total steps: \(configuration.steps.count)")
 
         guard !isLastStep else {
-            print("   - Cannot move to next step: already at last step")
+            // For .onboarding, the last step (notifications) finishing means
+            // the user is done with pre-KYC — complete the flow and dismiss
+            // the overlay so the app reveals the main tabs.
+            if configuration.flowType == .onboarding {
+                print("   - .onboarding last step done — completing")
+                completeOnboarding()
+            } else {
+                print("   - Cannot move to next step: already at last step")
+            }
             return
         }
 
@@ -2117,26 +2112,11 @@ public class OnboardingViewModel: ObservableObject {
                             print("✅ Existing user detected, completing onboarding")
                             self.completeOnboarding()
                         } else {
-                            // New user or incomplete profile - show T&C
-                            print("🆕 New user detected, updating steps for new user flow")
-
-                            // Update configuration with new user steps
-                            let newUserSteps = OnboardingConfiguration.unifiedNewUserSteps()
-                            self.configuration = OnboardingConfiguration(
-                                flowType: .unified,
-                                steps: newUserSteps,
-                                allowBackNavigation: self.configuration.allowBackNavigation,
-                                allowSkipSteps: self.configuration.allowSkipSteps,
-                                autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
-                            )
-
-                            // Jump to T&C step (legally required, must be accepted before continuing)
-                            if let tcIndex = self.configuration.steps.firstIndex(of: .termsAndConditions) {
-                                print("🔄 Jumping to T&C at index \(tcIndex)")
-                                self.currentStepIndex = tcIndex
-                            } else {
-                                self.moveToNextStep()
-                            }
+                            // New user — leave the unified auth flow and switch to
+                            // the standalone .onboarding flow (T&C / referral /
+                            // marketing / notifications).
+                            print("🆕 New user detected — entering .onboarding flow")
+                            self.transitionToOnboardingFlow()
                         }
                     }
                 } catch {
@@ -2146,24 +2126,7 @@ public class OnboardingViewModel: ObservableObject {
                         self.isNewUser = true
                         self.state = .success
                         self.stopResendTimer()
-
-                        // Update configuration with new user steps
-                        let newUserSteps = OnboardingConfiguration.unifiedNewUserSteps()
-                        self.configuration = OnboardingConfiguration(
-                            flowType: .unified,
-                            steps: newUserSteps,
-                            allowBackNavigation: self.configuration.allowBackNavigation,
-                            allowSkipSteps: self.configuration.allowSkipSteps,
-                            autoAdvanceOnCompletion: self.configuration.autoAdvanceOnCompletion
-                        )
-
-                        // Jump to T&C step (legally required, must be accepted before continuing)
-                        if let tcIndex = self.configuration.steps.firstIndex(of: .termsAndConditions) {
-                            print("🔄 Jumping to T&C at index \(tcIndex)")
-                            self.currentStepIndex = tcIndex
-                        } else {
-                            self.moveToNextStep()
-                        }
+                        self.transitionToOnboardingFlow()
                     }
                 }
             } catch {

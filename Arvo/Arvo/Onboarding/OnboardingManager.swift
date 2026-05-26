@@ -56,6 +56,19 @@ public class OnboardingManager: ObservableObject {
         currentFlow = flow
         isOnboardingPresented = true
     }
+
+    /// Clears any persisted onboarding progress (step index + user data) and
+    /// launches the flow from step 0. Used by the dev "Run Onboarding" trigger
+    /// so it always starts at Terms & Conditions regardless of saved state.
+    public func startFreshOnboarding(flow: OnboardingFlowType) {
+        let allKeys = UserDefaults.standard.dictionaryRepresentation().keys
+        for key in allKeys where
+            key.starts(with: "onboarding_progress_step_index") ||
+            key.starts(with: "onboarding_user_data") {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        startOnboarding(flow: flow)
+    }
     
     public func startVerificationFlow() {
         print("🔍 OnboardingManager - Starting verification flow")

@@ -11,8 +11,6 @@ struct ReferralCodeStepView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            iconBadge
-
             inputField
 
             if let errorMessage = viewModel.userData.referralCodeError, !viewModel.userData.referralCodeApplied {
@@ -31,17 +29,6 @@ struct ReferralCodeStepView: View {
                     .font(.blinker(size: 14))
                     .foregroundColor(KYCColors.sand4)
             }
-        }
-    }
-
-    private var iconBadge: some View {
-        ZStack {
-            Circle()
-                .fill(KYCColors.successLighter)
-                .frame(width: 40, height: 40)
-            Image(systemName: viewModel.userData.referralCodeApplied ? "checkmark" : "person.2.fill")
-                .font(.system(size: viewModel.userData.referralCodeApplied ? 16 : 14, weight: .semibold))
-                .foregroundColor(KYCColors.successDark)
         }
     }
 

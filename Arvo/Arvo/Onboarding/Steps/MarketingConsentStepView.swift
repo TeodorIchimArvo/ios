@@ -11,8 +11,6 @@ struct MarketingConsentStepView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            iconBadge
-
             consentToggle
 
             if let errorMessage = viewModel.errorMessage {
@@ -20,23 +18,6 @@ struct MarketingConsentStepView: View {
                     .font(.blinkerSemiBold(size: 14))
                     .foregroundStyle(Color.primaryOrange)
             }
-        }
-    }
-
-    private var iconBadge: some View {
-        ZStack(alignment: .topTrailing) {
-            ZStack {
-                Circle()
-                    .fill(KYCColors.infoLighter)
-                    .frame(width: 40, height: 40)
-                Image(systemName: "envelope")
-                    .font(.system(size: 16))
-                    .foregroundColor(KYCColors.infoBase)
-            }
-            Circle()
-                .fill(Color.primaryOrange)
-                .frame(width: 8, height: 8)
-                .offset(x: -2, y: 2)
         }
     }
 

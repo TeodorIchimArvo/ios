@@ -26,6 +26,10 @@ enum KYCColors {
     // State/Warning / Sumsub-orange (toasts in-progress + failed)
     static let warningBase = Color(red: 238/255, green: 79/255, blue: 0/255)      // #ee4f00 (Primary/Orange)
     static let warningLighter = Color(red: 255/255, green: 232/255, blue: 217/255) // #ffe8d9 (peach tint)
+    // Icon / soft-100 — muted slate, used on the onboarding T&C / Referral icon
+    // badges (a neutral document or people glyph on a near-white circle).
+    static let iconSoft = Color(red: 104/255, green: 116/255, blue: 138/255)       // #68748a
+    static let bgWeak25 = Color(red: 249/255, green: 250/255, blue: 252/255)       // #f9fafc
 }
 
 // MARK: - Field label

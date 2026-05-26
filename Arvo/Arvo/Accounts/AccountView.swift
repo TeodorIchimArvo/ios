@@ -436,7 +436,15 @@ struct AccountView: View {
                         OnboardingManager.shared.startOnboarding(flow: .forgotPassword)
                     }
                 )
-                
+
+                developmentRow(
+                    icon: Image(systemName: "doc.text.fill"),
+                    title: "Run Onboarding",
+                    action: {
+                        OnboardingManager.shared.startFreshOnboarding(flow: .onboarding)
+                    }
+                )
+
                 // KYC Settings (debug-only)
                 developmentRow(
                     icon: Image(systemName: "checkmark.shield.fill"),

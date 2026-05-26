@@ -13,13 +13,13 @@ public struct TermsResponse: Codable, Hashable {
     public let id: UUID
     public let version: Int
     public let contentUrl: String
-    public let publishedAt: Date
+    public let createdAt: Date
 
-    public init(id: UUID, version: Int, contentUrl: String, publishedAt: Date) {
+    public init(id: UUID, version: Int, contentUrl: String, createdAt: Date) {
         self.id = id
         self.version = version
         self.contentUrl = contentUrl
-        self.publishedAt = publishedAt
+        self.createdAt = createdAt
     }
 }
 
