@@ -16,7 +16,7 @@ class PropertiesViewModel: PropertiesViewModelProtocol {
 
     @Published var properties: [PropertyCardModel] = []
     @Published var selectedStatus: PropertyStatus = .available
-    @Published var selectedStrategy: InvestmentStrategy? // nil means show all strategies
+    @Published var selectedStrategies: Set<InvestmentStrategy> = []
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
 
@@ -27,23 +27,44 @@ class PropertiesViewModel: PropertiesViewModelProtocol {
             // Filter by status
             let statusMatch: Bool = switch selectedStatus {
             case .available:
-                // Available includes "available" and "funding" (still being funded)
                 property.fundingStatusText == "available" || property.fundingStatusText == "funding"
             case .funded:
                 property.fundingStatusText == "funded"
             case .exited:
                 property.fundingStatusText == "exited" || property.exitedData != nil
+            case .upcoming:
+                false
             }
 
-            // Filter by investment strategy (if selected)
-            let strategyMatch: Bool = if let strategy = selectedStrategy {
-                property.investmentStrategy == strategy
+            // Filter by investment strategy (empty set shows all)
+            let strategyMatch: Bool = if selectedStrategies.isEmpty {
+                true
             } else {
-                true // No strategy filter, show all
+                selectedStrategies.contains(property.investmentStrategy)
             }
 
             return statusMatch && strategyMatch
         }
+    }
+
+    var strategyAvailability: [InvestmentStrategy: Bool] {
+        var result: [InvestmentStrategy: Bool] = [:]
+        for strategy in InvestmentStrategy.allCases {
+            result[strategy] = properties.contains { property in
+                guard property.investmentStrategy == strategy else { return false }
+                return switch selectedStatus {
+                case .available:
+                    property.fundingStatusText == "available" || property.fundingStatusText == "funding"
+                case .funded:
+                    property.fundingStatusText == "funded"
+                case .exited:
+                    property.fundingStatusText == "exited" || property.exitedData != nil
+                case .upcoming:
+                    false
+                }
+            }
+        }
+        return result
     }
 
     // MARK: - Initialization

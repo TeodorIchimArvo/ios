@@ -13,13 +13,14 @@ protocol PropertiesViewModelProtocol: ObservableObject {
     // MARK: - Published Properties
     var properties: [PropertyCardModel] { get }
     var selectedStatus: PropertyStatus { get set }
-    var selectedStrategy: InvestmentStrategy? { get set }
+    var selectedStrategies: Set<InvestmentStrategy> { get set }
     var isLoading: Bool { get }
     var errorMessage: String? { get }
-    
+
     // MARK: - Computed Properties
     var filteredProperties: [PropertyCardModel] { get }
-    
+    var strategyAvailability: [InvestmentStrategy: Bool] { get }
+
     // MARK: - Methods
     func loadProperties()
     func refreshProperties()
@@ -32,4 +33,5 @@ enum PropertyStatus: String, CaseIterable {
     case available = "Available"
     case funded = "Funded"
     case exited = "Exited"
+    case upcoming = "Upcoming"
 }

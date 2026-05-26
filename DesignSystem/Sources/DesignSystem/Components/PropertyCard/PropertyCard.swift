@@ -84,250 +84,246 @@ public struct PropertyCard: View {
         self.action = action
     }
     
+    // MARK: - Derived
+
+    /// Splits the joined `specifications` string (e.g. "1 Bed | Rented | 1,001 Sq Ft.")
+    /// into discrete chips so we can render Figma-spec vertical separators between
+    /// each piece instead of relying on ASCII "|" characters.
+    private var specificationChips: [String] {
+        model.specifications
+            .split(separator: "|", omittingEmptySubsequences: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
     public var body: some View {
         Button(action: {
             action?.onCardTapped()
         }) {
             VStack(alignment: .leading, spacing: 0) {
-                // Property Image Section
-                ZStack(alignment: .topLeading) {
-                    // Swipeable Property Images
-                    TabView(selection: $currentImageIndex) {
-                        ForEach(0..<imageCount, id: \.self) { index in
-                            Group {
-                                if index < imageSources.count {
-                                    let imageSource = imageSources[index]
-                                    
-                                    // Check if it's a URL or local asset name
-                                    if let url = URL(string: imageSource), imageSource.hasPrefix("http") {
-                                        // Remote image URL
-                                        RemotePropertyImage(url: url)
-                                    } else {
-                                        // Local asset name (backward compatibility)
-                                        if let image = UIImage(named: imageSource, in: Bundle.module, compatibleWith: nil) {
-                                            Image(uiImage: image)
-                                                .resizable()
-                                                .aspectRatio(contentMode: .fill)
-                                                .drawingGroup()
-                                        } else {
-                                            PropertyImagePlaceholder()
-                                        }
-                                    }
-                                } else {
-                                    // Fallback placeholder image
-                                    PropertyImagePlaceholder()
-                                }
-                            }
-                            .frame(height: 200)
-                            .clipped()
-                            .tag(index)
-                        }
-                    }
-                    .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
-                    .frame(height: 200)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
-                    
-                    // Investment Strategy Icon - Top Left
-                    VStack {
-                        HStack {
-                            LeafIcon(
-                                iconName: model.investmentStrategy.iconName,
-                                color: model.investmentStrategy.color,
-                                imageOffset: CGPoint(x: -4, y: -2)
-                            )
+                imageSection
 
-                            Spacer()
-                        }
-                        .padding(.top, 0)
-                        .padding(.leading, 0)
+                titleAndSpecsSection
+                    .overlay(sectionDivider, alignment: .bottom)
 
-                        Spacer()
-                    }
-                    
-                    // Image Pagination Dots - Bottom Center
-                    VStack(spacing: 0) {
-                        Spacer()
-                        
-                        HStack(alignment: .center, spacing: 4) {
-                            Spacer()
+                metricsSection
+                    .overlay(sectionDivider, alignment: .bottom)
 
-                            ForEach(0..<imageCount, id: \.self) { index in
-                                Circle()
-                                    .fill(index == currentImageIndex ? Color.white : Color.white.opacity(0.5))
-                                    .frame(width: 6, height: 6)
-                            }
+                priceAndFundingSection
+                    .overlay(sectionDivider, alignment: .bottom)
 
-                            Spacer()
-                        }
-                        .padding(.bottom, 12)
-                    }
-                }
-                
-                // Property Details Section
-                VStack(alignment: .leading, spacing: 0) {
-                    // Property Title
-                    Text(model.title)
-                        .font(.blinkerBold(size: 18))
-                        .foregroundStyle(Color.black)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                        .padding(.top, 8)
-                        .padding(.bottom, 12)
-                        .padding(.horizontal, 12)
-
-                    // Property Specifications with UAE Flag
-                    HStack(spacing: 4) {
-                        Text(model.specifications)
-                            .font(.blinker(size: 14))
-                            .foregroundStyle(Color.darkGray)
-                        
-                        Rectangle()
-                            .fill(Color.darkGray)
-                            .frame(width: 1, height: 12)
-                        
-                        // UAE Flag Icon
-                        Image.uaeFlag
-                            .resizable()
-                            .frame(width: 14, height: 14)
-
-                        Text(model.location)
-                            .font(.blinker(size: 14))
-                            .foregroundStyle(Color.darkGray)
-                    }
-                    .padding(.bottom, 16)
-                    .padding(.horizontal, 12)
-                    
-                    // Separator Line
-                    Rectangle()
-                        .fill(Color.cardOutline.opacity(0.4))
-                        .frame(height: 0.6)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, 12)
-
-                    // Financial Metrics - Two Rows
-                    VStack(alignment: .leading, spacing: 4) {
-                        // Metric Labels Row
-                        HStack(spacing: 4) {
-                            Text("Net Rental Yield")
-                                .font(.blinker(size: 10))
-                                .multilineTextAlignment(.leading)
-                                .foregroundStyle(Color.darkGray)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            
-                            Text("Capital Appreciation")
-                                .font(.blinker(size: 10))
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(Color.darkGray)
-                                .frame(maxWidth: .infinity, alignment: .center)
-
-                            Text("5 Year Return")
-                                .font(.blinker(size: 10))
-                                .multilineTextAlignment(.trailing)
-                                .foregroundStyle(Color.black)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                        }
-                        
-                        // Metric Values Row
-                        HStack(spacing: 4) {
-                            Text(model.netRentalYield)
-                                .font(.blinkerBold(size: 14))
-                                .multilineTextAlignment(.leading)
-                                .foregroundStyle(Color.black)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            
-                            Text(model.capitalAppreciation)
-                                .font(.blinkerBold(size: 14))
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(Color.black)
-                                .frame(maxWidth: .infinity, alignment: .center)
-
-                            Text(model.fiveYearReturn)
-                                .font(.blinkerBold(size: 14))
-                                .multilineTextAlignment(.trailing)
-                                .foregroundStyle(Color.black)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                        }
-                    }
-                    .padding(.bottom, 12)
-                    .padding(.horizontal, 12)
-                    
-                    // Separator Line
-                    Rectangle()
-                        .fill(Color.cardOutline.opacity(0.4))
-                        .frame(height: 0.6)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, 16)
-                    
-                    // Price and Funding Section
-                    HStack(alignment: .center) {
-                        Text(model.price, format: .currency(code: "AED"))
-                            .font(.blinkerBold(size: 20))
-                            .foregroundStyle(Color.black)
-
-                        Spacer()
-
-                        HStack(alignment: .center, spacing: 8) {
-                            Text("\(Int(model.fundingPercentage))% \(model.fundingStatusText)")
-                                .font(.blinkerSemiBold(size: 12))
-                                .foregroundStyle(Color.darkGray)
-
-                            // Funding Progress Bar
-                            GeometryReader { geometry in
-                                ZStack(alignment: .leading) {
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(Color.secondaryGreen4)
-                                        .frame(height: 8)
-
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(Color.filterGreen)
-                                        .frame(
-                                            width: geometry.size.width * CGFloat(model.fundingPercentage) / 100,
-                                            height: 8
-                                        )
-                                        .animation(.easeInOut(duration: 0.6), value: model.fundingPercentage)
-                                }
-                            }
-                            .frame(width: 60, height: 4)
-                        }
-                    }
-                    .padding(.bottom, 16)
-                    .padding(.horizontal, 12)
-                    
-                    // Separator Line
-                    Rectangle()
-                        .fill(Color.cardOutline.opacity(0.4))
-                        .frame(height: 0.6)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, 8)
-
-                    // Location Section
-                    HStack(spacing: 4) {
-                        Spacer()
-
-                        Image.locationPin
-                            .foregroundStyle(Color.primaryOrange)
-                            .font(.blinker(size: 14))
-
-                        Text(model.distanceFromBurjKhalifa)
-                            .font(.blinkerSemiBold(size: 14))
-                            .foregroundStyle(Color.black)
-
-                        Spacer()
-                    }
-                    .background(Color.cardFillMedium)
-                    .padding(.horizontal, 12)
-                }
-                .padding(.bottom, 8)
+                distanceSection
             }
             .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.cardOutline.opacity(0.4), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(Color.strokeSoft100, lineWidth: 1)
             )
-            .cornerRadius(12)
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - Sections
+
+    private var imageSection: some View {
+        ZStack(alignment: .topLeading) {
+            TabView(selection: $currentImageIndex) {
+                ForEach(0..<imageCount, id: \.self) { index in
+                    Group {
+                        if index < imageSources.count {
+                            let imageSource = imageSources[index]
+
+                            if let url = URL(string: imageSource), imageSource.hasPrefix("http") {
+                                RemotePropertyImage(url: url)
+                            } else if let image = UIImage(named: imageSource, in: Bundle.module, compatibleWith: nil) {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                                    .drawingGroup()
+                            } else {
+                                PropertyImagePlaceholder()
+                            }
+                        } else {
+                            PropertyImagePlaceholder()
+                        }
+                    }
+                    .frame(height: 180)
+                    .clipped()
+                    .tag(index)
+                }
+            }
+            .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
+            .frame(height: 180)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
+            .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
+
+            HStack {
+                LeafIcon(
+                    iconName: model.investmentStrategy.iconName,
+                    color: model.investmentStrategy.color,
+                    imageOffset: CGPoint(x: -4, y: -2)
+                )
+                Spacer()
+            }
+
+            if imageCount > 1 {
+                VStack(spacing: 0) {
+                    Spacer()
+                    HStack(alignment: .center, spacing: 4) {
+                        Spacer()
+                        ForEach(0..<imageCount, id: \.self) { index in
+                            Circle()
+                                .fill(index == currentImageIndex ? Color.white : Color.white.opacity(0.5))
+                                .frame(width: 8, height: 8)
+                        }
+                        Spacer()
+                    }
+                    .padding(.bottom, 8)
+                }
+            }
+        }
+    }
+
+    private var titleAndSpecsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.title)
+                .font(.blinkerSemiBold(size: 20))
+                .foregroundStyle(Color.textStrong950)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+
+            HStack(spacing: 5) {
+                ForEach(Array(specificationChips.enumerated()), id: \.offset) { index, chip in
+                    if index > 0 {
+                        specsSeparator
+                    }
+                    Text(chip)
+                        .font(.blinker(size: 12))
+                        .foregroundStyle(Color.textSub600)
+                }
+
+                if !specificationChips.isEmpty {
+                    specsSeparator
+                }
+
+                HStack(spacing: 2) {
+                    Image.uaeFlag
+                        .resizable()
+                        .frame(width: 16, height: 16)
+
+                    Text(model.location)
+                        .font(.blinker(size: 12))
+                        .foregroundStyle(Color.textSub600)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    private var metricsSection: some View {
+        HStack(alignment: .top, spacing: 6) {
+            metricColumn(label: "Expected Net Rental Yield", value: model.netRentalYield, alignment: .leading)
+            metricColumn(label: "Capital Appreciation", value: model.capitalAppreciation, alignment: .center)
+            metricColumn(label: "5 Year Return", value: model.fiveYearReturn, alignment: .trailing)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    private func metricColumn(label: String, value: String, alignment: HorizontalAlignment) -> some View {
+        let frameAlignment: Alignment = {
+            switch alignment {
+            case .leading: return .leading
+            case .trailing: return .trailing
+            default: return .center
+            }
+        }()
+        let textAlignment: TextAlignment = {
+            switch alignment {
+            case .leading: return .leading
+            case .trailing: return .trailing
+            default: return .center
+            }
+        }()
+
+        return VStack(alignment: alignment, spacing: 2) {
+            Text(label)
+                .font(.blinker(size: 12))
+                .multilineTextAlignment(textAlignment)
+                .foregroundStyle(Color.textSoft400)
+            Text(value)
+                .font(.blinkerSemiBold(size: 16))
+                .multilineTextAlignment(textAlignment)
+                .foregroundStyle(Color.textStrong950)
+        }
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
+    }
+
+    private var priceAndFundingSection: some View {
+        HStack(alignment: .center, spacing: 12) {
+            CurrencyText.bold(value: model.price, size: 20, color: .textStrong950)
+
+            Spacer(minLength: 0)
+
+            HStack(alignment: .center, spacing: 12) {
+                Text("\(Int(model.fundingPercentage))% \(model.fundingStatusText)")
+                    .font(.blinker(size: 12))
+                    .foregroundStyle(Color.textSoft400)
+
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.successLight)
+                        .frame(height: 8)
+
+                    GeometryReader { geometry in
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.statusSuccessGreenAlt)
+                            .frame(
+                                width: max(0, geometry.size.width * CGFloat(model.fundingPercentage) / 100),
+                                height: 8
+                            )
+                            .animation(.easeInOut(duration: 0.6), value: model.fundingPercentage)
+                    }
+                    .frame(height: 8)
+                }
+                .frame(width: 70, height: 8)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    private var distanceSection: some View {
+        HStack(spacing: 6) {
+            Image.locationPin
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 16, height: 16)
+                .foregroundStyle(Color.primaryOrange)
+
+            Text(model.distanceFromBurjKhalifa)
+                .font(.blinkerSemiBold(size: 12))
+                .foregroundStyle(Color.textStrong950)
+        }
+        .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
+        .background(Color.bgSurface800)
+    }
+
+    // MARK: - Building blocks
+
+    private var sectionDivider: some View {
+        Rectangle()
+            .fill(Color.strokeSoft100)
+            .frame(height: 1)
+    }
+
+    private var specsSeparator: some View {
+        Rectangle()
+            .fill(Color.strokeSoft200)
+            .frame(width: 1, height: 12)
     }
 }
 

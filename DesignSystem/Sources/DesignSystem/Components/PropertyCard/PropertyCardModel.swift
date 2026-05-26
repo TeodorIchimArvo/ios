@@ -26,7 +26,7 @@ public enum InvestmentStrategy: String, CaseIterable {
     public var color: Color {
         switch self {
         case .capitalAppreciation: Color(.filterGreen)
-        case .balanced: Color(.filterBrown)
+        case .balanced: Color.primaryBrown
         case .highYield: Color(.filterTeal)
         }
     }

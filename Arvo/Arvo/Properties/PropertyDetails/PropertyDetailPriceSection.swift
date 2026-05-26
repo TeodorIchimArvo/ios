@@ -118,7 +118,7 @@ struct PropertyDetailPriceSection: View {
             HStack(spacing: 8) {
                 metricColumn(
                     value: "\(String(format: "%.2f", property?.annualGrossYield ?? 0))%",
-                    label: "Net Rental Return",
+                    label: "Expected Net Rental Yield",
                     alignment: .leading
                 )
 
@@ -356,7 +356,7 @@ struct PropertyDetailPriceSection: View {
             HStack(spacing: 8) {
                 metricColumn(
                     value: "\(String(format: "%.2f", property?.annualGrossYield ?? 0))%",
-                    label: "Net Rent. Return",
+                    label: "Exp. Net Rental Yield",
                     alignment: .leading
                 )
 
@@ -438,7 +438,7 @@ struct PropertyDetailPriceSection: View {
         }
         #else
         if let netRentalReturn = data.netRentalReturn {
-            infoRow(title: "Net Rental Return", value: "\(String(format: "%.2f", netRentalReturn))%")
+            infoRow(title: "Expected Net Rental Yield", value: "\(String(format: "%.2f", netRentalReturn))%")
         }
         #endif
 

@@ -479,12 +479,12 @@ struct PortfolioView: View {
         }
     }
     
-    // MARK: - Net Rental Return Section
+    // MARK: - Expected Net Rental Yield Section
     private var expectedReturnSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             // Header with title and percentage on same row
             HStack {
-                Text("Net Rental Return")
+                Text("Expected Net Rental Yield")
                     .font(.blinkerSemiBold(size: 16))
                     .foregroundColor(.black)
                 

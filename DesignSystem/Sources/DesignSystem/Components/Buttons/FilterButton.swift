@@ -153,7 +153,7 @@ public struct FilterButton: View {
         case .capitalAppreciation:
             return Color(.filterGreen)
         case .balanced:
-            return Color(.filterBrown)
+            return Color.primaryBrown
         case .clearAll:
             return .black
         }

@@ -14,6 +14,7 @@ struct PropertiesView: View {
     @StateObject private var viewModel: PropertiesViewModel
     @StateObject private var mapViewModel = MapTilerViewModel()
     @StateObject private var onboardingManager = OnboardingManager.shared
+    @StateObject private var cartManager = CartManager.shared
     @State private var isBottomSheetExpanded: Bool = true // Expanded by default after login/signup
     @State private var showBottomSheet: Bool = false
 
@@ -53,6 +54,21 @@ struct PropertiesView: View {
                 }
             }
             .padding(.bottom, -16)
+            .safeAreaInset(edge: .top) {
+                HStack {
+                    Spacer()
+                    HStack(spacing: 12) {
+                        CircledButton(type: .bell) { }
+                        CircledButton(type: .cart, badgeCount: cartManager.itemCount) {
+                            path.append(.cart)
+                        }
+                    }
+                    .padding(.trailing, 16)
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 4)
+                .background(Color.clear)
+            }
             .navigationDestination(for: PropertiesNavigation.self) { destination in
                 switch destination {
                 case .propertyDetails(let propertyCard):
@@ -98,7 +114,7 @@ struct PropertiesView: View {
                 // Sync map with filtered properties when status filter changes
                 mapViewModel.updateFilteredProperties(viewModel.filteredProperties)
             }
-            .onChange(of: viewModel.selectedStrategy) { _, _ in
+            .onChange(of: viewModel.selectedStrategies) { _, _ in
                 // Sync map with filtered properties when strategy filter changes
                 mapViewModel.updateFilteredProperties(viewModel.filteredProperties)
             }
@@ -116,40 +132,39 @@ struct PropertiesView: View {
             .ignoresSafeArea(.all, edges: .top)
     }
 
+    private let primaryTabs: [PropertyStatus] = [.upcoming, .available, .funded]
+
     // MARK: - Filter Tabs View
     private var filterTabsView: some View {
         HStack(alignment: .center, spacing: 0) {
-            ForEach(Array(PropertyStatus.allCases.enumerated()), id: \.element) { index, status in
+            ForEach(Array(primaryTabs.enumerated()), id: \.element) { index, status in
                 Button {
                     viewModel.selectedStatus = status
                 } label: {
                     Text(status.rawValue)
-                        .font(.system(size: 16, weight: .medium))
-                        .multilineTextAlignment(.center)
+                        .font(.blinkerSemiBold(size: 16))
                         .foregroundStyle(
                             viewModel.selectedStatus == status
-                                ? Color.primaryOrange : Color.darkGray
+                                ? Color.primaryOrange : Color.sand5
                         )
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
 
-                // Add separator between items (not after last)
-                if index < PropertyStatus.allCases.count - 1 {
+                if index < primaryTabs.count - 1 {
                     Rectangle()
-                        .fill(Color.filterLightGray)
-                        .frame(width: 1)
+                        .fill(Color.sand8)
+                        .frame(width: 1, height: 20)
                 }
             }
         }
-        .frame(height: 44)
-        .background(Color.white)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.filterLightGray, lineWidth: 1)
-        )
-        .cornerRadius(20)
+        .frame(height: 36)
+        .background(Color.cardFillMedium)
+        .cornerRadius(18)
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.sand8, lineWidth: 1))
+        .padding(.horizontal, 12)
         .padding(.bottom, 16)
     }
 
@@ -160,12 +175,14 @@ struct PropertiesView: View {
                 FilterChip(
                     title: strategy.rawValue,
                     iconName: strategy.iconName,
-                    isSelected: viewModel.selectedStrategy == strategy,
+                    isSelected: viewModel.selectedStrategies.contains(strategy),
+                    isDisabled: !(viewModel.strategyAvailability[strategy] ?? true),
+                    color: strategy.color,
                     action: {
-                        if viewModel.selectedStrategy == strategy {
-                            viewModel.selectedStrategy = nil
+                        if viewModel.selectedStrategies.contains(strategy) {
+                            viewModel.selectedStrategies.remove(strategy)
                         } else {
-                            viewModel.selectedStrategy = strategy
+                            viewModel.selectedStrategies.insert(strategy)
                         }
                     }
                 )

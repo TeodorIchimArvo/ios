@@ -30,41 +30,79 @@ public class PropertiesService: ObservableObject {
     public var appendMockData: Bool = false
     #endif
 
-    /// Fixed UUIDs for the 4 mock properties — each maps to a different scenario
+    /// Fixed UUIDs for the mock properties — each maps to a different scenario
     private let mockPropertyScenarios: [(id: String, scenario: MockScenario)] = [
         ("00000000-0000-0000-0000-000000000001", .notFundedNotInvested),
         ("00000000-0000-0000-0000-000000000002", .notFundedInvested),
         ("00000000-0000-0000-0000-000000000003", .fundedNotInvested),
         ("00000000-0000-0000-0000-000000000004", .fundedInvested),
+        ("00000000-0000-0000-0000-000000000005", .fundedProcessingInvested),
+        ("00000000-0000-0000-0000-000000000006", .fundedProcessingNotInvested),
+        ("00000000-0000-0000-0000-000000000007", .fundedFinalizedInvested),
     ]
 
-    /// 4 scenarios covering funded/not-funded x invested/not-invested
+    /// Scenarios covering the property funding lifecycle × invested / not invested.
     public enum MockScenario {
         case notFundedInvested
         case notFundedNotInvested
         case fundedInvested
         case fundedNotInvested
+        case fundedProcessingInvested
+        case fundedProcessingNotInvested
+        case fundedFinalizedInvested
 
+        /// API `status` value the scenario should surface as.
+        var apiStatus: String {
+            switch self {
+            case .notFundedInvested, .notFundedNotInvested:
+                "available"
+            case .fundedProcessingInvested, .fundedProcessingNotInvested:
+                "funded_processing"
+            case .fundedInvested, .fundedNotInvested, .fundedFinalizedInvested:
+                "funded_closed"
+            }
+        }
+
+        /// True for the closed/finalized states — funding is complete and
+        /// the property is operating (or finalized after exit).
         var isFundedClosed: Bool {
             switch self {
-            case .fundedInvested, .fundedNotInvested: true
-            case .notFundedInvested, .notFundedNotInvested: false
+            case .fundedInvested, .fundedNotInvested, .fundedFinalizedInvested: true
+            case .notFundedInvested, .notFundedNotInvested,
+                 .fundedProcessingInvested, .fundedProcessingNotInvested: false
+            }
+        }
+
+        /// True while the property is in the post-fundraise processing window
+        /// (title deed transfer, SPV setup, etc.) but before being fully closed.
+        var isFundedProcessing: Bool {
+            switch self {
+            case .fundedProcessingInvested, .fundedProcessingNotInvested: true
+            default: false
             }
         }
 
         var hasInvestments: Bool {
             switch self {
-            case .fundedInvested, .notFundedInvested: true
-            case .fundedNotInvested, .notFundedNotInvested: false
+            case .fundedInvested, .notFundedInvested,
+                 .fundedProcessingInvested, .fundedFinalizedInvested:
+                true
+            case .fundedNotInvested, .notFundedNotInvested, .fundedProcessingNotInvested:
+                false
             }
         }
 
+        /// Label that appears in the property card title so each mock is
+        /// identifiable in the list at a glance.
         var label: String {
             switch self {
             case .notFundedNotInvested: "Not Funded / Not Invested"
             case .notFundedInvested: "Not Funded / Invested"
             case .fundedNotInvested: "Funded / Not Invested"
             case .fundedInvested: "Funded / Invested"
+            case .fundedProcessingInvested: "Funded Processing / User Invested"
+            case .fundedProcessingNotInvested: "Funded Processing / Not Invested"
+            case .fundedFinalizedInvested: "Funded Finalized / User Invested"
             }
         }
     }
@@ -92,97 +130,14 @@ public class PropertiesService: ObservableObject {
     /// - Returns: PropertiesListResponse containing array of PropertyCardAPI
     /// - Throws: PropertiesAPIError for various error conditions
     public func fetchPropertiesList() async throws -> PropertiesListResponse {
-        isLoading = true
+        // The Supabase Edge `/functions/v1/properties` endpoint is deprecated.
+        // Real listings now come from the Arvo backend-core via
+        // `EdgeFunctionsService.listProperties()`. Returning an empty V1
+        // response keeps legacy callers compiling and degrades gracefully
+        // (they treat empty as "no match").
+        isLoading = false
         errorMessage = nil
-
-        do {
-            let supabaseURL = SupabaseConfig.shared.supabaseURL
-            let fullURL = "\(supabaseURL)/functions/v1/properties"
-
-            guard let url = URL(string: fullURL) else {
-                throw PropertiesAPIError.invalidURL("Invalid URL: \(fullURL)")
-            }
-
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-
-            // Headers prepared via EdgeFunctionsService.prepareHeaders()
-            let headers = await EdgeFunctionsService.prepareHeaders(includeAuthToken: true)
-            for (key, value) in headers {
-                request.setValue(value, forHTTPHeaderField: key)
-            }
-
-            // Log request details (always for errors, conditionally for success)
-            if Self.verboseLogging {
-                logRequestDetails(request)
-            }
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse else {
-                // Log request details for error case
-                logRequestDetails(request)
-                throw PropertiesAPIError.invalidResponse("Invalid response type")
-            }
-
-            // Handle authentication errors
-            if httpResponse.statusCode == 401 || httpResponse.statusCode == 403 {
-                let errorMessage = String(data: data, encoding: .utf8) ?? "Authentication required"
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.authenticationRequired(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
-                )
-            }
-
-            guard (200...299).contains(httpResponse.statusCode) else {
-                let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.networkError(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
-                )
-            }
-
-            // Log response details for verbose mode
-            if Self.verboseLogging {
-                logResponseDetails(httpResponse, data: data)
-            }
-
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-
-            do {
-                let result = try decoder.decode(PropertiesListResponse.self, from: data)
-                if Self.verboseLogging, let jsonString = String(data: data, encoding: .utf8) {
-                    let truncated = String(jsonString.prefix(500))
-                    print("Response preview: \(truncated)...")
-                }
-                isLoading = false
-                return result
-            } catch {
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.decodingError(
-                    error.localizedDescription, responseBody: responseBody
-                )
-            }
-        } catch let error as PropertiesAPIError {
-            isLoading = false
-            errorMessage = error.localizedDescription
-            throw error
-        } catch {
-            isLoading = false
-            let errorMsg = "Failed to fetch properties: \(error.localizedDescription)"
-            errorMessage = errorMsg
-            throw PropertiesAPIError.networkError(errorMsg, statusCode: nil, responseBody: nil)
-        }
+        return PropertiesListResponse(items: [])
     }
 
     // MARK: - Properties List V2 (New API Contract)
@@ -191,94 +146,17 @@ public class PropertiesService: ObservableObject {
     /// - Returns: PropertiesListResponseV2 containing array of PropertyDetailsAPIResponse
     /// - Throws: PropertiesAPIError for various error conditions
     public func fetchPropertiesListV2() async throws -> PropertiesListResponseV2 {
-        isLoading = true
+        // The Supabase Edge `/functions/v1/properties` endpoint is deprecated.
+        // Real listings now come from the Arvo backend-core via
+        // `EdgeFunctionsService.listProperties()`. This method returns only
+        // the in-memory mock scenarios (when `appendMockData` is on) so the
+        // existing mock-driven UI states keep working alongside backend-core.
+        isLoading = false
         errorMessage = nil
-
-        do {
-            let supabaseURL = SupabaseConfig.shared.supabaseURL
-            let fullURL = "\(supabaseURL)/functions/v1/properties"
-
-            guard let url = URL(string: fullURL) else {
-                throw PropertiesAPIError.invalidURL("Invalid URL: \(fullURL)")
-            }
-
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-
-            // Headers prepared via EdgeFunctionsService.prepareHeaders()
-            let headers = await EdgeFunctionsService.prepareHeaders(includeAuthToken: true)
-            for (key, value) in headers {
-                request.setValue(value, forHTTPHeaderField: key)
-            }
-
-            // Log request details (always for errors, conditionally for success)
-            if Self.verboseLogging {
-                logRequestDetails(request)
-            }
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse else {
-                // Log request details for error case
-                logRequestDetails(request)
-                throw PropertiesAPIError.invalidResponse("Invalid response type")
-            }
-
-            // Handle authentication errors
-            if httpResponse.statusCode == 401 || httpResponse.statusCode == 403 {
-                let errorMessage = String(data: data, encoding: .utf8) ?? "Authentication required"
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.authenticationRequired(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
-                )
-            }
-
-            guard (200...299).contains(httpResponse.statusCode) else {
-                let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.networkError(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
-                )
-            }
-
-            // Validate response is not empty
-            guard !data.isEmpty else {
-                isLoading = false
-                throw PropertiesAPIError.invalidResponse("Response body is empty")
-            }
-
-            // Log response details for verbose mode
-            if Self.verboseLogging {
-                logResponseDetails(httpResponse, data: data)
-            }
-
-            // Use unified handler to detect format and decode
-            var result = try await handlePropertiesResponse(data: data, request: request, httpResponse: httpResponse)
-
-            // Append mock scenario properties to real API data when flag is on
-            if appendMockData {
-                let mockItems = mockPropertiesList().data
-                result = PropertiesListResponseV2(data: result.data + mockItems)
-            }
-
-            isLoading = false
-            return result
-        } catch let error as PropertiesAPIError {
-            isLoading = false
-            errorMessage = error.localizedDescription
-            throw error
-        } catch {
-            isLoading = false
-            let errorMsg = "Failed to fetch properties: \(error.localizedDescription)"
-            errorMessage = errorMsg
-            throw PropertiesAPIError.networkError(errorMsg, statusCode: nil, responseBody: nil)
+        if appendMockData {
+            return mockPropertiesList()
         }
+        return PropertiesListResponseV2(data: [])
     }
 
     // MARK: - Unified Response Handler
@@ -366,111 +244,19 @@ public class PropertiesService: ObservableObject {
     /// - Returns: PropertyDetailsAPI containing full property details
     /// - Throws: PropertiesAPIError for various error conditions
     public func fetchPropertyDetails(id: String) async throws -> PropertyDetailsAPI {
+        // The Supabase Edge `/functions/v1/properties/{id}` endpoint is
+        // deprecated. Mock-ID details still resolve through the in-memory
+        // scenario fixtures. Real property details now come from backend-core
+        // — the caller (`PropertyDetailViewModel.loadFromBackendCore`) handles
+        // that path, and treats a throw here as "fall back / not available".
         if appendMockData, isMockPropertyId(id) {
             return try mockPropertyDetails(id: id)
         }
-
-        isLoading = true
+        isLoading = false
         errorMessage = nil
-
-        do {
-            let supabaseURL = SupabaseConfig.shared.supabaseURL
-
-            // UUIDs are URL-safe (only contain alphanumeric and hyphens) and should NOT be encoded
-            // URL encoding UUIDs can cause backend parsing issues
-            // Verify it's a valid UUID format before using directly in URL
-            let isValidUUID = UUID(uuidString: id) != nil
-
-            // Use ID directly in URL path without encoding (UUIDs are URL-safe)
-            // Only encode if it's not a standard UUID format (shouldn't happen in normal flow)
-            let idForURL = isValidUUID ? id : (id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)
-
-            let fullURL = "\(supabaseURL)/functions/v1/properties/\(idForURL)"
-
-            guard let url = URL(string: fullURL) else {
-                throw PropertiesAPIError.invalidURL("Invalid URL: \(fullURL)")
-            }
-
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-
-            // Headers prepared via EdgeFunctionsService.prepareHeaders()
-            let headers = await EdgeFunctionsService.prepareHeaders(includeAuthToken: true)
-            for (key, value) in headers {
-                request.setValue(value, forHTTPHeaderField: key)
-            }
-
-            // Log request details (always for errors, conditionally for success)
-            if Self.verboseLogging {
-                logRequestDetails(request)
-            }
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse else {
-                // Log request details for error case
-                logRequestDetails(request)
-                throw PropertiesAPIError.invalidResponse("Invalid response type")
-            }
-
-            // Handle authentication errors
-            if httpResponse.statusCode == 401 || httpResponse.statusCode == 403 {
-                let errorMessage = String(data: data, encoding: .utf8) ?? "Authentication required"
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.authenticationRequired(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
-                )
-            }
-
-            guard (200...299).contains(httpResponse.statusCode) else {
-                let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.networkError(
-                    errorMessage, statusCode: httpResponse.statusCode, responseBody: responseBody
-                )
-            }
-
-            // Log response details for verbose mode
-            if Self.verboseLogging {
-                logResponseDetails(httpResponse, data: data)
-            }
-
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-
-            do {
-                let result = try decoder.decode(PropertyDetailsAPI.self, from: data)
-                if Self.verboseLogging, let jsonString = String(data: data, encoding: .utf8) {
-                    let truncated = String(jsonString.prefix(500))
-                    print("   Response preview: \(truncated)...")
-                }
-                isLoading = false
-                return result
-            } catch {
-                let responseBody = String(data: data, encoding: .utf8)
-                logRequestDetails(request)
-                logResponseDetails(httpResponse, data: data)
-                isLoading = false
-                throw PropertiesAPIError.decodingError(
-                    error.localizedDescription, responseBody: responseBody
-                )
-            }
-        } catch let error as PropertiesAPIError {
-            isLoading = false
-            errorMessage = error.localizedDescription
-            throw error
-        } catch {
-            isLoading = false
-            let errorMsg = "Failed to fetch property details: \(error.localizedDescription)"
-            errorMessage = errorMsg
-            throw PropertiesAPIError.networkError(errorMsg, statusCode: nil, responseBody: nil)
-        }
+        throw PropertiesAPIError.invalidResponse(
+            "Supabase /properties endpoint deprecated; use backend-core"
+        )
     }
 
     // MARK: - Property Investment
@@ -578,20 +364,23 @@ public class PropertiesService: ObservableObject {
 
     // MARK: - Mock Data
 
-    /// Returns a list of 4 mock properties, one per scenario
-    /// All use status "available" so they appear in the default tab;
-    /// the real scenario status is applied in fetchPropertyDetails
+    /// Returns one mock property per scenario.
+    /// Status is taken from `MockScenario.apiStatus` so funded_processing
+    /// and funded_closed properties land on the appropriate status tab.
     private func mockPropertiesList() -> PropertiesListResponseV2 {
-        // Spread `expFiveYearReturn` across the four mock scenarios so the
+        // Spread `expFiveYearReturn` across the mock scenarios so the
         // home-screen strategy filter (`.capitalAppreciation` / `.balanced`
         // / `.highYield`) returns non-empty results for every option.
-        let expFiveYearReturnByIndex: [Double] = [0.60, 0.40, 0.40, 0.20]
+        let expFiveYearReturnByIndex: [Double] = [0.60, 0.40, 0.40, 0.20, 0.55, 0.35, 0.45]
         let items = mockPropertyScenarios.enumerated().map { index, entry in
             let scenario = entry.scenario
-            // Funded scenarios surface on the "Funded" status tab; the rest
-            // stay on "Available" alongside Edge + backend-core data.
-            let mockStatus = scenario.isFundedClosed ? "funded_closed" : "available"
-            let fundedFraction: Double = scenario.isFundedClosed ? 1.0 : 0.65
+            let mockStatus = scenario.apiStatus
+            let fundedFraction: Double = {
+                if scenario.isFundedClosed { return 1.0 }
+                if scenario.isFundedProcessing { return 1.0 }
+                return 0.65
+            }()
+            let returnIndex = min(index, expFiveYearReturnByIndex.count - 1)
 
             return PropertyDetailsAPIResponse(
                 id: entry.id,
@@ -604,7 +393,7 @@ public class PropertiesService: ObservableObject {
                 area: 800 + Double(index) * 200,
                 landmark: LandmarkInfo(name: "Burj Khalifa", distance: 1.45),
                 price: 400_000 + Double(index) * 100_000,
-                expFiveYearReturn: expFiveYearReturnByIndex[index],
+                expFiveYearReturn: expFiveYearReturnByIndex[returnIndex],
                 funded: fundedFraction,
                 coordinates: [
                     [55.2744, 25.1972],
@@ -630,10 +419,18 @@ public class PropertiesService: ObservableObject {
     /// Returns mock PropertyDetailsAPI for a specific property, keyed by ID
     private func mockPropertyDetails(id: String) throws -> PropertyDetailsAPI {
         let scenario = scenarioForProperty(id: id)
-        let status = scenario.isFundedClosed ? "funded_closed" : "active"
-        let fundedAmount = scenario.isFundedClosed ? 500_000 : 325_000
+        let status: String = {
+            if scenario.isFundedClosed { return "funded_closed" }
+            if scenario.isFundedProcessing { return "funded_processing" }
+            return "active"
+        }()
+        // For funded_processing and funded_closed the fundraise itself is
+        // complete — only the post-fundraise lifecycle differs.
+        let fundraiseComplete = scenario.isFundedClosed || scenario.isFundedProcessing
+        let fundedAmount = fundraiseComplete ? 500_000 : 325_000
         let totalAmount = 500_000
-        let investors = scenario.isFundedClosed ? 420 : 250
+        let investors = fundraiseComplete ? 420 : 250
+        let timelineStatus = scenario.isFundedClosed ? "funded-closed" : "funding-timeline"
 
         let json = """
         {
@@ -658,7 +455,7 @@ public class PropertiesService: ObservableObject {
                 "valueGrowth": 9.86,
                 "fiveYearReturn": 42.6,
                 "timeline": {
-                    "status": "\(scenario.isFundedClosed ? "funded-closed" : "funding-timeline")",
+                    "status": "\(timelineStatus)",
                     "events": [
                         {"label": "Establishing an SPV", "date": "2025-04-15", "status": "completed"},
                         {"label": "Fund Transfer", "date": "2025-04-15", "status": "completed"},

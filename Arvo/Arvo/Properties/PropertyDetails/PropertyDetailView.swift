@@ -204,13 +204,12 @@ struct PropertyDetailView: View {
     // MARK: - Details Card
 
     private var detailsCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(viewModel.property?.name ?? "")
                 .font(.blinkerSemiBold(size: 24))
                 .foregroundStyle(Color.black)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
                 .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 12) {
                 PropertyDetailSummarySection(property: viewModel.property)
@@ -276,8 +275,8 @@ struct PropertyDetailView: View {
                 Color.clear
                     .frame(height: 40)
             }
-            .padding(.horizontal, 16)
         }
+        .padding(.horizontal, 16)
     }
 
     // MARK: - Helpers
