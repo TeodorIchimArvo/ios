@@ -89,25 +89,18 @@ struct EmploymentDetailsStepView: View {
             )
         }
         .sheet(isPresented: $showCountryPicker) {
-            if countryService.isLoading {
-                ProgressView("Loading countries...")
-                    .padding()
-            } else {
-                PickerSheet(
-                    items: countryService.countries,
-                    title: "Country of Registration",
-                    isPresented: $showCountryPicker,
-                    onSelect: { country in
-                        viewModel.updateUserData(\.countryOfEmployment, value: country.name)
-                    }
-                )
-            }
+            KYCCountryPickerSheet(
+                countries: countryService.backendCountries,
+                title: "Country of Registration",
+                isPresented: $showCountryPicker,
+                onSelect: { country in
+                    viewModel.updateUserData(\.countryOfEmployment, value: country.countryName)
+                }
+            )
         }
         .onAppear {
-            if countryService.countries.isEmpty {
-                Task {
-                    await countryService.loadCountries()
-                }
+            if !countryService.backendCountriesLoaded {
+                Task { await countryService.loadBackendCountries() }
             }
         }
     }

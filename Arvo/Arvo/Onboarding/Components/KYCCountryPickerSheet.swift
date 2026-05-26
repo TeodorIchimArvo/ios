@@ -15,6 +15,11 @@ struct KYCCountryPickerSheet: View {
     let countries: [CountryListItem]
     let title: String
     @Binding var isPresented: Bool
+    /// When true the sheet renders a right-aligned `+code` per row (looked up
+    /// from `LocalDialCodes`) and lets the user search by dial code too.
+    /// Off by default so existing KYC callers (citizenship, country of
+    /// employment, country of registration) are unchanged.
+    var showDialCode: Bool = false
     let onSelect: (CountryListItem) -> Void
 
     @State private var searchText: String = ""
@@ -23,8 +28,14 @@ struct KYCCountryPickerSheet: View {
     private var filteredCountries: [CountryListItem] {
         guard !searchText.isEmpty else { return countries }
         return countries.filter {
-            $0.countryName.localizedCaseInsensitiveContains(searchText)
-                || $0.countryCode.localizedCaseInsensitiveContains(searchText)
+            if $0.countryName.localizedCaseInsensitiveContains(searchText) { return true }
+            if $0.countryCode.localizedCaseInsensitiveContains(searchText) { return true }
+            if showDialCode,
+               let dial = LocalDialCodes.dialCode(for: $0.countryCode),
+               dial.localizedCaseInsensitiveContains(searchText) {
+                return true
+            }
+            return false
         }
     }
 
@@ -129,6 +140,13 @@ struct KYCCountryPickerSheet: View {
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
+
+                if showDialCode,
+                   let dial = LocalDialCodes.dialCode(for: country.countryCode) {
+                    Text(dial)
+                        .font(.blinker(size: 16))
+                        .foregroundColor(KYCColors.sand5)
+                }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 10)

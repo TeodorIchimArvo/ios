@@ -15,14 +15,11 @@ struct EmployerAddressStepView: View {
     @State private var apartmentUnit: String = ""
 
     private var selectedCountryFlag: String? {
-        guard !viewModel.userData.countryOfEmployment.isEmpty else { return nil }
-        if let country = countryService.countries.first(where: { $0.name == viewModel.userData.countryOfEmployment })
-            ?? countryService.countries.first(where: {
-                $0.name.localizedCaseInsensitiveContains(viewModel.userData.countryOfEmployment)
-            }) {
-            return kycFlagEmoji(for: country.country.code)
+        guard !viewModel.userData.countryOfEmployment.isEmpty,
+              let code = lookupCountryCode(forName: viewModel.userData.countryOfEmployment) else {
+            return nil
         }
-        return nil
+        return kycFlagEmoji(for: code)
     }
 
     var body: some View {
@@ -66,24 +63,29 @@ struct EmployerAddressStepView: View {
             }
         }
         .sheet(isPresented: $showCountryPicker) {
-            if countryService.isLoading {
-                ProgressView("Loading countries...")
-                    .padding()
-            } else {
-                PickerSheet(
-                    items: countryService.countries,
-                    title: "Country of Employment",
-                    isPresented: $showCountryPicker,
-                    onSelect: { country in
-                        viewModel.updateUserData(\.countryOfEmployment, value: country.name)
-                    }
-                )
-            }
+            KYCCountryPickerSheet(
+                countries: countryService.backendCountries,
+                title: "Country of Employment",
+                isPresented: $showCountryPicker,
+                onSelect: { country in
+                    viewModel.updateUserData(\.countryOfEmployment, value: country.countryName)
+                }
+            )
         }
         .onAppear {
-            if countryService.countries.isEmpty {
-                Task { await countryService.loadCountries() }
+            if !countryService.backendCountriesLoaded {
+                Task { await countryService.loadBackendCountries() }
             }
         }
+    }
+
+    /// Resolve ISO code for a stored country name. Backend list wins; falls
+    /// back to LocalizedCountry for legacy data persisted before the KYC
+    /// pickers were unified.
+    private func lookupCountryCode(forName name: String) -> String? {
+        if let code = countryService.backendCountries.first(where: { $0.countryName == name })?.countryCode {
+            return code
+        }
+        return countryService.countries.first(where: { $0.name == name })?.country.code
     }
 }
