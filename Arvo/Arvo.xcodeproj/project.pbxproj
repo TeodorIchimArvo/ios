@@ -26,6 +26,8 @@
 		5A99001D2E6B0005005C7185 /* PaymentsInfrastructure in Frameworks */ = {isa = PBXBuildFile; productRef = 5A99001D2E6B0003005C7185 /* PaymentsInfrastructure */; };
 		7A99001D2E6B0004005C7185 /* CommonDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0002005C7185 /* CommonDomain */; };
 		7A99001D2E6B0005005C7185 /* CommonDTO in Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0003005C7185 /* CommonDTO */; };
+		7B99001D2E6B0004005C7185 /* RewardsDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 7B99001D2E6B0002005C7185 /* RewardsDomain */; };
+		7B99001D2E6B0005005C7185 /* RewardsInfrastructure in Frameworks */ = {isa = PBXBuildFile; productRef = 7B99001D2E6B0003005C7185 /* RewardsInfrastructure */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -55,6 +57,7 @@
 		4D00000100000007000000AA /* Prod.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Prod.xcconfig; sourceTree = "<group>"; };
 		5A99001D2E6B0001005C7185 /* Payments */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = Payments; path = ../Payments; sourceTree = SOURCE_ROOT; };
 		7A99001D2E6B0001005C7185 /* Common */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = Common; path = ../Common; sourceTree = SOURCE_ROOT; };
+		7B99001D2E6B0001005C7185 /* Rewards */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = Rewards; path = ../Rewards; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -100,6 +103,8 @@
 				32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */,
 				7A99001D2E6B0004005C7185 /* CommonDomain in Frameworks */,
 				7A99001D2E6B0005005C7185 /* CommonDTO in Frameworks */,
+				7B99001D2E6B0004005C7185 /* RewardsDomain in Frameworks */,
+				7B99001D2E6B0005005C7185 /* RewardsInfrastructure in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -115,6 +120,7 @@
 				3263EB802E6AFF3D005C7185 /* DesignSystem */,
 				5A99001D2E6B0001005C7185 /* Payments */,
 				7A99001D2E6B0001005C7185 /* Common */,
+				7B99001D2E6B0001005C7185 /* Rewards */,
 				3263EB882E6B05A3005C7185 /* Frameworks */,
 				3263EAFB2E6AFE46005C7185 /* Products */,
 			);
@@ -186,6 +192,8 @@
 				4CBA86A32F7A82BF009844FA /* IdensicMobileSDK */,
 				7A99001D2E6B0002005C7185 /* CommonDomain */,
 				7A99001D2E6B0003005C7185 /* CommonDTO */,
+				7B99001D2E6B0002005C7185 /* RewardsDomain */,
+				7B99001D2E6B0003005C7185 /* RewardsInfrastructure */,
 			);
 			productName = Arvo;
 			productReference = 3263EAFA2E6AFE46005C7185 /* Arvo.app */;
@@ -1213,6 +1221,14 @@
 		7A99001D2E6B0003005C7185 /* CommonDTO */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CommonDTO;
+		};
+		7B99001D2E6B0002005C7185 /* RewardsDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RewardsDomain;
+		};
+		7B99001D2E6B0003005C7185 /* RewardsInfrastructure */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RewardsInfrastructure;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

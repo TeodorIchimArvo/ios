@@ -347,11 +347,74 @@ Depends on `PaymentsDomain` + `Networking` + `Card-iOS`.
 
 | File | Role |
 | --- | --- |
-| `Common/Sources/CommonDomain/Amount.swift` | Canonical money value — `minorUnits: Int64`, `currency: String`, `.zero`, `majorUnitsValue`, `decimalPlaces`. Consumed by `PaymentsDomain`, `DesignSystem`, and every Arvo source file that talks about money. |
+| `Common/Sources/CommonDomain/Amount.swift` | Canonical money value — `minorUnits: Int64`, `currency: String`, `.zero`, `majorUnitsValue`, `decimalPlaces`. Consumed by `PaymentsDomain`, `RewardsDomain`, `DesignSystem`, and every Arvo source file that talks about money. |
 | `Common/Sources/CommonDomain/AmountFormatter.swift` | Single source of truth for money number strings — `major(_:)` (whole units) and `grouped(majorUnits:)` (up to 2 decimals). Pins commas for thousands, a dot for decimals, no spaces. `CurrencyText` and the Arvo wallet / checkout view models route through it. |
-| `Common/Sources/CommonDTO/MoneyValue.swift` | Wire-format DTOs `MoneyValue` / `ExchangedMoneyValue` / `PositiveAedMoneyValue` / `PositiveWholeAedMoneyValue`. Consumed by `Networking` and `PaymentsInfrastructure`. |
+| `Common/Sources/CommonDTO/MoneyValue.swift` | Wire-format DTOs `MoneyValue` / `ExchangedMoneyValue` / `PositiveAedMoneyValue` / `PositiveWholeAedMoneyValue`. Consumed by `Networking`, `PaymentsInfrastructure`, and `RewardsInfrastructure`. |
 
 Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.currency)`.
+
+---
+
+## 6b. Rewards — local SPM + Arvo wiring (Clean Architecture)
+
+`Rewards/` SPM mirrors the Payments shape: pure-Swift `RewardsDomain` + `NetworkClient`-backed `RewardsInfrastructure`, composition root in the Arvo target. Backed by three real endpoints — `GET /rewards/me` (snapshot: balance + next milestones + active referral code), `GET /rewards/transactions` (activity), and `GET /rewards/milestones` (full milestones grid).
+
+### `RewardsDomain` — pure Swift (depends on `CommonDomain`)
+
+| Category | Types |
+| --- | --- |
+| Entities | `RewardsSnapshot(amount: Amount, nextMilestones: [Milestone], referralCode: ReferralCode?)` (one bundle from `/rewards/me`), `Milestone(id, category, tier, title, progress, rewardAmount, status)`, `RewardActivity(id: String, kind, title, occurredAt, amount, status)`, `ReferralCode(id, value, isActive)` |
+| Value objects | `MilestoneCategory.{propertyCount, referrals, capitalTier}` (`init?(backendRaw:)` maps `PROPERTIES_INVESTED` / `REFERRALS` / `CASH_INVESTED`, plus `stableSeed` for identity synthesis), `MilestoneTier.{tier1…tier4}` (`displayName`), `MilestoneProgress(current, target, unit)` (computed `ratio`, `isCompleted`) with nested `MilestoneProgressUnit.{count, currency}`, `MilestoneStatus.{locked, inProgress, completed}`, `MilestoneCollection` (3-bucket first-class collection — `propertyCount`/`referrals`/`capitalTier` arrays), `RewardActivityKind.{earned, refunded, investmentApplied}`, `RewardActivityStatus.{pending, completed, refunded, funded}`, `RewardActivityPage` (paginated; `hasMore`, `isEmpty`) |
+| Ports | `RewardsSnapshotRepository.snapshot()`, `RewardsActivityRepository.list(limit:page:)`, `MilestonesRepository.listMilestones()` |
+| Use cases | `GetRewardsSnapshotUseCase`, `ListRewardsActivityUseCase`, `ListMilestonesUseCase` (each with a `Default…` impl) |
+
+### `RewardsInfrastructure` — adapters (depends on `RewardsDomain` + `CommonDomain` + `CommonDTO` + `Networking`)
+
+| Category | Types |
+| --- | --- |
+| Data source | `RewardsDataSource` protocol (`getMyRewards()`, `getRewardTransactions(limit:page:)`, `getMilestones()`) + `EdgeFunctionsRewardsDataSource` default impl wrapping `EdgeFunctionsService.shared` via its `init(edgeFunctions:)` default expression. |
+| Mappers | `MoneyValueMapper.swift` (`Amount(_ money: MoneyValue)` direct field copy), `RewardsActivityItemMapper.swift` (one row of the merged activity feed), `MilestoneMapper.swift` (DTO → domain `Milestone`; uses `MilestoneIdentitySynthesizer` for the id), `RewardsSnapshotMapper.swift` (bundles balance + next milestones + first `ACTIVE` referral code from `/rewards/me`) |
+| Network repositories | `NetworkRewardsSnapshotRepository` (one `/rewards/me` call → full snapshot), `NetworkRewardsActivityRepository` (backend-paginated `/rewards/transactions`), `NetworkMilestonesRepository` (`/rewards/milestones`) |
+| Identity | `MilestoneIdentitySynthesizer.swift` — SHA-256-based v5 UUID seeded by `(category.stableSeed, tier)`. Deterministic so SwiftUI list identity survives across snapshot refreshes. |
+| Mocks | `MockRewardsSnapshotRepository` (in-memory snapshot for previews/tests), `MockRewardsActivityRepository` (in-memory paginated activity fixture) |
+
+### Arvo rewards wiring (in `Arvo/Arvo/Rewards/`)
+
+| File | Role |
+| --- | --- |
+| `Rewards/Composition/RewardsComposition.swift` | `@MainActor` singleton; wires the three network repos through one `RewardsDataSource`; exposes one factory method per use case |
+| `Rewards/RewardsViewModel.swift` + `RewardsViewModelProtocol.swift` | Two-init pattern (full DI + convenience with `.shared` defaults). Parallel `async let` fetches (snapshot, milestones, activity); backend-paginated activity; copy-to-clipboard for the referral code; "How To Earn" sheet + Coming-Soon toast state. The snapshot consolidates balance + next milestones + referral code into one `/rewards/me` call |
+| `Rewards/RewardActivityViewItem.swift` | Presentation wrapper: maps domain `RewardActivity` → display title / date / amount / `StatusPill.Style`. Date formatter pinned to `en_US_POSIX` |
+| `Rewards/RewardsView.swift` | Top-level screen — header, balance card, referral banner, optional `Next Milestone` carousel (verified only), Activity / Milestones segmented tabs, FAQ, T&Cs. KYC-unverified users only see balance + banner + FAQ + terms |
+| `Rewards/Components/RewardsBalanceSection.swift` | Balance + KYC-gated CTA pair + lock disclaimer (verified + balance > 0) |
+| `Rewards/Components/ReferralCodeBanner.swift` | Gradient banner; uses `CopyableCodeChip`; amount strings routed through `AmountFormatter` |
+| `Rewards/Components/MilestonePresentation.swift` | Shared `Milestone → ProgressMilestoneCard.Model` mapping helper |
+| `Rewards/Components/NextMilestoneCarousel.swift` | Horizontal `SectionedHorizontalCarousel` of upcoming milestones |
+| `Rewards/Components/MilestonesGrid.swift` | Three vertical sections (property count / referrals / capital tiers), each a horizontal `SectionedHorizontalCarousel` of `ProgressMilestoneCard` |
+| `Rewards/Components/RewardActivityList.swift` | Activity rows + `ShowMoreButton` (loading-aware variant) |
+| `Rewards/Components/RewardsFAQSection.swift` | Wraps DesignSystem `FAQAccordion` with localized rewards questions |
+| `Rewards/Components/HowToEarnSheet.swift` | Wraps DesignSystem `IconStepListSheet` for the verify → invest → invite onboarding sheet |
+| `Rewards/Components/ComingSoonToast.swift` | Transient overlay for the deferred `Apply To Investment` CTA (moved from `Sheets/` — it's a toast, not a sheet) |
+
+### Reusable DesignSystem components added by this feature
+
+| File | Reused later by |
+| --- | --- |
+| `DesignSystem/Components/StatusPill.swift` | Wallet activity, Order details, Portfolio chips |
+| `DesignSystem/Components/ProgressMilestoneCard.swift` | Onboarding "complete profile" tiles, future Achievements |
+| `DesignSystem/Components/IconStepListSheet.swift` | Future "What is KYC?" / "How fractional ownership works" sheets |
+| `DesignSystem/Components/CopyableCodeChip.swift` | Future share / invite flows, transaction reference IDs |
+| `DesignSystem/Components/FAQAccordion.swift` | Wallet, Properties, future help-centre pages |
+| `DesignSystem/Components/Buttons/ShowMoreButton.swift` | Wallet activity (could be retro-fitted), Properties lists |
+| `DesignSystem/Components/SectionedHorizontalCarousel.swift` | Properties "Featured", Portfolio "Top performers" |
+
+### Networking additions
+
+`Networking/Sources/Networking/Core/Requests/Rewards/`: `GetMyRewardsEndpoint.swift` (`GET /rewards/me`), `GetRewardTransactionsEndpoint.swift` (`GET /rewards/transactions`), `GetRewardsMilestonesEndpoint.swift` (`GET /rewards/milestones`). Existing `RedeemReferralCodeEndpoint.swift` is unchanged.
+
+DTOs in `Networking/Sources/Networking/Models/Rewards/`: `RewardsMeResponse.swift` (with nested `RewardsExpirySummaryResponse`, `ReferralCodeResponse`, `ReferralRewardSummaryResponse`, `ReferralCodeState` — now also carries `nextMilestones`), `RewardsActivityResponse.swift` (paginated envelope + `RewardsActivityItemResponse` row with `RewardsActivityItemKind` and `RewardsActivityItemStatus` enums — backend pre-merges grants and rewards-consuming investments), `RewardsMilestonesResponse.swift` (full milestones grid response, wraps `MilestoneCategoryGroup`), `MilestoneProgressResponse.swift` (per-milestone progress payload nested into snapshot + milestones; defines the `AchievementCategory` enum).
+
+Façade methods on `EdgeFunctionsService`: `getMyRewards()` (snapshot — balance + active referral code + `nextMilestones`), `getRewardTransactions(limit:page:) → RewardsActivityResponse`, `getMilestones() → RewardsMilestonesResponse` (added next to the pre-existing `redeemReferralCode(_:)`).
 
 ---
 
@@ -380,7 +443,7 @@ Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.c
 - `addBank`
 - `depositFunds`
 - `cart`
-- `rewards`
+- `rewards` → renders the redesigned `RewardsView` (Clean Architecture; see §6b)
 
 ### `PortfolioNavigation` (4 cases)
 - `calculator`
