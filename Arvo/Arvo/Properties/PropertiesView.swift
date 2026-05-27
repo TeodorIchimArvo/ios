@@ -121,6 +121,14 @@ struct PropertiesView: View {
             .onChange(of: viewModel.properties) { _, _ in
                 // Sync map when properties are initially loaded
                 mapViewModel.updateFilteredProperties(viewModel.filteredProperties)
+                // Surface the bottom sheet if properties arrive after the
+                // isLoading transition already fired (e.g., the backend-core
+                // side-fetch appends results after the primary fetch finished).
+                if !viewModel.isLoading && !viewModel.properties.isEmpty && !showBottomSheet {
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
+                        showBottomSheet = true
+                    }
+                }
             }
         }
     }

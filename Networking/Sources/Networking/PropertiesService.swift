@@ -18,17 +18,26 @@ public class PropertiesService: ObservableObject {
 
     // MARK: - Mock Data Configuration
 
-    /// When true, 4 mock scenario properties are appended to the real API response
-    /// Set to false when done testing
-    // Mock scenarios are only merged into the list/detail flows in DEBUG
-    // builds; in production the toggle defaults to `false` so end users
-    // never see the four built-in scenarios. QA can still flip it on a
-    // shipped build by setting the property directly if needed.
-    #if DEBUG
-    public var appendMockData: Bool = true
-    #else
-    public var appendMockData: Bool = false
-    #endif
+    /// When true, mock scenario properties are appended to the real API
+    /// response. Default is decided at first access:
+    ///   • DEBUG builds (Xcode local Run): always on.
+    ///   • Release builds with a sandbox App Store receipt (TestFlight,
+    ///     internal QA distribution): on.
+    ///   • Release builds with a production App Store receipt or no
+    ///     receipt at all: off — App Store end users never see mocks.
+    /// QA can still flip the flag at runtime by assigning directly.
+    public var appendMockData: Bool = PropertiesService.defaultAppendMockData()
+
+    private static func defaultAppendMockData() -> Bool {
+        #if DEBUG
+        return true
+        #else
+        guard let receiptURL = Bundle.main.appStoreReceiptURL else {
+            return false
+        }
+        return receiptURL.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
 
     /// Fixed UUIDs for the mock properties — each maps to a different scenario
     private let mockPropertyScenarios: [(id: String, scenario: MockScenario)] = [
