@@ -63,4 +63,91 @@
 "wallet.tx.desc.distribution" = "Distribution";
 "wallet.tx.desc.fee" = "Fee";
 
+// Rewards
+"rewards.title" = "Rewards";
+"rewards.balance.title" = "Rewards Balance";
+"rewards.balance.lockNote" = "Rewards cannot be withdrawn and can only be used to invest into properties on Arvo.";
+
+"rewards.cta.getVerified" = "Get Verified";
+"rewards.cta.applyToInvestment" = "Apply To Investment";
+"rewards.cta.howToEarn" = "How to Earn";
+
+"rewards.referral.title" = "Refer friends and earn rewards";
+"rewards.referral.body" = "Earn AED %@ when both you and your friend invest your first AED %@";
+"rewards.referral.copied" = "Code copied";
+"rewards.referral.placeholder" = "No active code yet";
+
+"rewards.tabs.activity" = "Activity";
+"rewards.tabs.milestones" = "Milestones";
+
+"rewards.activity.empty.title" = "Welcome to Arvo Rewards!";
+"rewards.activity.empty.body" = "You haven't earned any rewards yet. Start earning by inviting friends or achieving milestones.";
+"rewards.activity.showMore" = "Show More";
+"rewards.activity.rewardsEarned" = "Rewards Earned";
+"rewards.activity.rewardsRefunded" = "Rewards Refunded";
+
+"rewards.activity.status.pending" = "Pending";
+"rewards.activity.status.completed" = "Completed";
+"rewards.activity.status.refunded" = "Refunded";
+"rewards.activity.status.funded" = "Funded";
+
+"rewards.nextMilestone.title" = "Next Milestone";
+
+"rewards.milestones.section.propertyInvestments" = "Property Investments";
+"rewards.milestones.section.referrals" = "Referrals";
+"rewards.milestones.section.capital" = "Capital Tiers";
+
+"rewards.milestones.tier.format" = "Tier %d";
+
+"rewards.milestone.reward.format" = "%@ Reward";
+"rewards.milestone.reward.achieved.format" = "%@ Reward Achieved";
+
+// Milestone titles — keyed by (category slug, tier). The slug matches
+// `MilestonePresentation.categorySlug(for:)` so the lookup stays in lockstep
+// with the badge artwork keys. Missing keys fall back to the server's
+// `name` field via `NSLocalizedString(_:value:comment:)`.
+"rewards.milestone.title.property.tier1" = "Diversified";
+"rewards.milestone.title.property.tier2" = "Landlord";
+"rewards.milestone.title.property.tier3" = "Power Investor";
+"rewards.milestone.title.property.tier4" = "Real Estate Mogul";
+"rewards.milestone.title.referrals.tier1" = "Connector";
+"rewards.milestone.title.referrals.tier2" = "Influencer";
+"rewards.milestone.title.referrals.tier3" = "Ambassador";
+"rewards.milestone.title.referrals.tier4" = "Arvo Family";
+"rewards.milestone.title.capital.tier1" = "Bronze";
+"rewards.milestone.title.capital.tier2" = "Silver";
+"rewards.milestone.title.capital.tier3" = "Gold";
+"rewards.milestone.title.capital.tier4" = "Platinum";
+
+"rewards.milestone.subline.propertyCount" = "Invest in %d Properties";
+"rewards.milestone.subline.referrals" = "Invite %d Friends";
+"rewards.milestone.subline.capitalTier" = "Reach AED %@ total investment";
+
+"rewards.milestone.currentText.count" = "%d/%d done";
+"rewards.milestone.currentText.currency" = "AED %@ / AED %@";
+
+"rewards.howToEarn.title" = "How To Earn Rewards";
+"rewards.howToEarn.verify.title" = "Verify your account";
+"rewards.howToEarn.verify.body" = "Complete your identity verification to unlock investing and start earning rewards.";
+"rewards.howToEarn.invest.title" = "Start investing";
+"rewards.howToEarn.invest.body" = "Make your first investment to unlock milestones and begin earning rewards.";
+"rewards.howToEarn.invite.title" = "Invite friends";
+"rewards.howToEarn.invite.body" = "Share your referral code and earn AED %@ when both you and your friend invest your first AED %@.";
+"rewards.howToEarn.dismiss" = "Got it";
+
+"rewards.faq.referralsHowWork.question" = "How do Referrals work?";
+"rewards.faq.referralsHowWork.answer" = "Share your referral code with someone new to Arvo, who enters it at onboarding. Each referral unlocks once your invitee has invested AED 500 or more. You also need to have invested AED 500 yourself, but this is a one-time threshold that does not reset for each new invitee.";
+"rewards.faq.milestonesHowWork.question" = "How do Milestones work?";
+"rewards.faq.milestonesHowWork.answer" = "Milestones are investment goals across three categories — property count, referrals, and total invested capital. Hit a milestone tier and its reward is credited to your wallet automatically.";
+"rewards.faq.canIWithdraw.question" = "Can I withdraw rewards?";
+"rewards.faq.canIWithdraw.answer" = "No. Rewards can only be used to invest in properties listed on Arvo, not withdrawn to a bank account.";
+"rewards.faq.rewardsExpire.question" = "Do my rewards expire?";
+"rewards.faq.rewardsExpire.answer" = "Rewards stay in your wallet indefinitely. Any change to expiry rules will be communicated in advance.";
+
+"rewards.terms.title" = "Learn more about eligibility, payouts, and restrictions";
+"rewards.terms.link" = "View Terms & Conditions";
+
+"rewards.comingSoon.toast" = "Coming soon";
+"rewards.error.generic" = "We couldn't load your rewards. Pull to refresh and try again.";
+"rewards.error.retry" = "Retry";
 
