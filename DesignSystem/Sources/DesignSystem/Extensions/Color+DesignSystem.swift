@@ -289,4 +289,10 @@ extension Color {
     /// Figma `success/light` (#D0DABC) — funding progress track on the
     /// property card.
     public static let successLight = Color(hex: "D0DABC")
+
+    /// Fill colour for the rewards lock-disclaimer surface (#F9FAFC).
+    public static let lockDisclaimerBackground = Color(hex: "F9FAFC")
+
+    /// 1pt border colour for the rewards lock-disclaimer surface (#F4F5F6).
+    public static let lockDisclaimerStroke = Color(hex: "F4F5F6")
 }
