@@ -343,6 +343,39 @@ public class EdgeFunctionsService: ObservableObject {
         _ = try await client.request(request: ResetKycApplicantEndpoint(), responseType: EmptyResponse.self)
     }
 
+    /// Fetch the current user's rewards snapshot — available balance, soonest
+    /// expiry, referral codes, aggregated referral-grant counters, and the
+    /// next unachieved milestone tier per category. Backs the Rewards tab
+    /// landing screen (balance card + Next Milestone carousel).
+    public func getMyRewards() async throws -> RewardsMeResponse {
+        try await client.request(request: GetMyRewardsEndpoint(), responseType: RewardsMeResponse.self)
+    }
+
+    /// Fetch one page of the rewards activity feed. The server pre-merges
+    /// grant lifecycle events with rewards-consuming investments into one
+    /// chronological list, so the client no longer needs to call
+    /// `/api/v1/orders` to assemble the feed.
+    /// - Parameters:
+    ///   - limit: Maximum rows per page. Server clamps to 1...100.
+    ///   - page: 1-based page index.
+    public func getRewardTransactions(limit: Int = 12, page: Int = 1) async throws -> RewardsActivityResponse {
+        try await client.request(
+            request: GetRewardTransactionsEndpoint(limit: limit, page: page),
+            responseType: RewardsActivityResponse.self
+        )
+    }
+
+    /// Fetch the full per-category milestone grid with the user's current
+    /// progress and achieved status. Returned 1:1 to the client; the
+    /// `name` on each tier is the English source of truth that the app
+    /// localises via `Localizable.strings`.
+    public func getMilestones() async throws -> RewardsMilestonesResponse {
+        try await client.request(
+            request: GetRewardsMilestonesEndpoint(),
+            responseType: RewardsMilestonesResponse.self
+        )
+    }
+
     /// Mutating status endpoint introduced by the Sumsub migration SDR. Backend
     /// may transition the user (create a Sumsub applicant, refresh the SDK
     /// access token) and returns the current `state`, suggested `action`, and
