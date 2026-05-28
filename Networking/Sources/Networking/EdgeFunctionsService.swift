@@ -509,11 +509,11 @@ public class EdgeFunctionsService: ObservableObject {
         return try await client.request(request: endpoint, responseType: PspInstructionsDto.self)
     }
 
-    /// Look up a saved-card resource by exactly one of: Arvo id, Tap verifyId, Tap cardId.
+    /// Look up a saved-card resource by exactly one of: Arvo id, Tap chargeId, Tap cardId.
     /// Used to recover state after a 3DS redirect.
     /// Mirrors `GET /api/v1/saved-cards/by`.
-    public func getSavedCard(id: UUID? = nil, verifyId: String? = nil, cardId: String? = nil) async throws -> TapSavedCardDto {
-        let endpoint = GetSavedCardEndpoint(id: id, verifyId: verifyId, cardId: cardId)
+    public func getSavedCard(id: UUID? = nil, chargeId: String? = nil, cardId: String? = nil) async throws -> TapSavedCardDto {
+        let endpoint = GetSavedCardEndpoint(id: id, chargeId: chargeId, cardId: cardId)
         return try await client.request(request: endpoint, responseType: TapSavedCardDto.self)
     }
 

@@ -151,3 +151,12 @@
 "rewards.error.generic" = "We couldn't load your rewards. Pull to refresh and try again.";
 "rewards.error.retry" = "Retry";
 
+// Toasts — shared
+"toast.success.title" = "Success";
+"toast.failure.title" = "Opps! Something went wrong";
+
+// Toasts — wallet
+"wallet.toast.cardAdded.format" = "Card %@ has been added to Arvo Wallet";
+"wallet.toast.cardAdded.fallback" = "Your card";
+"wallet.toast.bankAdded.format" = "%@ has been added to Arvo Wallet";
+

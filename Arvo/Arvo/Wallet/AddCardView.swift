@@ -25,9 +25,16 @@ struct AddCardView<VM: PayWithCardFormViewModel>: View {
     /// the in-sheet swap router so "back" returns to ChoosePaymentView.
     private let onBack: (() -> Void)?
 
-    init(viewModel: VM, onBack: (() -> Void)? = nil) {
+    /// When true, the in-place "Error" alert is not shown. Used by parent
+    /// flows (e.g. ManageCardsAndBanksSheet) that surface failure via their
+    /// own toast and dismiss the sheet — they observe `viewModel.errorMessage`
+    /// directly and route it to the parent toast.
+    private let suppressErrorAlert: Bool
+
+    init(viewModel: VM, onBack: (() -> Void)? = nil, suppressErrorAlert: Bool = false) {
         self.viewModel = viewModel
         self.onBack = onBack
+        self.suppressErrorAlert = suppressErrorAlert
     }
 
     var body: some View {
@@ -51,7 +58,13 @@ struct AddCardView<VM: PayWithCardFormViewModel>: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
-        .onDisappear { viewModel.cancel() }
+        .onDisappear {
+            viewModel.cancel()
+            // If the sheet is being torn down while a parent-handled error is
+            // in flight (Manage flow), clear it so a future re-entry of the
+            // same VM starts clean. No-op when `errorMessage` is already nil.
+            if suppressErrorAlert { viewModel.errorMessage = nil }
+        }
     }
 
     private var header: some View {
@@ -67,6 +80,13 @@ struct AddCardView<VM: PayWithCardFormViewModel>: View {
 
     @ViewBuilder
     private var tapCardSection: some View {
+        // While `isSubmitting`, the Tap SDK clears its own iframe (the token
+        // has been emitted and the form is no longer valid), and we then
+        // sit on the network call + 3DS sheet + verification poll for a few
+        // seconds. Keeping the redacted skeleton in front of the (now-empty)
+        // form for that whole window avoids the visible "form went blank"
+        // flash the user would otherwise see.
+        let showSkeleton = !viewModel.isFormReady || viewModel.isSubmitting
         ZStack {
             // Mounted as soon as the config is ready so the SDK starts
             // initializing underneath the skeleton. Kept at opacity 0 (not
@@ -76,13 +96,13 @@ struct AddCardView<VM: PayWithCardFormViewModel>: View {
                 TapCardSwiftUIView(configDict: configDict, coordinator: viewModel.coordinator)
                     .frame(maxWidth: .infinity)
                     .frame(height: viewModel.formHeight)
-                    .opacity(viewModel.isFormReady ? 1 : 0)
+                    .opacity(showSkeleton ? 0 : 1)
             }
-            if !viewModel.isFormReady {
+            if showSkeleton {
                 TapCardFormSkeleton()
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: viewModel.isFormReady)
+        .animation(.easeInOut(duration: 0.2), value: showSkeleton)
     }
 
     private var buttonsSection: some View {

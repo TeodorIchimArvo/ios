@@ -1,7 +1,7 @@
 import Foundation
 
 public protocol PollSavedCardVerificationUseCase: Sendable {
-    func execute(verifyId: String) async throws -> SavedCard
+    func execute(chargeId: String) async throws -> SavedCard
 }
 
 public struct DefaultPollSavedCardVerificationUseCase: PollSavedCardVerificationUseCase {
@@ -19,11 +19,11 @@ public struct DefaultPollSavedCardVerificationUseCase: PollSavedCardVerification
         self.timeout = timeout
     }
 
-    public func execute(verifyId: String) async throws -> SavedCard {
+    public func execute(chargeId: String) async throws -> SavedCard {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
         while clock.now < deadline {
-            let card = try await repository.get(id: nil, verifyId: verifyId, cardId: nil)
+            let card = try await repository.get(id: nil, chargeId: chargeId, cardId: nil)
             if let terminal = terminal(for: card) { return terminal }
             try await Task.sleep(for: pollInterval)
         }

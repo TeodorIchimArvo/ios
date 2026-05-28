@@ -13,22 +13,30 @@ struct WalletView: View {
     @Binding var generalSelectedTab: AppTab
     @StateObject private var viewModel = WalletViewModel()
     @ObservedObject private var onboardingManager: OnboardingManager
+    /// Injected, not pulled from `@EnvironmentObject`. The earlier env-object
+    /// wiring was a leftover from the first iteration of the toast mechanism
+    /// where the presenter was meant to flow down from `TabsHolderView` —
+    /// but no ancestor actually called `.environmentObject(ToastPresenter…)`,
+    /// so the @EnvironmentObject lookup would have trapped the first time
+    /// SwiftUI rendered this view. Holding an injected ref keeps the
+    /// dependency explicit and avoids the crash.
+    @ObservedObject private var toastPresenter: ToastPresenter
     @State private var showManageSheet: Bool = false
     @State private var showDepositSheet: Bool = false
     @State private var awaitingVerificationResult: Bool = false
-    @State private var toastMessage: String?
-    @State private var toastDismissTask: Task<Void, Never>?
 
-    /// `.shared` lives only in this signature default — the type body uses
-    /// the injected instance, keeping the dependency explicit/testable.
+    /// `.shared` lives only in the signature defaults — the type body uses
+    /// the injected instances, keeping the dependencies explicit/testable.
     init(
         path: Binding<[WalletNavigation]>,
         generalSelectedTab: Binding<AppTab>,
-        onboardingManager: OnboardingManager = .shared
+        onboardingManager: OnboardingManager = .shared,
+        toastPresenter: ToastPresenter = .shared
     ) {
         self._path = path
         self._generalSelectedTab = generalSelectedTab
         self._onboardingManager = ObservedObject(wrappedValue: onboardingManager)
+        self._toastPresenter = ObservedObject(wrappedValue: toastPresenter)
     }
 
     private var isVerified: Bool { viewModel.isVerified }
@@ -87,8 +95,15 @@ struct WalletView: View {
                 repository: WalletRepository.shared,
                 onBankSaved: { bankName in
                     showManageSheet = false
-                    showSuccessToast("\(bankName.uppercased()) has been added to Arvo Wallet")
-                }
+                    // No VM for the bank flow, so the view fires the toast.
+                    let format = NSLocalizedString("wallet.toast.bankAdded.format", comment: "")
+                    toastPresenter.show(.success(
+                        title: NSLocalizedString("toast.success.title", comment: ""),
+                        message: String(format: format, bankName.uppercased())
+                    ))
+                },
+                onCardSaved: { showManageSheet = false },
+                onCardFailed: { showManageSheet = false }
             )
         }
         .resizableSheet(
@@ -108,12 +123,6 @@ struct WalletView: View {
                 }
             )
         }
-        .overlay(alignment: .bottom) {
-            if let toastMessage {
-                WalletToast(title: "Success", message: toastMessage)
-            }
-        }
-        .animation(.easeInOut(duration: 0.25), value: toastMessage)
         .task {
             await viewModel.loadInitial()
         }
@@ -510,13 +519,4 @@ struct WalletView: View {
 
     // MARK: - Helpers
 
-    private func showSuccessToast(_ message: String) {
-        toastDismissTask?.cancel()
-        toastMessage = message
-        toastDismissTask = Task {
-            try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled else { return }
-            toastMessage = nil
-        }
-    }
 }

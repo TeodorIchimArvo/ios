@@ -1,5 +1,6 @@
 import Foundation
 import CommonDomain
+import DesignSystem
 import PaymentsDomain
 import PaymentsInfrastructure
 
@@ -34,6 +35,7 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
     private let walletRepository: WalletRepository
     private let customerProvider: TapCustomerProfileProvider
     private let amount: Amount
+    private let toastPresenter: ToastPresenter
 
     init(
         useCase: AddSavedCardUseCase,
@@ -42,7 +44,8 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
         walletRepository: WalletRepository,
         coordinator: TapCardSwiftUICoordinator = TapCardSwiftUICoordinator(),
         customerProvider: TapCustomerProfileProvider = .makeDefault(),
-        amount: Amount = Amount(minorUnits: 100, currency: "AED")
+        amount: Amount = Amount(minorUnits: 100, currency: "AED"),
+        toastPresenter: ToastPresenter
     ) {
         self.coordinator = coordinator
         self.useCase = useCase
@@ -51,12 +54,14 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
         self.walletRepository = walletRepository
         self.customerProvider = customerProvider
         self.amount = amount
+        self.toastPresenter = toastPresenter
         wireCoordinator()
     }
 
     convenience init(
         composition: PaymentsComposition = .shared,
-        walletRepository: WalletRepository = .shared
+        walletRepository: WalletRepository = .shared,
+        toastPresenter: ToastPresenter = .shared
     ) {
         let coordinator = TapCardSwiftUICoordinator()
         let bundle = composition.addSavedCardUseCase(coordinator: coordinator)
@@ -65,7 +70,8 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
             tokenizer: bundle.tokenizer,
             tapConfiguration: composition.configuration,
             walletRepository: walletRepository,
-            coordinator: coordinator
+            coordinator: coordinator,
+            toastPresenter: toastPresenter
         )
     }
 
@@ -105,12 +111,41 @@ final class AddCardViewModel: ObservableObject, PayWithCardFormViewModel {
             let card = try await useCase.execute()
             savedCard = card
             await walletRepository.loadCards()
+            presentSuccessToast(lastFour: card.lastFour)
         } catch let error as PaymentError {
-            errorMessage = present(error: error)
+            let message = present(error: error)
+            errorMessage = message
+            presentFailureToast(message: message)
         } catch {
-            errorMessage = error.localizedDescription
+            let message = error.localizedDescription
+            errorMessage = message
+            presentFailureToast(message: message)
         }
         isSubmitting = false
+    }
+
+    // MARK: - Toast wiring
+
+    /// Composes the success message from the (optional) last-four and
+    /// dispatches via the injected presenter. The Manage sheet observes
+    /// `savedCard` separately to dismiss itself.
+    private func presentSuccessToast(lastFour: String?) {
+        let suffix = lastFour
+            .map { "*\($0)" }
+            ?? NSLocalizedString("wallet.toast.cardAdded.fallback", comment: "")
+        let format = NSLocalizedString("wallet.toast.cardAdded.format", comment: "")
+        let message = String(format: format, suffix)
+        toastPresenter.show(.success(
+            title: NSLocalizedString("toast.success.title", comment: ""),
+            message: message
+        ))
+    }
+
+    private func presentFailureToast(message: String) {
+        toastPresenter.show(.failure(
+            title: NSLocalizedString("toast.failure.title", comment: ""),
+            message: message
+        ))
     }
 
     private func wireCoordinator() {

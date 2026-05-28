@@ -5,7 +5,7 @@ import Foundation
 /// authoritative state once the user returns.
 public struct ThreeDSChallenge: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
-        case savedCardVerification(verifyId: String)
+        case savedCardVerification(chargeId: String)
         case deposit(depositId: UUID)
         case checkout(orderId: UUID)
     }

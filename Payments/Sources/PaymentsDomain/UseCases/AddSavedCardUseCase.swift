@@ -25,16 +25,16 @@ public struct DefaultAddSavedCardUseCase: AddSavedCardUseCase {
     public func execute() async throws -> SavedCard {
         let token = try await tokenizer.tokenize().token
         let receipt = try await repository.create(tokenId: token)
-        guard let redirect = receipt.redirectUrl, let verifyId = receipt.verifyId else {
-            return try await fetchActive(verifyId: receipt.verifyId)
+        guard let redirect = receipt.redirectUrl, let chargeId = receipt.chargeId else {
+            return try await fetchActive(chargeId: receipt.chargeId)
         }
-        let challenge = ThreeDSChallenge(redirectUrl: redirect, kind: .savedCardVerification(verifyId: verifyId))
+        let challenge = ThreeDSChallenge(redirectUrl: redirect, kind: .savedCardVerification(chargeId: chargeId))
         try await presenter.present(challenge: challenge)
-        return try await pollVerification.execute(verifyId: verifyId)
+        return try await pollVerification.execute(chargeId: chargeId)
     }
 
-    private func fetchActive(verifyId: String?) async throws -> SavedCard {
-        guard let verifyId else { throw PaymentError.unknown(message: "Missing verifyId") }
-        return try await repository.get(id: nil, verifyId: verifyId, cardId: nil)
+    private func fetchActive(chargeId: String?) async throws -> SavedCard {
+        guard let chargeId else { throw PaymentError.unknown(message: "Missing chargeId") }
+        return try await repository.get(id: nil, chargeId: chargeId, cardId: nil)
     }
 }

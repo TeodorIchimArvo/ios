@@ -11,6 +11,7 @@
 //
 
 import CommonDomain
+import DesignSystem
 import Foundation
 import Networking
 import RewardsDomain
@@ -36,8 +37,6 @@ final class RewardsViewModel: RewardsViewModelProtocol {
 
     @Published var activeTab: RewardsTab = .activity
     @Published var howToEarnSheetVisible: Bool = false
-    @Published var comingSoonToastVisible: Bool = false
-    @Published var copiedToastVisible: Bool = false
 
     // MARK: - Derived
 
@@ -51,14 +50,13 @@ final class RewardsViewModel: RewardsViewModelProtocol {
     private let listMilestones: ListMilestonesUseCase
     private let kycStatusProvider: WalletKycStatusProviding
     private let pageSize: Int
+    private let toastPresenter: ToastPresenter
 
     // MARK: - Internal State
 
     private var currentActivityPage: RewardActivityPage?
     private var loadedActivityIds: Set<String> = []
     private var hasLoadedInitial = false
-    private var comingSoonDismissTask: Task<Void, Never>?
-    private var copiedToastDismissTask: Task<Void, Never>?
 
     // MARK: - Initialization
 
@@ -67,13 +65,15 @@ final class RewardsViewModel: RewardsViewModelProtocol {
         listActivity: ListRewardsActivityUseCase,
         listMilestones: ListMilestonesUseCase,
         kycStatusProvider: WalletKycStatusProviding,
-        pageSize: Int = 6
+        pageSize: Int = 6,
+        toastPresenter: ToastPresenter
     ) {
         self.getRewardsSnapshot = getRewardsSnapshot
         self.listActivity = listActivity
         self.listMilestones = listMilestones
         self.kycStatusProvider = kycStatusProvider
         self.pageSize = pageSize
+        self.toastPresenter = toastPresenter
     }
 
     /// `kycStatusProvider` defaults to `nil` rather than
@@ -86,13 +86,15 @@ final class RewardsViewModel: RewardsViewModelProtocol {
     /// Swift 6 or enables the `IsolatedDefaultValues` upcoming feature.
     convenience init(
         composition: RewardsComposition = .shared,
-        kycStatusProvider: WalletKycStatusProviding? = nil
+        kycStatusProvider: WalletKycStatusProviding? = nil,
+        toastPresenter: ToastPresenter = .shared
     ) {
         self.init(
             getRewardsSnapshot: composition.getRewardsSnapshotUseCase(),
             listActivity: composition.listRewardsActivityUseCase(),
             listMilestones: composition.listMilestonesUseCase(),
-            kycStatusProvider: kycStatusProvider ?? DefaultWalletKycStatusProvider()
+            kycStatusProvider: kycStatusProvider ?? DefaultWalletKycStatusProvider(),
+            toastPresenter: toastPresenter
         )
     }
 
@@ -146,14 +148,20 @@ final class RewardsViewModel: RewardsViewModelProtocol {
     }
 
     func tappedApplyToInvestment() {
-        showComingSoonToast()
+        toastPresenter.show(.info(
+            message: NSLocalizedString("rewards.comingSoon.toast", comment: "")
+        ))
     }
 
-    /// Shows the "referral code copied" toast. No-op when no referral code is
-    /// available, so the toast never appears with an empty message.
+    /// Dispatches the "Code copied" toast via the shared presenter. No-op
+    /// when no referral code is available so the toast never appears with
+    /// an empty message.
     func handleCopiedReferralCode() {
         guard let code = referralCode, !code.value.isEmpty else { return }
-        showCopiedToast()
+        toastPresenter.show(.success(
+            title: NSLocalizedString("rewards.referral.copied", comment: ""),
+            message: code.value
+        ))
     }
 
     func tappedGetVerified(via onboardingManager: OnboardingManager) {
@@ -246,28 +254,6 @@ final class RewardsViewModel: RewardsViewModelProtocol {
         activity.append(contentsOf: fresh.map(RewardActivityViewItem.make(from:)))
         fresh.forEach { loadedActivityIds.insert($0.id) }
         currentActivityPage = page
-    }
-
-    // MARK: - Toasts
-
-    private func showComingSoonToast() {
-        comingSoonDismissTask?.cancel()
-        comingSoonToastVisible = true
-        comingSoonDismissTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            guard !Task.isCancelled else { return }
-            await MainActor.run { self?.comingSoonToastVisible = false }
-        }
-    }
-
-    private func showCopiedToast() {
-        copiedToastDismissTask?.cancel()
-        copiedToastVisible = true
-        copiedToastDismissTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            guard !Task.isCancelled else { return }
-            await MainActor.run { self?.copiedToastVisible = false }
-        }
     }
 
     /// A cancelled view `.task` (or its cancelled `URLSession` request) is

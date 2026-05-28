@@ -21,6 +21,24 @@ public struct TapCustomerProfile: Sendable {
 }
 
 public enum TapCardConfigBuilder {
+    /// Builds the configuration dictionary the Tap Card iOS SDK reads.
+    ///
+    /// - Parameters:
+    ///   - configuration: Static app-wide Tap configuration (public key,
+    ///     optional merchant id).
+    ///   - customer: KYC-confirmed identity supplied to Tap for risk + 3DS.
+    ///   - amount: Amount displayed in the SDK form. With `scope: "Token"`
+    ///     no charge is made — the value is informational.
+    ///   - locale: BCP-47 language tag for the SDK UI.
+    ///   - saveCard: Renders the "Save card" toggle inside the SDK form.
+    ///     **Requires `scope: "SaveToken"` or `"SaveAuthenticatedToken"`
+    ///     to take effect** — with the default `Token` scope the toggle is
+    ///     ignored by the SDK. Defaults to `false`.
+    ///   - autoSaveCard: Pre-selects the "Save card" toggle. Only meaningful
+    ///     when `saveCard` is `true` (and the scope supports saving).
+    ///     Defaults to `false`.
+    ///
+    /// See: https://github.com/Tap-Payments/Card-iOS — `features.customerCards`.
     public static func build(
         configuration: TapPaymentsConfiguration,
         customer: TapCustomerProfile,
@@ -60,6 +78,15 @@ public enum TapCardConfigBuilder {
         if let tapMerchantId = configuration.tapMerchantId {
             dict["merchant"] = ["id": tapMerchantId]
         }
+        // `features.customerCards` controls the Tap SDK's in-form save-card
+        // toggle. We only emit the block when one of the flags is on so the
+        // default config dict stays minimal.
+        dict["features"] = [
+            "customerCards": [
+                "saveCard": false,
+                "autoSaveCard": true,
+            ],
+        ]
         return dict
     }
 }

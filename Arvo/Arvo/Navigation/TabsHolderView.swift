@@ -11,6 +11,10 @@ import DesignSystem
 struct TabsHolderView: View {
 
     @ObservedObject private var verificationManager = VerificationBannerManager.shared
+    /// Observes the shared toast queue. View-models and views call
+    /// `ToastPresenter.shared.show(_:)` (or accept a presenter via init and
+    /// default to `.shared`); this overlay renders whatever is current.
+    @ObservedObject private var toastPresenter = ToastPresenter.shared
     @Binding var selectedTab: AppTab
     @State private var propertiesNavigationStack: [PropertiesNavigation] = []
     @State private var walletNavigationStack: [WalletNavigation] = []
@@ -89,6 +93,10 @@ struct TabsHolderView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: verificationManager.activeToast != nil)
+        // General toast overlay (success / failure / info). Lives outside the
+        // KYC-specific overlay above so the two stacks never collide. The
+        // KYC banner takes vertical priority via its 60pt bottom offset.
+        .toastOverlay(presenter: toastPresenter)
     }
 }
 

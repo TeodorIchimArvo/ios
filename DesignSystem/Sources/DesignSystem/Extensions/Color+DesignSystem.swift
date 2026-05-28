@@ -153,6 +153,27 @@ extension Color {
     /// `state/success/lighter` (#E7EDDD).
     public static let successLighter = Color(hex: "E7EDDD")
 
+    /// Dark green used for the success-state icon glyph itself — matches
+    /// figma `state/success/dark` (#5F8200). Pairs with `successLighter`.
+    public static let successDark = Color(hex: "5F8200")
+
+    // MARK: - State (Warning)
+
+    /// Saturated orange used for warning/needs-attention icon glyphs —
+    /// matches figma `state/warning/base` (#EE4F00). Same hue as
+    /// `primaryOrange` but exposed under a state name so consumers don't
+    /// reach for brand orange to express semantic warnings.
+    public static let warningBase = Color(hex: "EE4F00")
+
+    /// Peach tint used behind warning icons — matches figma
+    /// `state/warning/lighter` (#FFE8D9). Pairs with `warningBase`.
+    public static let warningLighter = Color(hex: "FFE8D9")
+
+    /// Muted body-text colour, between `sand2` and `sand5`. Matches figma
+    /// `text/sand-4` (#4C4744). Used for secondary text inside cards
+    /// (toast messages, transaction subtitles).
+    public static let sand4 = Color(hex: "4C4744")
+
     // MARK: - Alert / Notification (Information)
 
     /// Light blue background for information alerts — matches figma

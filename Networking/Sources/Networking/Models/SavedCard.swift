@@ -19,31 +19,35 @@ public struct SaveCardRequest: Codable, Hashable {
 }
 
 /// Mirrors `TapSavedCardDto` from the spec.
+///
+/// `chargeId` is the Tap charge reference produced during verification and is
+/// only present until the verification settles; once `state == .active` the
+/// card is identified by `cardId`. All other fields are required per spec.
 public struct TapSavedCardDto: Codable, Hashable {
     public let id: UUID
     public let state: TapSavedCardState
-    public let verifyId: String
-    public let cardId: String?
-    public let brand: String?
-    public let lastFour: String?
-    public let expMonth: Int?
-    public let expYear: Int?
+    public let chargeId: String?
+    public let cardId: String
+    public let brand: String
+    public let lastFour: String
+    public let expMonth: Int
+    public let expYear: Int
     public let createdAt: Date
 
     public init(
         id: UUID,
         state: TapSavedCardState,
-        verifyId: String,
-        cardId: String?,
-        brand: String?,
-        lastFour: String?,
-        expMonth: Int?,
-        expYear: Int?,
+        chargeId: String?,
+        cardId: String,
+        brand: String,
+        lastFour: String,
+        expMonth: Int,
+        expYear: Int,
         createdAt: Date
     ) {
         self.id = id
         self.state = state
-        self.verifyId = verifyId
+        self.chargeId = chargeId
         self.cardId = cardId
         self.brand = brand
         self.lastFour = lastFour

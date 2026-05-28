@@ -38,14 +38,15 @@ protocol RewardsViewModelProtocol: ObservableObject {
 
     var activeTab: RewardsTab { get set }
     var howToEarnSheetVisible: Bool { get set }
-    var comingSoonToastVisible: Bool { get set }
-    var copiedToastVisible: Bool { get set }
 
     func loadInitial() async
     func loadNextActivityPage() async
     func refresh() async
+    /// "Coming soon" toast is dispatched via `ToastPresenter` — no view-level
+    /// state to bind against.
     func tappedApplyToInvestment()
-    /// Shows the "referral code copied" toast when a referral code exists.
+    /// Dispatches the "Code copied" toast via `ToastPresenter` when a
+    /// referral code exists.
     func handleCopiedReferralCode()
     func tappedGetVerified(via onboardingManager: OnboardingManager)
 }

@@ -29,13 +29,13 @@ final class StubApplePayTokenizer: ApplePayTokenizationGateway, @unchecked Senda
 
 final class StubSavedCardRepository: SavedCardRepository, @unchecked Sendable {
     var listResult: [SavedCard] = []
-    var createResult: SavedCardCreationReceipt = SavedCardCreationReceipt(resourceId: UUID(), redirectUrl: nil, verifyId: "verify-1")
+    var createResult: SavedCardCreationReceipt = SavedCardCreationReceipt(resourceId: UUID(), redirectUrl: nil, chargeId: "charge-1")
     var getResult: SavedCard?
     var lastDeletedId: UUID?
 
     func list() async throws -> [SavedCard] { listResult }
     func create(tokenId: CardToken) async throws -> SavedCardCreationReceipt { createResult }
-    func get(id: UUID?, verifyId: String?, cardId: String?) async throws -> SavedCard {
+    func get(id: UUID?, chargeId: String?, cardId: String?) async throws -> SavedCard {
         guard let getResult else { throw PaymentError.unknown(message: "no stub") }
         return getResult
     }
@@ -69,8 +69,8 @@ final class StubThreeDSPresenter: ThreeDSChallengePresenter, @unchecked Sendable
 final class StubPollVerification: PollSavedCardVerificationUseCase, @unchecked Sendable {
     var calls: [String] = []
     var stubbed: SavedCard?
-    func execute(verifyId: String) async throws -> SavedCard {
-        calls.append(verifyId)
+    func execute(chargeId: String) async throws -> SavedCard {
+        calls.append(chargeId)
         guard let stubbed else { throw PaymentError.verificationTimedOut }
         return stubbed
     }
@@ -98,7 +98,7 @@ final class AddSavedCardUseCaseTests: XCTestCase {
         let tokenizer = StubCardTokenizer()
         let repository = StubSavedCardRepository()
         let activeCard = SavedCard(id: UUID(), state: .active, brand: .visa, lastFour: "4242", expMonth: 1, expYear: 30, createdAt: Date())
-        repository.createResult = SavedCardCreationReceipt(resourceId: activeCard.id, redirectUrl: nil, verifyId: "verify-x")
+        repository.createResult = SavedCardCreationReceipt(resourceId: activeCard.id, redirectUrl: nil, chargeId: "charge-x")
         repository.getResult = activeCard
         let presenter = StubThreeDSPresenter()
         let poll = StubPollVerification()
@@ -121,7 +121,7 @@ final class AddSavedCardUseCaseTests: XCTestCase {
         let repository = StubSavedCardRepository()
         let id = UUID()
         let url = URL(string: "https://example.com/3ds")!
-        repository.createResult = SavedCardCreationReceipt(resourceId: id, redirectUrl: url, verifyId: "verify-y")
+        repository.createResult = SavedCardCreationReceipt(resourceId: id, redirectUrl: url, chargeId: "charge-y")
         let presenter = StubThreeDSPresenter()
         let poll = StubPollVerification()
         let activeCard = SavedCard(id: id, state: .active, brand: .visa, lastFour: "4242", expMonth: 1, expYear: 30, createdAt: Date())
@@ -137,7 +137,7 @@ final class AddSavedCardUseCaseTests: XCTestCase {
         let result = try await useCase.execute()
         XCTAssertEqual(presenter.presentations.count, 1)
         XCTAssertEqual(presenter.presentations.first?.redirectUrl, url)
-        XCTAssertEqual(poll.calls, ["verify-y"])
+        XCTAssertEqual(poll.calls, ["charge-y"])
         XCTAssertEqual(result.state, .active)
     }
 

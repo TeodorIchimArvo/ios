@@ -29,13 +29,13 @@ public struct NetworkSavedCardRepository: SavedCardRepository {
         return SavedCardCreationReceipt(
             resourceId: psp.resourceId,
             redirectUrl: psp.redirectUrl.flatMap(URL.init(string:)),
-            verifyId: card?.verifyId
+            chargeId: card?.chargeId
         )
     }
 
-    public func get(id: UUID?, verifyId: String?, cardId: String?) async throws -> SavedCard {
+    public func get(id: UUID?, chargeId: String?, cardId: String?) async throws -> SavedCard {
         let dto = try await client.request(
-            request: GetSavedCardEndpoint(id: id, verifyId: verifyId, cardId: cardId),
+            request: GetSavedCardEndpoint(id: id, chargeId: chargeId, cardId: cardId),
             responseType: TapSavedCardDto.self
         )
         return SavedCardMapper.toDomain(dto)
@@ -51,7 +51,7 @@ enum SavedCardMapper {
         SavedCard(
             id: dto.id,
             state: mapState(dto.state),
-            brand: dto.brand.map(CardBrand.init(rawCode:)),
+            brand: CardBrand(rawCode: dto.brand),
             lastFour: dto.lastFour,
             expMonth: dto.expMonth,
             expYear: dto.expYear,

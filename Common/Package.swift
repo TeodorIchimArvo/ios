@@ -11,7 +11,12 @@
 //      format. Consumed by Networking and by each *Infrastructure* target so
 //      mapper code can convert directly without re-declaring the shapes.
 //
-//  Both products are linked **dynamically** (`type: .dynamic`) so the
+//    • CommonLogging — framework-light logging façade (`AppLog`) over Apple's
+//      unified logging system (`os.Logger`). Consumed anywhere a module needs
+//      to emit diagnostics without scattering raw `print` (which leaks to
+//      syslog in release). Depends only on `os` + `Foundation`.
+//
+//  All products are linked **dynamically** (`type: .dynamic`) so the
 //  Arvo app embeds a single shared copy of these symbols rather than
 //  duplicating them across every static feature framework.
 //
@@ -27,12 +32,15 @@ let package = Package(
     products: [
         .library(name: "CommonDomain", type: .dynamic, targets: ["CommonDomain"]),
         .library(name: "CommonDTO", type: .dynamic, targets: ["CommonDTO"]),
+        .library(name: "CommonLogging", type: .dynamic, targets: ["CommonLogging"]),
     ],
     dependencies: [],
     targets: [
         .target(name: "CommonDomain"),
         .target(name: "CommonDTO"),
+        .target(name: "CommonLogging"),
         .testTarget(name: "CommonDomainTests", dependencies: ["CommonDomain"]),
         .testTarget(name: "CommonDTOTests", dependencies: ["CommonDTO"]),
+        .testTarget(name: "CommonLoggingTests", dependencies: ["CommonLogging"]),
     ]
 )

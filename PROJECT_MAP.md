@@ -343,15 +343,24 @@ Depends on `PaymentsDomain` + `Networking` + `Card-iOS`.
 
 ## 6a. Common — shared primitives (dynamic SPM)
 
-`Common/` SPM with two **dynamic** library products consumed by every feature package — eliminates duplicate `Amount` / `MoneyValue` definitions. Xcode silently statically inlines them into the Arvo binary (no `.framework` in `Arvo.app/Frameworks/`); the `.dynamic` declaration shaves ~44 KB off the linked binary via PIC codegen but does **not** produce a true `dyld`-loaded framework. Don't add an Embed Frameworks build phase until a watchOS / widget / share-extension target also consumes the symbols — see comments in `Common/Package.swift`.
+`Common/` SPM with three **dynamic** library products consumed by every feature package — eliminates duplicate `Amount` / `MoneyValue` definitions and gives every module one logging entry point. Each product is `type: .dynamic` and is embedded in the Arvo target (Embed & Sign) so the symbols load once rather than duplicating across the static feature frameworks — when adding a new Common product, wire all six pbxproj references the same way the existing ones are (see `Common/Package.swift` header).
 
 | File | Role |
 | --- | --- |
 | `Common/Sources/CommonDomain/Amount.swift` | Canonical money value — `minorUnits: Int64`, `currency: String`, `.zero`, `majorUnitsValue`, `decimalPlaces`. Consumed by `PaymentsDomain`, `RewardsDomain`, `DesignSystem`, and every Arvo source file that talks about money. |
 | `Common/Sources/CommonDomain/AmountFormatter.swift` | Single source of truth for money number strings — `major(_:)` (whole units) and `grouped(majorUnits:)` (up to 2 decimals). Pins commas for thousands, a dot for decimals, no spaces. `CurrencyText` and the Arvo wallet / checkout view models route through it. |
 | `Common/Sources/CommonDTO/MoneyValue.swift` | Wire-format DTOs `MoneyValue` / `ExchangedMoneyValue` / `PositiveAedMoneyValue` / `PositiveWholeAedMoneyValue`. Consumed by `Networking`, `PaymentsInfrastructure`, and `RewardsInfrastructure`. |
+| `Common/Sources/CommonLogging/AppLog.swift` | **The project logger. Use this instead of `print(...)` in all new code.** `os.Logger` façade scoped by category: `AppLog(category: "3DS")`. `.debug` / `.trace` are `#if DEBUG` (compiled out of release); `.info` / `.notice` / `.warning` / `.error` always emit and redact interpolated values (`privacy: .private`) by default. |
 
 Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.currency)`.
+
+### Logging convention (applies to all new code)
+
+- **Do not call `print(...)` for diagnostics.** Raw `print` lands in the unified log as a *public* string (visible via Console.app, sysdiagnose, crash reports) and ships to release builds. Use `AppLog` from `CommonLogging`.
+- Hold a logger per type/file: `private let log = AppLog(category: "Network")` (or a file-private `let` for free functions). Pick a short, stable category name.
+- Verbose / step-by-step diagnostics → `log.debug(...)` (auto-stripped from release). Failures worth keeping in production → `log.error(...)` / `log.warning(...)`.
+- Never interpolate secrets/PII/URLs-with-query-params into an always-emitted level without marking them `.private` (the default) — only mark a value `.public` when you are certain it is safe in a shipped log.
+- Pre-existing raw `print` sites (OnboardingViewModel, AuthService, the Maps managers, etc.) are scheduled for migration — don't add new ones; prefer routing through `AppLog` whenever you're already editing one of those files.
 
 ---
 
@@ -383,7 +392,7 @@ Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.c
 | File | Role |
 | --- | --- |
 | `Rewards/Composition/RewardsComposition.swift` | `@MainActor` singleton; wires the three network repos through one `RewardsDataSource`; exposes one factory method per use case |
-| `Rewards/RewardsViewModel.swift` + `RewardsViewModelProtocol.swift` | Two-init pattern (full DI + convenience with `.shared` defaults). Parallel `async let` fetches (snapshot, milestones, activity); backend-paginated activity; copy-to-clipboard for the referral code; "How To Earn" sheet + Coming-Soon toast state. The snapshot consolidates balance + next milestones + referral code into one `/rewards/me` call |
+| `Rewards/RewardsViewModel.swift` + `RewardsViewModelProtocol.swift` | Two-init pattern (full DI + convenience with `.shared` defaults, including `ToastPresenter = .shared`). Parallel `async let` fetches (snapshot, milestones, activity); backend-paginated activity; copy-to-clipboard for the referral code; "How To Earn" sheet state. `tappedApplyToInvestment()` and `handleCopiedReferralCode()` dispatch directly through `ToastPresenter` (`.info` / `.success`) — the screen owns no local toast state. The snapshot consolidates balance + next milestones + referral code into one `/rewards/me` call |
 | `Rewards/RewardActivityViewItem.swift` | Presentation wrapper: maps domain `RewardActivity` → display title / date / amount / `StatusPill.Style`. Date formatter pinned to `en_US_POSIX` |
 | `Rewards/RewardsView.swift` | Top-level screen — header, balance card, referral banner, optional `Next Milestone` carousel (verified only), Activity / Milestones segmented tabs, FAQ, T&Cs. KYC-unverified users only see balance + banner + FAQ + terms |
 | `Rewards/Components/RewardsBalanceSection.swift` | Balance + KYC-gated CTA pair + lock disclaimer (verified + balance > 0) |
@@ -394,7 +403,6 @@ Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.c
 | `Rewards/Components/RewardActivityList.swift` | Activity rows + `ShowMoreButton` (loading-aware variant) |
 | `Rewards/Components/RewardsFAQSection.swift` | Wraps DesignSystem `FAQAccordion` with localized rewards questions |
 | `Rewards/Components/HowToEarnSheet.swift` | Wraps DesignSystem `IconStepListSheet` for the verify → invest → invite onboarding sheet |
-| `Rewards/Components/ComingSoonToast.swift` | Transient overlay for the deferred `Apply To Investment` CTA (moved from `Sheets/` — it's a toast, not a sheet) |
 
 ### Reusable DesignSystem components added by this feature
 
@@ -407,6 +415,29 @@ Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.c
 | `DesignSystem/Components/FAQAccordion.swift` | Wallet, Properties, future help-centre pages |
 | `DesignSystem/Components/Buttons/ShowMoreButton.swift` | Wallet activity (could be retro-fitted), Properties lists |
 | `DesignSystem/Components/SectionedHorizontalCarousel.swift` | Properties "Featured", Portfolio "Top performers" |
+
+### App-wide Toast mechanism
+
+Lives in `DesignSystem/Sources/DesignSystem/Components/Toast/` so any module can dispatch through it.
+
+| File | Role |
+| --- | --- |
+| `Toast.swift` | Value type. `Style` enum — `.success`, `.failure`, `.info`. Factory helpers `.success(title:message:)`, `.failure(title:message:)`, `.info(message:)`. Title is optional (read for card styles, ignored for `.info`). Carries `duration` (default 5s for cards, 3s for info). |
+| `ToastPresenter.swift` | `@MainActor ObservableObject` with `static let shared`. `@Published private(set) var current: Toast?`. `show(_:)` cancels the prior auto-dismiss task and starts a new one keyed to the toast id (replacing in-flight toasts cleanly). `dismiss()` clears. |
+| `ToastView.swift` | Presentational. `.success` / `.failure` render a white card matched to the onboarding `VerificationToastView` anatomy — 44×44 RoundedRectangle icon tile (pastel `successLighter` / `warningLighter` fill, `successDark` / `warningBase` glyph), `blinkerSemiBold(18)` title / `blinker(14)` message in `sand2` / `sand4`, five-layer soft shadow, xmark dismiss button. `.info` renders the dark capsule (Blinker semibold 14 white on `textVeryDarkGray`). |
+| `View+ToastOverlay.swift` | `.toastOverlay(presenter:)` view modifier. Bottom-aligned overlay; transition is `.move(edge: .bottom).combined(with: .opacity)`; the modifier wires `onDismiss` to `presenter.dismiss()`. Installed once at `TabsHolderView`. |
+
+**App-side wiring**
+
+- `TabsHolderView` hosts the overlay (`.toastOverlay(presenter: ToastPresenter.shared)`) once, above all tabs — it sits alongside, not on top of, the KYC `VerificationToastView` overlay (which keeps its 60pt bottom offset to avoid collision).
+- View-models with their own outcomes fire toasts themselves: `AddCardViewModel` and `RewardsViewModel` take `ToastPresenter` via init (default `.shared`) and call `show(_:)` directly. Sheets stay agnostic — their callbacks signal "dismiss me", and the upstream view or VM decides whether to show a toast.
+- `WalletView` keeps the bank-added toast at view level because `AddBankAccountView` has no VM; everything else flows through the shared presenter.
+- New color tokens added in `Color+DesignSystem.swift`: `successDark`, `warningBase`, `warningLighter`, `sand4` — lifted from the local `KYCColors` enum so the toast can reach them through DesignSystem.
+
+**Specialised toasts left out of the unification** (both have action buttons and per-type copy/state beyond what the simple Toast primitive covers):
+
+- `Arvo/Helpers/VerificationToastView.swift` + `VerificationBannerManager` — KYC-specific, multiple types, action buttons.
+- `Arvo/Portfolio/WithdrawSuccessToast.swift` — inline amount + "Go to Wallet" button.
 
 ### Networking additions
 

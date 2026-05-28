@@ -5,18 +5,18 @@ import Foundation
 public struct SavedCardCreationReceipt: Hashable, Sendable {
     public let resourceId: UUID
     public let redirectUrl: URL?
-    public let verifyId: String?
+    public let chargeId: String?
 
-    public init(resourceId: UUID, redirectUrl: URL?, verifyId: String?) {
+    public init(resourceId: UUID, redirectUrl: URL?, chargeId: String?) {
         self.resourceId = resourceId
         self.redirectUrl = redirectUrl
-        self.verifyId = verifyId
+        self.chargeId = chargeId
     }
 }
 
 public protocol SavedCardRepository: Sendable {
     func list() async throws -> [SavedCard]
     func create(tokenId: CardToken) async throws -> SavedCardCreationReceipt
-    func get(id: UUID?, verifyId: String?, cardId: String?) async throws -> SavedCard
+    func get(id: UUID?, chargeId: String?, cardId: String?) async throws -> SavedCard
     func delete(id: UUID) async throws
 }

@@ -84,11 +84,9 @@ struct RewardsView: View {
         .resizableSheet(isPresented: $viewModel.howToEarnSheetVisible) {
             HowToEarnSheet(onDismiss: { viewModel.howToEarnSheetVisible = false })
         }
-        .overlay(alignment: .bottom) {
-            toastOverlay
-        }
-        .animation(.easeInOut(duration: 0.25), value: viewModel.copiedToastVisible)
-        .animation(.easeInOut(duration: 0.25), value: viewModel.comingSoonToastVisible)
+        // No screen-local toast overlay: `RewardsViewModel` dispatches
+        // through the shared `ToastPresenter`, rendered once at
+        // `TabsHolderView` level.
     }
 
     // MARK: - Header
@@ -197,27 +195,6 @@ struct RewardsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .rewardsCard(cornerRadius: 12)
-    }
-
-    // MARK: - Toast Overlay
-
-    @ViewBuilder
-    private var toastOverlay: some View {
-        if viewModel.comingSoonToastVisible {
-            ComingSoonToast()
-                .padding(.bottom, 24)
-        } else if viewModel.copiedToastVisible,
-                  let code = viewModel.referralCode,
-                  !code.value.isEmpty {
-            // Defensive: the view-model's `handleCopiedReferralCode()`
-            // already early-returns when no code is available, but the view
-            // doesn't assume that contract — if the toast ever fires without
-            // a code in hand, we render nothing rather than an empty body.
-            WalletToast(
-                title: NSLocalizedString("rewards.referral.copied", comment: ""),
-                message: code.value
-            )
-        }
     }
 
     // MARK: - Handlers

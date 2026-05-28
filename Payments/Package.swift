@@ -37,6 +37,7 @@ let package = Package(
                 "PaymentsDomain",
                 .product(name: "CommonDomain", package: "Common"),
                 .product(name: "CommonDTO", package: "Common"),
+                .product(name: "CommonLogging", package: "Common"),
                 .product(name: "Networking", package: "Networking"),
                 .product(name: "Card-iOS", package: "Card-iOS"),
             ]
