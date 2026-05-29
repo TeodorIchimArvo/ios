@@ -35,6 +35,7 @@ public struct StatusPill: View {
     private let text: String
     private let style: Style
     private let showsDot: Bool
+    private let dotColorOverride: Color?
 
     // MARK: - Initialization
 
@@ -43,19 +44,32 @@ public struct StatusPill: View {
     ///   - text: The label text.
     ///   - style: The visual style.
     ///   - showsDot: Whether a leading colour dot is rendered. Defaults to `true`.
-    public init(text: String, style: Style, showsDot: Bool = true) {
+    ///   - dotColor: Overrides the leading dot's colour while keeping the
+    ///     style's background and text colours. Used by the funding pills,
+    ///     which are neutral white chips with a state-coloured dot. Defaults
+    ///     to `nil` (dot matches the text colour).
+    public init(
+        text: String,
+        style: Style,
+        showsDot: Bool = true,
+        dotColor: Color? = nil
+    ) {
         self.text = text
         self.style = style
         self.showsDot = showsDot
+        self.dotColorOverride = dotColor
     }
 
     // MARK: - Body
 
     public var body: some View {
-        HStack(spacing: 6) {
+        // Matches Figma "Status Badge [1.1]": radius 8, asymmetric padding
+        // (leading 6 / trailing 8 / vertical 4), 6pt dot, gap 4. Neutral is a
+        // white chip with a hairline border (not a grey fill).
+        HStack(spacing: 4) {
             if showsDot {
                 Circle()
-                    .fill(foregroundColor)
+                    .fill(dotColorOverride ?? dotColor)
                     .frame(width: 6, height: 6)
             }
             Text(text)
@@ -63,10 +77,15 @@ public struct StatusPill: View {
                 .foregroundStyle(foregroundColor)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 8)
+        .padding(.leading, 6)
+        .padding(.trailing, 8)
         .padding(.vertical, 4)
         .background(backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(borderColor, lineWidth: 1)
+        }
     }
 
     // MARK: - Private
@@ -78,11 +97,34 @@ public struct StatusPill: View {
         case .success:
             return .secondaryGreen5
         case .neutral:
-            return .bgSurface800
+            return .white
         case .info:
             return .alertInformationBackground
         case .custom(let background, _):
             return background
+        }
+    }
+
+    /// Hairline border — only the neutral (white) chip carries one.
+    private var borderColor: Color {
+        switch style {
+        case .neutral:
+            return .strokeSoft100
+        default:
+            return .clear
+        }
+    }
+
+    /// Dot colour when no override is supplied. Filled styles use the
+    /// saturated state "base" colour for the dot while the text uses the
+    /// darker shade; for `away`/warning this is `#F6B51E`. Other styles keep
+    /// the dot in their text colour.
+    private var dotColor: Color {
+        switch style {
+        case .warning:
+            return .stateAwayBase
+        default:
+            return foregroundColor
         }
     }
 
@@ -91,7 +133,7 @@ public struct StatusPill: View {
         case .warning:
             return .stateAwayDark
         case .success:
-            return .guaranteedTextGreen
+            return .successDark
         case .neutral:
             return .textSub600
         case .info:

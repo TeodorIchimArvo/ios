@@ -40,6 +40,10 @@ public struct PrimaryButton: View {
     let hasDropdown: Bool
     let iconName: String?
     let iconColored: Bool
+    /// Optional leading SF Symbol, rendered before the title in the text
+    /// colour. Use for system glyphs (e.g. `"plus"`); `iconName` remains for
+    /// bundled asset icons.
+    let systemIconName: String?
     let fontSize: CGFloat
     let borderMode: PrimaryButtonBorderMode
     let widthMode: PrimaryButtonWidthMode
@@ -55,6 +59,7 @@ public struct PrimaryButton: View {
         hasDropdown: Bool = false,
         iconName: String? = nil,
         iconColored: Bool = false,
+        systemIconName: String? = nil,
         fontSize: CGFloat = 16,
         borderMode: PrimaryButtonBorderMode = .square,
         widthMode: PrimaryButtonWidthMode = .fitContent,
@@ -67,6 +72,7 @@ public struct PrimaryButton: View {
         self.hasDropdown = hasDropdown
         self.iconName = iconName
         self.iconColored = iconColored
+        self.systemIconName = systemIconName
         self.fontSize = fontSize
         self.borderMode = borderMode
         self.widthMode = widthMode
@@ -87,6 +93,12 @@ public struct PrimaryButton: View {
                     Spacer()
                 }
                 
+                if let systemIconName = systemIconName {
+                    Image(systemName: systemIconName)
+                        .font(.system(size: fontSize + 4, weight: .semibold))
+                        .foregroundStyle(iconColor)
+                }
+
                 if let iconName = iconName {
                     if iconColored {
                         Image(iconName, bundle: Bundle.module)

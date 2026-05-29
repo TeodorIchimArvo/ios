@@ -285,6 +285,18 @@ extension Color {
     public static let stateAwayLighter = Color(hex: "FFFAEB")
     /// Figma `state/away/dark` (#624C18) — pending badge text / dot.
     public static let stateAwayDark = Color(hex: "624C18")
+    /// Figma `state/away/base` (#F6B51E) — amber dot for the "Awaiting Payment"
+    /// funding pill (white chip + colored dot).
+    public static let stateAwayBase = Color(hex: "F6B51E")
+    /// Figma `state/verified/dark` (#005D82) — teal dot for the "Partially
+    /// Funded" funding pill (white chip + colored dot).
+    public static let stateVerifiedDark = Color(hex: "005D82")
+    /// Figma `state/information/light` (#C0D5FF) — border of the wire-transfer
+    /// details accordion card.
+    public static let stateInformationLight = Color(hex: "C0D5FF")
+    /// Figma `bg/weak-25` (#F9FAFC) — fill of the wire-transfer details
+    /// accordion card.
+    public static let bgWeak25 = Color(hex: "F9FAFC")
     /// Figma `text/strong-950` (#252322) — primary body / title text.
     public static let textStrong950 = Color(hex: "252322")
     /// Figma `text/sub-600` neutral (#5C5C5C) — neutral badge / secondary text.
@@ -316,4 +328,8 @@ extension Color {
 
     /// 1pt border colour for the rewards lock-disclaimer surface (#F4F5F6).
     public static let lockDisclaimerStroke = Color(hex: "F4F5F6")
+
+    /// Figma `CoolGray/20` (#DDE1E6) — property-thumbnail placeholder fill and
+    /// the spec-separator ("|") on property summary rows.
+    public static let coolGray20 = Color(hex: "DDE1E6")
 }
