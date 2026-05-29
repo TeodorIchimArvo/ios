@@ -15,6 +15,8 @@ struct RewardActivityList: View {
     let isLoadingMore: Bool
     let hasMore: Bool
     let onLoadMore: () -> Void
+    /// Called when the user taps an activity row.
+    let onSelect: (RewardActivityViewItem) -> Void
 
     @ViewBuilder
     var body: some View {
@@ -51,7 +53,12 @@ struct RewardActivityList: View {
     private var populatedList: some View {
         LazyVStack(spacing: 10) {
             ForEach(items) { item in
-                RewardActivityRow(item: item)
+                Button {
+                    onSelect(item)
+                } label: {
+                    RewardActivityRow(item: item)
+                }
+                .buttonStyle(.plain)
             }
 
             if hasMore {
@@ -72,40 +79,46 @@ private struct RewardActivityRow: View {
     let item: RewardActivityViewItem
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            iconChip
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                iconChip
                 Text(item.displayTitle)
-                    .font(.blinkerSemiBold(size: 15))
+                    .font(.blinkerSemiBold(size: 18))
                     .foregroundColor(Color.textVeryDarkGray)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                CurrencyText.semiBold(
+                    value: item.amountValue,
+                    size: 18,
+                    color: Color.textVeryDarkGray
+                )
+            }
+            HStack(spacing: 8) {
                 Text(item.displayDate)
-                    .font(.blinker(size: 12))
-                    .foregroundColor(Color.textDarkBrownGray)
+                    .font(.blinker(size: 14))
+                    .foregroundColor(Color.textSoft300)
+                Spacer(minLength: 8)
                 StatusPill(text: item.statusPillText, style: item.statusPillStyle)
             }
-            Spacer(minLength: 8)
-            CurrencyText.semiBold(
-                value: item.amountValue,
-                size: 16,
-                color: Color.textVeryDarkGray
-            )
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .rewardsCard(cornerRadius: 12)
+        .background(Color.white)
+        .cornerRadius(16)
+        .shadow(color: Color.black.opacity(0.04), radius: 2, x: 0, y: 1)
     }
 
     // MARK: - Private
 
+    /// 24pt colour-coded chip (radius 4) — matches the Figma activity card.
     private var iconChip: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color.cardBackgroundLight)
-                .frame(width: 36, height: 36)
+            RoundedRectangle(cornerRadius: 4)
+                .fill(item.iconBackgroundColor)
+                .frame(width: 24, height: 24)
             Image(systemName: item.iconSystemName)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundColor(Color.textVeryDarkGray)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(item.iconTintColor)
         }
     }
 }

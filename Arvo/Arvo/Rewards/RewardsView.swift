@@ -12,24 +12,22 @@ import SwiftUI
 
 struct RewardsView: View {
     @Environment(\.dismiss) private var dismiss
-    @Binding var path: [WalletNavigation]
-    @StateObject private var viewModel = RewardsViewModel()
+    @StateObject private var viewModel: RewardsViewModel
     @ObservedObject private var onboardingManager: OnboardingManager
 
     @State private var awaitingVerificationResult: Bool = false
 
-    /// `.shared` lives only in this signature default — the type body uses
-    /// the injected instance, keeping the dependency explicit/testable.
-    /// Matches `WalletView`'s pattern; `viewModel` is intentionally a
-    /// `@StateObject` property initializer rather than a parameter default
-    /// so its construction stays in SwiftUI's MainActor context (parameter
-    /// default expressions are evaluated at the caller's isolation, which
-    /// `SWIFT_STRICT_CONCURRENCY = complete` rejects for `@MainActor` types).
+    /// The view model is injected by the composition root, which owns the
+    /// `RewardsAction` handler passed into the model's constructor (and thus
+    /// all navigation). The `@autoclosure` defers construction so the
+    /// expression is evaluated once, on `MainActor`, when `@StateObject` first
+    /// initializes — never re-run on subsequent body evaluations. `.shared`
+    /// lives only in the `onboardingManager` signature default.
     init(
-        path: Binding<[WalletNavigation]>,
+        viewModel: @autoclosure @escaping () -> RewardsViewModel,
         onboardingManager: OnboardingManager = .shared
     ) {
-        self._path = path
+        self._viewModel = StateObject(wrappedValue: viewModel())
         self._onboardingManager = ObservedObject(wrappedValue: onboardingManager)
     }
 
@@ -84,9 +82,14 @@ struct RewardsView: View {
         .resizableSheet(isPresented: $viewModel.howToEarnSheetVisible) {
             HowToEarnSheet(onDismiss: { viewModel.howToEarnSheetVisible = false })
         }
-        // No screen-local toast overlay: `RewardsViewModel` dispatches
-        // through the shared `ToastPresenter`, rendered once at
-        // `TabsHolderView` level.
+        .resizableSheet(
+            item: $viewModel.selectedReward,
+            cornerRadius: 28,
+            showsDragIndicator: false,
+            backgroundColor: Color.white
+        ) { rewardItem in
+            RewardDetailSheet(item: rewardItem)
+        }
     }
 
     // MARK: - Header
@@ -141,7 +144,8 @@ struct RewardsView: View {
                 items: viewModel.activity,
                 isLoadingMore: viewModel.isLoadingMoreActivity,
                 hasMore: viewModel.hasMoreActivity,
-                onLoadMore: { Task { await viewModel.loadNextActivityPage() } }
+                onLoadMore: { Task { await viewModel.loadNextActivityPage() } },
+                onSelect: { item in viewModel.tappedActivity(item: item) }
             )
         }
     }

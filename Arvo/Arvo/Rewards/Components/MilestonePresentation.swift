@@ -13,9 +13,9 @@ import Foundation
 import RewardsDomain
 import SwiftUI
 
-enum MilestonePresentation {
+struct MilestonePresentation {
 
-    static func cardModel(for milestone: Milestone) -> ProgressMilestoneCard.Model {
+    func cardModel(for milestone: Milestone) -> ProgressMilestoneCard.Model {
         ProgressMilestoneCard.Model(
             icon: badgeImage(for: milestone),
             title: localizedTitle(for: milestone),
@@ -39,7 +39,7 @@ enum MilestonePresentation {
     /// When the server's `name` is also empty we fall back to the tier's
     /// human-readable display name (e.g. "Tier 1") so the card — which has
     /// `lineLimit(1)` on the title — never renders blank.
-    static func localizedTitle(for milestone: Milestone) -> String {
+    func localizedTitle(for milestone: Milestone) -> String {
         let key = "rewards.milestone.title.\(categorySlug(for: milestone.category)).tier\(tierNumber(for: milestone.tier))"
         let fallback = milestone.title.isEmpty ? milestone.tier.displayName : milestone.title
         return NSLocalizedString(key, value: fallback, comment: "")
@@ -50,7 +50,7 @@ enum MilestonePresentation {
     /// Returns the bundled badge artwork for a milestone — one PNG per
     /// `(category, tier)` pair, e.g. `badge-property-tier1`. The asset is
     /// shipped in the DesignSystem `Assets.xcassets/MilestoneBadges` group.
-    static func badgeImage(for milestone: Milestone) -> Image {
+    func badgeImage(for milestone: Milestone) -> Image {
         let slug = categorySlug(for: milestone.category)
         let tier = tierNumber(for: milestone.tier)
         return Image(designSystem: "badge-\(slug)-tier\(tier)")
@@ -64,7 +64,7 @@ enum MilestonePresentation {
     /// 4 locale keys per locale in `Localizable.strings`. Kept local rather
     /// than promoted onto `MilestoneCategory` so the domain enum doesn't
     /// inherit a presentation-layer concern.
-    private static func categorySlug(for category: MilestoneCategory) -> String {
+    private func categorySlug(for category: MilestoneCategory) -> String {
         switch category {
         case .propertyCount: return "property"
         case .referrals: return "referrals"
@@ -72,7 +72,7 @@ enum MilestonePresentation {
         }
     }
 
-    private static func tierNumber(for tier: MilestoneTier) -> Int {
+    private func tierNumber(for tier: MilestoneTier) -> Int {
         switch tier {
         case .tier1: return 1
         case .tier2: return 2
@@ -81,12 +81,12 @@ enum MilestonePresentation {
         }
     }
 
-    static func localizedTierName(for tier: MilestoneTier) -> String {
+    func localizedTierName(for tier: MilestoneTier) -> String {
         let format = NSLocalizedString("rewards.milestones.tier.format", comment: "")
         return String(format: format, tierNumber(for: tier))
     }
 
-    static func subline(for milestone: Milestone) -> String {
+    func subline(for milestone: Milestone) -> String {
         let target = decimalToInt(milestone.progress.target)
         switch milestone.category {
         case .propertyCount:
@@ -98,7 +98,7 @@ enum MilestonePresentation {
         }
     }
 
-    static func currentText(for progress: MilestoneProgress) -> String {
+    func currentText(for progress: MilestoneProgress) -> String {
         let current = decimalToInt(progress.current)
         let target = decimalToInt(progress.target)
         switch progress.unit {
@@ -113,7 +113,7 @@ enum MilestonePresentation {
     /// ("150 Reward") and `reward.achieved.format` for completed
     /// ("150 Reward Achieved") — so the achieved variant is one self-contained
     /// localized phrase instead of a runtime concatenation.
-    static func rewardText(for milestone: Milestone) -> String {
+    func rewardText(for milestone: Milestone) -> String {
         let rewardString = AmountFormatter.grouped(majorUnits: milestone.rewardAmount.majorUnitsValue)
         let key = milestone.status == .completed
             ? "rewards.milestone.reward.achieved.format"
@@ -121,7 +121,7 @@ enum MilestonePresentation {
         return String(format: NSLocalizedString(key, comment: ""), rewardString)
     }
 
-    private static func formatGrouped(_ value: Int) -> String {
+    private func formatGrouped(_ value: Int) -> String {
         AmountFormatter.grouped(majorUnits: Double(value))
     }
 
@@ -138,7 +138,7 @@ enum MilestonePresentation {
     // precision — would be undone here without a single line of warning.
     // The assert turns that latent bug into a loud one in dev / CI so the
     // drift is caught before it ships.
-    private static func decimalToInt(_ decimal: Decimal) -> Int {
+    private func decimalToInt(_ decimal: Decimal) -> Int {
         #if DEBUG
         let rounded = NSDecimalNumber(decimal: decimal).intValue
         let reconstructed = Decimal(rounded)

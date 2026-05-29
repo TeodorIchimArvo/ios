@@ -37,6 +37,7 @@ final class RewardsViewModel: RewardsViewModelProtocol {
 
     @Published var activeTab: RewardsTab = .activity
     @Published var howToEarnSheetVisible: Bool = false
+    @Published var selectedReward: RewardDetailViewItem?
 
     // MARK: - Derived
 
@@ -51,12 +52,22 @@ final class RewardsViewModel: RewardsViewModelProtocol {
     private let kycStatusProvider: WalletKycStatusProviding
     private let pageSize: Int
     private let toastPresenter: ToastPresenter
+    /// Navigation handler injected at construction. The ViewModel emits
+    /// `RewardsAction` intents; the composition root performs the actual
+    /// navigation, keeping this type free of SwiftUI navigation types.
+    private let onAction: (RewardsAction) -> Void
+    private let activityMapper = RewardActivityViewItemMapper()
+    private let rewardDetailMapper = RewardDetailViewItemMapper()
 
     // MARK: - Internal State
 
     private var currentActivityPage: RewardActivityPage?
     private var loadedActivityIds: Set<String> = []
     private var hasLoadedInitial = false
+    /// Full domain entities retained alongside the view-item projections so
+    /// tap handling can look up the original `RewardActivity` by id without
+    /// an extra network call.
+    private var domainActivity: [RewardActivity] = []
 
     // MARK: - Initialization
 
@@ -66,7 +77,8 @@ final class RewardsViewModel: RewardsViewModelProtocol {
         listMilestones: ListMilestonesUseCase,
         kycStatusProvider: WalletKycStatusProviding,
         pageSize: Int = 6,
-        toastPresenter: ToastPresenter
+        toastPresenter: ToastPresenter,
+        onAction: @escaping (RewardsAction) -> Void
     ) {
         self.getRewardsSnapshot = getRewardsSnapshot
         self.listActivity = listActivity
@@ -74,6 +86,7 @@ final class RewardsViewModel: RewardsViewModelProtocol {
         self.kycStatusProvider = kycStatusProvider
         self.pageSize = pageSize
         self.toastPresenter = toastPresenter
+        self.onAction = onAction
     }
 
     /// `kycStatusProvider` defaults to `nil` rather than
@@ -87,14 +100,16 @@ final class RewardsViewModel: RewardsViewModelProtocol {
     convenience init(
         composition: RewardsComposition = .shared,
         kycStatusProvider: WalletKycStatusProviding? = nil,
-        toastPresenter: ToastPresenter = .shared
+        toastPresenter: ToastPresenter = .shared,
+        onAction: @escaping (RewardsAction) -> Void
     ) {
         self.init(
             getRewardsSnapshot: composition.getRewardsSnapshotUseCase(),
             listActivity: composition.listRewardsActivityUseCase(),
             listMilestones: composition.listMilestonesUseCase(),
             kycStatusProvider: kycStatusProvider ?? DefaultWalletKycStatusProvider(),
-            toastPresenter: toastPresenter
+            toastPresenter: toastPresenter,
+            onAction: onAction
         )
     }
 
@@ -129,7 +144,7 @@ final class RewardsViewModel: RewardsViewModelProtocol {
             let next = try await listActivity.execute(limit: pageSize, page: page.page + 1)
             appendActivityPage(next)
         } catch {
-            guard !Self.isCancellation(error) else { return }
+            guard !error.isTaskCancellation else { return }
             logFetchFailure("loadNextActivityPage", error: error)
             activityLoadError = error.localizedDescription
         }
@@ -138,6 +153,7 @@ final class RewardsViewModel: RewardsViewModelProtocol {
     func refresh() async {
         loadedActivityIds.removeAll()
         activity = []
+        domainActivity = []
         currentActivityPage = nil
         loadError = nil
         activityLoadError = nil
@@ -145,12 +161,6 @@ final class RewardsViewModel: RewardsViewModelProtocol {
         // Keep the last known `kycStatus`; `loadKycStatus` overwrites only
         // on a successful read so we don't flash the KYC gate on refresh.
         await loadInitial()
-    }
-
-    func tappedApplyToInvestment() {
-        toastPresenter.show(.info(
-            message: NSLocalizedString("rewards.comingSoon.toast", comment: "")
-        ))
     }
 
     /// Dispatches the "Code copied" toast via the shared presenter. No-op
@@ -166,6 +176,26 @@ final class RewardsViewModel: RewardsViewModelProtocol {
 
     func tappedGetVerified(via onboardingManager: OnboardingManager) {
         onboardingManager.startOnboarding(flow: .verification)
+    }
+
+    /// Sends the user to the property list via the injected navigation handler.
+    func tappedApplyToInvestment() {
+        onAction(.applyToInvestment)
+    }
+
+    /// Routes an activity-row tap to either the detail sheet or an investment
+    /// detail navigation push, depending on the row's kind. `.investmentApplied`
+    /// rows invoke the injected `onSelectInvestment` navigation action.
+    func tappedActivity(item: RewardActivityViewItem) {
+        let matched = domainActivity.first { $0.id == item.id }
+        guard let domain = matched else { return }
+
+        switch domain.kind {
+        case .earned, .refunded, .spent:
+            selectedReward = rewardDetailMapper.make(from: domain)
+        case .investmentApplied:
+            navigateToOrderDetail(for: domain)
+        }
     }
 
     // MARK: - Private Loading
@@ -219,7 +249,7 @@ final class RewardsViewModel: RewardsViewModelProtocol {
 
     /// Records a non-activity fetch failure into the shared `loadError`.
     private func handleFetchError<T>(_ label: String, error: Error) -> T? {
-        guard !Self.isCancellation(error) else { return nil }
+        guard !error.isTaskCancellation else { return nil }
         logFetchFailure("loadInitial.\(label)", error: error)
         loadError = error.localizedDescription
         return nil
@@ -228,7 +258,7 @@ final class RewardsViewModel: RewardsViewModelProtocol {
     /// Records an activity fetch failure into the dedicated `activityLoadError`
     /// so the activity tab's error card reflects only the activity request.
     private func handleActivityFetchError(_ error: Error) -> RewardActivityPage? {
-        guard !Self.isCancellation(error) else { return nil }
+        guard !error.isTaskCancellation else { return nil }
         logFetchFailure("loadInitial.activity", error: error)
         activityLoadError = error.localizedDescription
         return nil
@@ -241,26 +271,33 @@ final class RewardsViewModel: RewardsViewModelProtocol {
         #endif
     }
 
+    // MARK: - Private Helpers
+
+    /// Routes an `.investmentApplied` row to the order-detail screen.
+    ///
+    /// Investment rows carry the order to open in `orderId` (the value used to
+    /// fetch `GET /orders/{orderId}`). `investmentId` is passed alongside so the
+    /// detail screen can focus the specific investment within a multi-investment
+    /// order. No-op when `orderId` is absent — there is then no order to fetch.
+    private func navigateToOrderDetail(for domain: RewardActivity) {
+        guard let orderId = domain.orderId else { return }
+        onAction(.selectInvestment(orderId: orderId, investmentId: domain.investmentId))
+    }
+
     // MARK: - Pagination Bookkeeping
 
     private func applyInitialActivity(_ page: RewardActivityPage) {
-        activity = page.items.map(RewardActivityViewItem.make(from:))
+        domainActivity = page.items
+        activity = page.items.map(activityMapper.make(from:))
         loadedActivityIds = Set(page.items.map(\.id))
         currentActivityPage = page
     }
 
     private func appendActivityPage(_ page: RewardActivityPage) {
         let fresh = page.items.filter { !loadedActivityIds.contains($0.id) }
-        activity.append(contentsOf: fresh.map(RewardActivityViewItem.make(from:)))
+        domainActivity.append(contentsOf: fresh)
+        activity.append(contentsOf: fresh.map(activityMapper.make(from:)))
         fresh.forEach { loadedActivityIds.insert($0.id) }
         currentActivityPage = page
-    }
-
-    /// A cancelled view `.task` (or its cancelled `URLSession` request) is
-    /// not a real failure — it must not surface an error or latch state.
-    private static func isCancellation(_ error: Error) -> Bool {
-        if error is CancellationError { return true }
-        if let urlError = error as? URLError, urlError.code == .cancelled { return true }
-        return false
     }
 }

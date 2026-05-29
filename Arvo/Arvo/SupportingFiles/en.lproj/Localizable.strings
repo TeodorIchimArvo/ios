@@ -147,7 +147,6 @@
 "rewards.terms.title" = "Learn more about eligibility, payouts, and restrictions";
 "rewards.terms.link" = "View Terms & Conditions";
 
-"rewards.comingSoon.toast" = "Coming soon";
 "rewards.error.generic" = "We couldn't load your rewards. Pull to refresh and try again.";
 "rewards.error.retry" = "Retry";
 
@@ -198,4 +197,37 @@
 "order.detail.property.beds.format" = "%d Bed";
 "order.detail.property.area.format" = "%@ sq. ft.";
 "order.detail.toast.cancelled" = "Investment cancelled successfully";
+
+"rewards.activity.rewardsSpent" = "Rewards Spent";
+
+// Rewards Detail Sheet
+"rewards.detail.title.earned" = "Rewards Earned";
+"rewards.detail.title.refunded" = "Rewards Refunded";
+"rewards.detail.title.spent" = "Rewards Spent";
+"rewards.detail.amount" = "Amount";
+"rewards.detail.transactionNumber" = "Transaction Number";
+"rewards.detail.addedTo" = "Added to";
+"rewards.detail.deductedFrom" = "Deducted from";
+"rewards.detail.addedToValue" = "Rewards Balance";
+"rewards.detail.milestone" = "Milestone";
+"rewards.detail.date" = "Date";
+"rewards.detail.status" = "Status";
+"rewards.detail.investmentId" = "Investment ID";
+"rewards.detail.relatedProperty" = "Related Property";
+"rewards.detail.readMore" = "Read More";
+
+// Rewards Detail — property specs
+"rewards.detail.property.beds" = "%d Bed";
+"rewards.detail.property.area" = "%@ sq. ft.";
+
+// Rewards Detail — milestone category labels
+"rewards.detail.milestone.category.propertyCount" = "Property Investment";
+"rewards.detail.milestone.category.referrals" = "Referral";
+"rewards.detail.milestone.category.capitalTier" = "Capital";
+
+// Rewards Detail — footer notes
+// Note: %@ tokens are the reward amount (e.g. "150") and the minimum investment (e.g. "500").
+"rewards.detail.note.completed" = "All conditions have been met. Your reward has been credited to your rewards balance.";
+"rewards.detail.note.referralPending" = "AED %@ reward will be unlocked once you and your friend complete your first AED %@ investment and your account is verified.";
+"rewards.detail.note.achievementPending" = "You've met the milestone requirements, but the reward will be credited once all associated properties are fully owned.";
 

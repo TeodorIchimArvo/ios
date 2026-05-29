@@ -69,7 +69,9 @@ public struct MockRewardsActivityRepository: RewardsActivityRepository {
                 title: "",
                 occurredAt: now,
                 amount: Amount(minorUnits: 35_000, currency: "AED"),
-                status: .pending
+                status: .pending,
+                direction: .incoming,
+                transactionId: UUID()
             ),
             RewardActivity(
                 id: UUID().uuidString,
@@ -77,7 +79,10 @@ public struct MockRewardsActivityRepository: RewardsActivityRepository {
                 title: "Marina Heights Tower",
                 occurredAt: now.addingTimeInterval(-oneDay),
                 amount: Amount(minorUnits: 36_700, currency: "AED"),
-                status: .funded
+                status: .funded,
+                direction: .outgoing,
+                transactionId: UUID(),
+                orderId: UUID()
             ),
             RewardActivity(
                 id: UUID().uuidString,
@@ -85,7 +90,9 @@ public struct MockRewardsActivityRepository: RewardsActivityRepository {
                 title: "",
                 occurredAt: now.addingTimeInterval(-2 * oneDay),
                 amount: Amount(minorUnits: 15_000, currency: "AED"),
-                status: .completed
+                status: .completed,
+                direction: .incoming,
+                transactionId: UUID()
             ),
             RewardActivity(
                 id: UUID().uuidString,
@@ -93,7 +100,9 @@ public struct MockRewardsActivityRepository: RewardsActivityRepository {
                 title: "",
                 occurredAt: now.addingTimeInterval(-3 * oneDay),
                 amount: Amount(minorUnits: 50_000, currency: "AED"),
-                status: .refunded
+                status: .refunded,
+                direction: .incoming,
+                transactionId: UUID()
             ),
             RewardActivity(
                 id: UUID().uuidString,
@@ -101,7 +110,9 @@ public struct MockRewardsActivityRepository: RewardsActivityRepository {
                 title: "",
                 occurredAt: now.addingTimeInterval(-4 * oneDay),
                 amount: Amount(minorUnits: 15_000, currency: "AED"),
-                status: .completed
+                status: .completed,
+                direction: .incoming,
+                transactionId: UUID()
             ),
             RewardActivity(
                 id: UUID().uuidString,
@@ -109,7 +120,9 @@ public struct MockRewardsActivityRepository: RewardsActivityRepository {
                 title: "",
                 occurredAt: now.addingTimeInterval(-5 * oneDay),
                 amount: Amount(minorUnits: 15_000, currency: "AED"),
-                status: .completed
+                status: .completed,
+                direction: .incoming,
+                transactionId: UUID()
             )
         ]
     }()

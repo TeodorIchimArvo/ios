@@ -156,8 +156,10 @@ final class NetworkRewardsActivityRepositoryTests: XCTestCase {
             kind: kind,
             title: "t",
             amount: MoneyValue(minorAmount: 1_000, currency: "AED"),
+            direction: .incoming,
             status: status,
-            occurredAt: occurredAt
+            occurredAt: occurredAt,
+            transactionId: UUID()
         )
     }
 }

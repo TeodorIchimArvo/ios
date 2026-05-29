@@ -12,6 +12,7 @@ import RewardsDomain
 
 struct MilestonesGrid: View {
     let collection: MilestoneCollection
+    private let presentation = MilestonePresentation()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -47,7 +48,7 @@ struct MilestonesGrid: View {
                     peek: 0
                 ) { milestone in
                     ProgressMilestoneCard(
-                        model: MilestonePresentation.cardModel(for: milestone)
+                        model: presentation.cardModel(for: milestone)
                     )
                 }
             }

@@ -34,7 +34,9 @@ final class RewardActivityPageTests: XCTestCase {
             title: "Earned",
             occurredAt: Date(),
             amount: .zero,
-            status: .completed
+            status: .completed,
+            direction: .incoming,
+            transactionId: UUID()
         )
         let page = RewardActivityPage(items: [activity], page: 1, totalPages: 1, totalCount: 1, limit: 10)
 

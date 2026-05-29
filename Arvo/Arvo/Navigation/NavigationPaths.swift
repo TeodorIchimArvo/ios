@@ -43,6 +43,7 @@ enum WalletNavigation: Hashable {
     case depositFunds
     case cart
     case rewards
+    case orderInvestmentDetail(orderId: UUID, investmentId: UUID?)
 }
 
 enum PortfolioNavigation: Hashable {

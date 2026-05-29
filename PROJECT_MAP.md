@@ -35,14 +35,17 @@
 | `ContentButton` | `Buttons/ContentButton.swift` |
 | `ControlButton` | `Buttons/ControlButton.swift` |
 | `FilterButton` | `Buttons/FilterButton.swift` |
-| `PrimaryButton` | `Buttons/PrimaryButton.swift` |
+| `PrimaryButton` | `Buttons/PrimaryButton.swift` — supports an `iconName` (bundled asset) and a `systemIconName` (leading SF Symbol in the text colour, e.g. `"plus"` on the Rewards "Apply To Investment" CTA). |
 | `ShowMoreButton` | `Buttons/ShowMoreButton.swift` — full-width tertiary button (Figma `bg/weak-50` fill, `stroke/soft-200` border, radius 12, Blinker SemiBold 16pt). Used in paginated lists below the visible items; sibling of `AnimatedLoader` (the in-flight indicator while the next page is fetching). |
 | `ButtonComponent` | `ButtonComponent.swift` (legacy top-level) |
 
-### Cards & Layouts (10)
+### Cards & Layouts (12)
 
 | Component | Path |
 | --- | --- |
+| `PropertyThumbnail` | `Components/PropertyThumbnail.swift` — 64×64 rounded property photo + optional investment-strategy leaf overlay. Shared base for `PropertyThumbnailRow` and `PropertyFundingRow`. |
+| `PropertyThumbnailRow` | `Components/PropertyThumbnailRow.swift` — thumbnail + name (18pt) + beds/area specs. Rewards "Related Property" card. |
+| `PropertyFundingRow` | `Components/PropertyFundingRow.swift` — thumbnail + name (16pt) + `₿invested / total` funding + funding `StatusPill` (white chip, state-coloured dot). Order/investment detail Properties list (Figma `437:63228`). |
 | `PropertyCard` | `PropertyCard/PropertyCard.swift` |
 | `PropertyCardExample` | `PropertyCard/PropertyCardExample.swift` |
 | `PropertyCardModel` | `PropertyCard/PropertyCardModel.swift` |
@@ -155,16 +158,18 @@
 | `DisclaimerExample` | `Disclaimer/DisclaimerExample.swift` |
 | `Tip` | `Tip/Tip.swift` |
 
-### Loader, currency, chips, misc (7)
+### Loader, currency, chips, misc (8)
 
 | Component | Path |
 | --- | --- |
 | `AnimatedLoader` | `Loader/AnimatedLoader.swift` |
 | `AnimatedLoaderExample` | `Loader/AnimatedLoaderExample.swift` |
 | `CurrencyText` | `CurrencyText/CurrencyText.swift` |
+| `CopyButton` | `Components/CopyButton.swift` — inline `square.on.square` copy-to-clipboard icon button (pasteboard + light haptic behind a UIKit guard); optional `onCopy` for a confirmation toast. Used by wire-transfer details + order details rows. |
 | `FilterChip` | `FilterChip/FilterChip.swift` |
 | `LeafIcon` | `LeafIcon.swift` |
 | `TabLabel` | `TabLabel.swift` |
+| `StatusPill` | `Components/StatusPill.swift` — coloured rounded status label (`.warning`/`.success`/`.neutral`/`.info`/`.custom`). Optional `dotColor:` overrides just the leading dot (white-chip funding pills with a state-coloured dot); `.warning` dot uses `state/away/base #F6B51E`. |
 
 Total component-source files: **70**.
 
@@ -349,6 +354,7 @@ Depends on `PaymentsDomain` + `Networking` + `Card-iOS`.
 | --- | --- |
 | `Common/Sources/CommonDomain/Amount.swift` | Canonical money value — `minorUnits: Int64`, `currency: String`, `.zero`, `majorUnitsValue`, `decimalPlaces`. Consumed by `PaymentsDomain`, `RewardsDomain`, `DesignSystem`, and every Arvo source file that talks about money. |
 | `Common/Sources/CommonDomain/AmountFormatter.swift` | Single source of truth for money number strings — `major(_:)` (whole units) and `grouped(majorUnits:)` (up to 2 decimals). Pins commas for thousands, a dot for decimals, no spaces. `CurrencyText` and the Arvo wallet / checkout view models route through it. |
+| `Common/Sources/CommonDomain/DisplayDateFormatter.swift` | Single source of truth for the app's `MMM d, yyyy` display date (e.g. `May 28, 2026`). Instance type (`DisplayDateFormatter().string(from:)`) pinned to `en_US_POSIX`. Held once by each projection mapper (`RewardActivityViewItemMapper`, `RewardDetailViewItemMapper`, `OrderInvestmentDetailPresentationMapper`) so the date config isn't duplicated. |
 | `Common/Sources/CommonDTO/MoneyValue.swift` | Wire-format DTOs `MoneyValue` / `ExchangedMoneyValue` / `PositiveAedMoneyValue` / `PositiveWholeAedMoneyValue`. Consumed by `Networking`, `PaymentsInfrastructure`, and `RewardsInfrastructure`. |
 | `Common/Sources/CommonLogging/AppLog.swift` | **The project logger. Use this instead of `print(...)` in all new code.** `os.Logger` façade scoped by category: `AppLog(category: "3DS")`. `.debug` / `.trace` are `#if DEBUG` (compiled out of release); `.info` / `.notice` / `.warning` / `.error` always emit and redact interpolated values (`privacy: .private`) by default. |
 
@@ -392,12 +398,13 @@ Mapping is now a one-liner: `Amount(minorUnits: dto.minorAmount, currency: dto.c
 | File | Role |
 | --- | --- |
 | `Rewards/Composition/RewardsComposition.swift` | `@MainActor` singleton; wires the three network repos through one `RewardsDataSource`; exposes one factory method per use case |
-| `Rewards/RewardsViewModel.swift` + `RewardsViewModelProtocol.swift` | Two-init pattern (full DI + convenience with `.shared` defaults, including `ToastPresenter = .shared`). Parallel `async let` fetches (snapshot, milestones, activity); backend-paginated activity; copy-to-clipboard for the referral code; "How To Earn" sheet state. `tappedApplyToInvestment()` and `handleCopiedReferralCode()` dispatch directly through `ToastPresenter` (`.info` / `.success`) — the screen owns no local toast state. The snapshot consolidates balance + next milestones + referral code into one `/rewards/me` call |
-| `Rewards/RewardActivityViewItem.swift` | Presentation wrapper: maps domain `RewardActivity` → display title / date / amount / `StatusPill.Style`. Date formatter pinned to `en_US_POSIX` |
+| `Rewards/RewardsViewModel.swift` + `RewardsViewModelProtocol.swift` | Two-init pattern (full DI + convenience with `.shared` defaults). Parallel `async let` fetches (snapshot, milestones, activity); backend-paginated activity; "How To Earn" sheet state. Navigation is injected as a single `onAction: (RewardsAction) -> Void` handler — `tappedApplyToInvestment()` emits `.applyToInvestment`, `tappedActivity(item:)` emits `.selectInvestment(orderId:investmentId:)`; the composition root (`WalletView`) performs the tab switch / `path.append`. Holds `RewardActivityViewItemMapper` + `RewardDetailViewItemMapper` instances for projection. Injected via `RewardsView.init(viewModel: @autoclosure …)` |
+| `Rewards/RewardActivityViewItem.swift` | Data struct + `RewardActivityViewItemMapper` (instance) mapping domain `RewardActivity` → display title / date / amount / `StatusPill.Style`. Date via shared `DisplayDateFormatter` |
+| `Rewards/RewardDetailViewItem.swift` | Data struct + `RewardDetailViewItemMapper` (instance) projecting a `RewardActivity` into the detail-sheet model (balance row, milestone text, footer note, related property). Date via shared `DisplayDateFormatter` |
 | `Rewards/RewardsView.swift` | Top-level screen — header, balance card, referral banner, optional `Next Milestone` carousel (verified only), Activity / Milestones segmented tabs, FAQ, T&Cs. KYC-unverified users only see balance + banner + FAQ + terms |
 | `Rewards/Components/RewardsBalanceSection.swift` | Balance + KYC-gated CTA pair + lock disclaimer (verified + balance > 0) |
 | `Rewards/Components/ReferralCodeBanner.swift` | Gradient banner; uses `CopyableCodeChip`; amount strings routed through `AmountFormatter` |
-| `Rewards/Components/MilestonePresentation.swift` | Shared `Milestone → ProgressMilestoneCard.Model` mapping helper |
+| `Rewards/Components/MilestonePresentation.swift` | Stateless instance `struct` mapping `Milestone → ProgressMilestoneCard.Model` (title/tier/subline/reward copy + badge image). Held as a `private let` by `MilestonesGrid` / `NextMilestoneCarousel` |
 | `Rewards/Components/NextMilestoneCarousel.swift` | Horizontal `SectionedHorizontalCarousel` of upcoming milestones |
 | `Rewards/Components/MilestonesGrid.swift` | Three vertical sections (property count / referrals / capital tiers), each a horizontal `SectionedHorizontalCarousel` of `ProgressMilestoneCard` |
 | `Rewards/Components/RewardActivityList.swift` | Activity rows + `ShowMoreButton` (loading-aware variant) |

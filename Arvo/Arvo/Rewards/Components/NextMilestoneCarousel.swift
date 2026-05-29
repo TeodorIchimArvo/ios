@@ -12,6 +12,7 @@ import RewardsDomain
 
 struct NextMilestoneCarousel: View {
     let milestones: [Milestone]
+    private let presentation = MilestonePresentation()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -27,7 +28,7 @@ struct NextMilestoneCarousel: View {
                 peek: 4
             ) { milestone in
                 ProgressMilestoneCard(
-                    model: MilestonePresentation.cardModel(for: milestone)
+                    model: presentation.cardModel(for: milestone)
                 )
             }
         }

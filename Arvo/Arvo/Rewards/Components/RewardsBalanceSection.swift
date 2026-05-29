@@ -106,6 +106,7 @@ struct RewardsBalanceSection: View {
         PrimaryButton(
             title: NSLocalizedString("rewards.cta.applyToInvestment", comment: ""),
             style: .primary,
+            systemIconName: "plus",
             borderMode: .medium,
             widthMode: .fullWidth,
             action: onApplyToInvestment

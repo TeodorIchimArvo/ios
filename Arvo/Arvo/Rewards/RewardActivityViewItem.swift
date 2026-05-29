@@ -11,6 +11,7 @@ import CommonDomain
 import DesignSystem
 import Foundation
 import RewardsDomain
+import SwiftUI
 
 /// Identifiable wrapper around a single rewards-activity row.
 struct RewardActivityViewItem: Identifiable, Hashable {
@@ -22,58 +23,92 @@ struct RewardActivityViewItem: Identifiable, Hashable {
     let statusPillText: String
     /// SF Symbol name for the row's leading icon, precomputed from the kind.
     let iconSystemName: String
+    /// Fill colour for the leading icon chip (kind-coded, per Figma).
+    let iconBackgroundColor: Color
+    /// Glyph tint for the leading icon (pairs with `iconBackgroundColor`).
+    let iconTintColor: Color
     let kind: RewardActivityKind
-
-    /// Projects a `RewardActivity` domain entity into a render-ready row model.
-    static func make(from domain: RewardActivity) -> RewardActivityViewItem {
-        RewardActivityViewItem(
-            id: domain.id,
-            displayTitle: Self.title(for: domain),
-            displayDate: Self.dateFormatter.string(from: domain.occurredAt),
-            amountValue: domain.amount.majorUnitsValue,
-            statusPillStyle: Self.pillStyle(for: domain.status),
-            statusPillText: Self.pillText(for: domain.status),
-            iconSystemName: Self.iconSystemName(for: domain.kind),
-            kind: domain.kind
-        )
-    }
 
     // Hashable / Equatable are synthesised across every stored field so a
     // status change (same id, different `statusPillText` / `statusPillStyle`)
     // diffs as "not equal" — id-only equality would let SwiftUI short-circuit
     // a re-render and leave the pill stale.
+}
+
+// MARK: - Mapper
+
+/// Projects `RewardActivity` domain entities into render-ready row models.
+struct RewardActivityViewItemMapper {
+
+    private let dateFormatter = DisplayDateFormatter()
+
+    /// Projects a `RewardActivity` domain entity into a render-ready row model.
+    func make(from domain: RewardActivity) -> RewardActivityViewItem {
+        RewardActivityViewItem(
+            id: domain.id,
+            displayTitle: title(for: domain),
+            displayDate: dateFormatter.string(from: domain.occurredAt),
+            amountValue: domain.amount.majorUnitsValue,
+            statusPillStyle: pillStyle(for: domain.status),
+            statusPillText: pillText(for: domain.status),
+            iconSystemName: iconSystemName(for: domain.kind),
+            iconBackgroundColor: iconBackgroundColor(for: domain.kind),
+            iconTintColor: iconTintColor(for: domain.kind),
+            kind: domain.kind
+        )
+    }
 
     // MARK: - Mapping
 
-    private static func title(for activity: RewardActivity) -> String {
+    private func title(for activity: RewardActivity) -> String {
         switch activity.kind {
         case .earned:
             return NSLocalizedString("rewards.activity.rewardsEarned", comment: "")
         case .refunded:
             return NSLocalizedString("rewards.activity.rewardsRefunded", comment: "")
+        case .spent:
+            return NSLocalizedString("rewards.activity.rewardsSpent", comment: "")
         case .investmentApplied:
             return activity.title
         }
     }
 
-    private static func iconSystemName(for kind: RewardActivityKind) -> String {
+    private func iconSystemName(for kind: RewardActivityKind) -> String {
         switch kind {
-        case .earned: return "arrow.up.right"
-        case .refunded: return "arrow.uturn.backward"
-        case .investmentApplied: return "house"
+        case .earned, .refunded: return "arrow.down.left"
+        case .spent: return "arrow.up.right"
+        case .investmentApplied: return "chart.line.uptrend.xyaxis"
         }
     }
 
-    private static func pillStyle(for status: RewardActivityStatus) -> StatusPill.Style {
+    /// Icon-chip fill, kind-coded per Figma: earned/refunded use the success
+    /// well, investments the information well, spent the error well.
+    private func iconBackgroundColor(for kind: RewardActivityKind) -> Color {
+        switch kind {
+        case .earned, .refunded: return Color.successLighter
+        case .investmentApplied: return Color.alertInformationBackground
+        case .spent: return Color.stateErrorLightest
+        }
+    }
+
+    private func iconTintColor(for kind: RewardActivityKind) -> Color {
+        switch kind {
+        case .earned, .refunded: return Color.successDark
+        case .investmentApplied: return Color.stateInformationBase
+        case .spent: return Color.stateErrorBase
+        }
+    }
+
+    private func pillStyle(for status: RewardActivityStatus) -> StatusPill.Style {
         switch status {
         case .pending: return .warning
         case .completed: return .success
         case .refunded: return .neutral
-        case .funded: return .info
+        case .funded: return .neutral
         }
     }
 
-    private static func pillText(for status: RewardActivityStatus) -> String {
+    private func pillText(for status: RewardActivityStatus) -> String {
         switch status {
         case .pending: return NSLocalizedString("rewards.activity.status.pending", comment: "")
         case .completed: return NSLocalizedString("rewards.activity.status.completed", comment: "")
@@ -81,18 +116,4 @@ struct RewardActivityViewItem: Identifiable, Hashable {
         case .funded: return NSLocalizedString("rewards.activity.status.funded", comment: "")
         }
     }
-
-    /// English-only `MMM d, yyyy` formatter. Pinned to `en_US_POSIX` because
-    /// `dateFormat` interprets the literal pattern in the formatter's locale —
-    /// on a non-English device, the system locale would localise `MMM` into
-    /// the user's language (e.g. `mai 25, 2026`) which doesn't match the
-    /// rendered design. `timeZone` is intentionally left at the system
-    /// default: the wire-format `occurredAt` is UTC, but rendering in the
-    /// user's local TZ is the right user-facing behaviour.
-    private static let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "MMM d, yyyy"
-        return formatter
-    }()
 }

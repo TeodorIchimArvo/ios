@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		01C6C91D2FC4964A00D0B7AB /* CommonDomain in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0002005C7185 /* CommonDomain */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		01C6C91F2FC4964C00D0B7AB /* CommonDTO in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0003005C7185 /* CommonDTO */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		7A99001D2E6B0008005C7185 /* CommonLogging in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0006005C7185 /* CommonLogging */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		3263EB8A2E6B05A3005C7185 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB892E6B05A3005C7185 /* DesignSystem */; };
 		3263EB8C2E6B05A7005C7185 /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = 3263EB8B2E6B05A7005C7185 /* Networking */; };
 		32FE3EC22E7A99E000305589 /* MapTilerSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 32FE3EC12E7A99E000305589 /* MapTilerSDK */; };
@@ -28,6 +27,7 @@
 		7A99001D2E6B0004005C7185 /* CommonDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0002005C7185 /* CommonDomain */; };
 		7A99001D2E6B0005005C7185 /* CommonDTO in Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0003005C7185 /* CommonDTO */; };
 		7A99001D2E6B0007005C7185 /* CommonLogging in Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0006005C7185 /* CommonLogging */; };
+		7A99001D2E6B0008005C7185 /* CommonLogging in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 7A99001D2E6B0006005C7185 /* CommonLogging */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		7B99001D2E6B0004005C7185 /* RewardsDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 7B99001D2E6B0002005C7185 /* RewardsDomain */; };
 		7B99001D2E6B0005005C7185 /* RewardsInfrastructure in Frameworks */ = {isa = PBXBuildFile; productRef = 7B99001D2E6B0003005C7185 /* RewardsInfrastructure */; };
 /* End PBXBuildFile section */

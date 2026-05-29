@@ -9,4 +9,6 @@ public enum RewardActivityKind: String, Hashable, Sendable {
     case refunded
     /// An order consumed rewards; the design labels this row "Funded".
     case investmentApplied
+    /// Rewards were spent by the user (backend `REWARD_SPENT`).
+    case spent
 }

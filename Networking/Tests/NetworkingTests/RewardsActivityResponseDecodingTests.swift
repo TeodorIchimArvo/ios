@@ -28,16 +28,21 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
               "kind": "REWARD_EARNED",
               "title": "Milestone reward",
               "amount": { "minorAmount": 15000, "currency": "AED" },
+              "direction": "IN",
               "status": "COMPLETED",
-              "occurredAt": "2026-05-20T14:35:00Z"
+              "occurredAt": "2026-05-20T14:35:00Z",
+              "transactionId": "00000000-0000-0000-0000-000000000101"
             },
             {
               "id": "investment-2026-05-12-x9",
               "kind": "INVESTMENT",
               "title": "Marina Tower #303",
               "amount": { "minorAmount": 5000, "currency": "AED" },
+              "direction": "OUT",
               "status": "FUNDED",
-              "occurredAt": "2026-05-12T09:00:00.123Z"
+              "occurredAt": "2026-05-12T09:00:00.123Z",
+              "transactionId": "00000000-0000-0000-0000-000000000202",
+              "orderId": "00000000-0000-0000-0000-000000000303"
             }
           ],
           "limit": 12,
@@ -59,11 +64,59 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
         XCTAssertEqual(earned.kind, .rewardEarned)
         XCTAssertEqual(earned.status, .completed)
         XCTAssertEqual(earned.amount.minorAmount, 15000)
+        XCTAssertEqual(earned.direction, .incoming)
 
         let investment = response.items[1]
         XCTAssertEqual(investment.id, "investment-2026-05-12-x9", "non-UUID ids must decode as plain strings")
         XCTAssertEqual(investment.kind, .investment)
         XCTAssertEqual(investment.status, .funded)
+        XCTAssertEqual(investment.direction, .outgoing)
+        XCTAssertEqual(
+            investment.orderId,
+            UUID(uuidString: "00000000-0000-0000-0000-000000000303"),
+            "orderId is the UUID to fetch the order with, distinct from the non-UUID id"
+        )
+    }
+
+    /// A single malformed row (here: missing the required `transactionId`)
+    /// must be skipped rather than failing the whole page — the rest of the
+    /// feed still decodes and the envelope counts are preserved.
+    func test_decode_skipsMalformedItem_keepsRest() throws {
+        let json = """
+        {
+          "items": [
+            {
+              "id": "00000000-0000-0000-0000-000000000401",
+              "kind": "REWARD_EARNED",
+              "title": "Valid reward",
+              "amount": { "minorAmount": 15000, "currency": "AED" },
+              "direction": "IN",
+              "status": "COMPLETED",
+              "occurredAt": "2026-05-20T14:35:00Z",
+              "transactionId": "00000000-0000-0000-0000-000000000101"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000402",
+              "kind": "REWARD_EARNED",
+              "title": "Missing transactionId",
+              "amount": { "minorAmount": 5000, "currency": "AED" },
+              "direction": "IN",
+              "status": "PENDING",
+              "occurredAt": "2026-05-21T09:00:00Z"
+            }
+          ],
+          "limit": 12,
+          "page": 1,
+          "totalCount": 2,
+          "totalPages": 1
+        }
+        """
+
+        let response = try decoder.decode(RewardsActivityResponse.self, from: Data(json.utf8))
+
+        XCTAssertEqual(response.items.count, 1, "the malformed row is dropped, the valid one survives")
+        XCTAssertEqual(response.items.first?.id, "00000000-0000-0000-0000-000000000401")
+        XCTAssertEqual(response.totalCount, 2, "envelope counts decode strictly, untouched by the dropped row")
     }
 
     func test_decode_emptyPage() throws {
@@ -93,8 +146,10 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
               "kind": "REWARD_REFUNDED",
               "title": "Order cancelled",
               "amount": { "minorAmount": 1500, "currency": "AED" },
+              "direction": "IN",
               "status": "REFUNDED",
-              "occurredAt": "2026-04-01T00:00:00Z"
+              "occurredAt": "2026-04-01T00:00:00Z",
+              "transactionId": "00000000-0000-0000-0000-000000000303"
             }
           ],
           "limit": 12,
@@ -119,6 +174,7 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
         let pairs: [(String, RewardsActivityItemKind)] = [
             ("REWARD_EARNED", .rewardEarned),
             ("REWARD_REFUNDED", .rewardRefunded),
+            ("REWARD_SPENT", .rewardSpent),
             ("INVESTMENT", .investment)
         ]
         for (raw, expected) in pairs {
@@ -128,8 +184,10 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
               "kind": "\(raw)",
               "title": "t",
               "amount": { "minorAmount": 1, "currency": "AED" },
+              "direction": "IN",
               "status": "COMPLETED",
-              "occurredAt": "2026-01-01T00:00:00Z"
+              "occurredAt": "2026-01-01T00:00:00Z",
+              "transactionId": "00000000-0000-0000-0000-000000000001"
             }
             """
             let item = try decoder.decode(RewardsActivityItemResponse.self, from: Data(json.utf8))
@@ -151,12 +209,40 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
               "kind": "REWARD_EARNED",
               "title": "t",
               "amount": { "minorAmount": 1, "currency": "AED" },
+              "direction": "IN",
               "status": "\(raw)",
-              "occurredAt": "2026-01-01T00:00:00Z"
+              "occurredAt": "2026-01-01T00:00:00Z",
+              "transactionId": "00000000-0000-0000-0000-000000000001"
             }
             """
             let item = try decoder.decode(RewardsActivityItemResponse.self, from: Data(json.utf8))
             XCTAssertEqual(item.status, expected, "raw '\(raw)' must decode to \(expected)")
+        }
+    }
+
+    func test_decode_allDirectionValues() throws {
+        // Arrange
+        let pairs: [(String, RewardsActivityDirection)] = [
+            ("IN", .incoming),
+            ("OUT", .outgoing)
+        ]
+        for (raw, expected) in pairs {
+            let json = """
+            {
+              "id": "x",
+              "kind": "REWARD_EARNED",
+              "title": "t",
+              "amount": { "minorAmount": 1, "currency": "AED" },
+              "direction": "\(raw)",
+              "status": "COMPLETED",
+              "occurredAt": "2026-01-01T00:00:00Z",
+              "transactionId": "00000000-0000-0000-0000-000000000001"
+            }
+            """
+            // Act
+            let item = try decoder.decode(RewardsActivityItemResponse.self, from: Data(json.utf8))
+            // Assert
+            XCTAssertEqual(item.direction, expected, "raw '\(raw)' must decode to \(expected)")
         }
     }
 
@@ -167,8 +253,10 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
           "kind": "INVESTMENT",
           "title": "t",
           "amount": { "minorAmount": 1, "currency": "AED" },
+          "direction": "OUT",
           "status": "FUNDED",
-          "occurredAt": "2026-05-12T09:00:00.456Z"
+          "occurredAt": "2026-05-12T09:00:00.456Z",
+          "transactionId": "00000000-0000-0000-0000-000000000001"
         }
         """
         let item = try decoder.decode(RewardsActivityItemResponse.self, from: Data(json.utf8))
@@ -193,5 +281,84 @@ final class RewardsActivityResponseDecodingTests: XCTestCase {
             accuracy: 0.001,
             "fractional-second timestamps must round-trip with millisecond precision"
         )
+    }
+
+    // MARK: - New fields
+
+    func test_decode_rewardEarned_withAchievementReasonAndMilestone() throws {
+        // Arrange — REWARD_EARNED row with reason=ACHIEVEMENT and a full milestone object.
+        let json = """
+        {
+          "id": "00000000-0000-0000-0000-000000000501",
+          "kind": "REWARD_EARNED",
+          "title": "Cash Invested Tier 2",
+          "amount": { "minorAmount": 20000, "currency": "AED" },
+          "direction": "IN",
+          "status": "COMPLETED",
+          "occurredAt": "2026-05-25T10:00:00Z",
+          "transactionId": "aabbccdd-0000-0000-0000-000000000001",
+          "reason": "ACHIEVEMENT",
+          "milestone": {
+            "category": "CASH_INVESTED",
+            "tier": 2,
+            "name": "Silver Investor"
+          }
+        }
+        """
+
+        // Act
+        let item = try decoder.decode(RewardsActivityItemResponse.self, from: Data(json.utf8))
+
+        // Assert
+        XCTAssertEqual(item.kind, .rewardEarned)
+        XCTAssertEqual(item.reason, .achievement)
+        XCTAssertNotNil(item.milestone)
+        XCTAssertEqual(item.milestone?.category, .cashInvested)
+        XCTAssertEqual(item.milestone?.tier, 2)
+        XCTAssertEqual(item.milestone?.name, "Silver Investor")
+        XCTAssertNil(item.investmentId, "investmentId must be absent on REWARD_EARNED items")
+        XCTAssertNil(item.relatedProperties, "relatedProperties must be absent on REWARD_EARNED items")
+        XCTAssertEqual(item.transactionId, UUID(uuidString: "aabbccdd-0000-0000-0000-000000000001"))
+    }
+
+    func test_decode_rewardRefunded_withRelatedPropertyAndInvestmentId() throws {
+        // Arrange — REWARD_REFUNDED row carrying investmentId and relatedProperty.
+        let json = """
+        {
+          "id": "00000000-0000-0000-0000-000000000601",
+          "kind": "REWARD_REFUNDED",
+          "title": "Refund — Marina Tower #303",
+          "amount": { "minorAmount": 5000, "currency": "AED" },
+          "direction": "IN",
+          "status": "REFUNDED",
+          "occurredAt": "2026-05-26T08:30:00Z",
+          "transactionId": "ddccbbaa-0000-0000-0000-000000000002",
+          "investmentId": "11223344-0000-0000-0000-000000000001",
+          "relatedProperties": [
+            {
+              "id": "99887766-0000-0000-0000-000000000001",
+              "name": "Marina Tower",
+              "bedsCount": 2,
+              "sqMeters": 85.5
+            }
+          ]
+        }
+        """
+
+        // Act
+        let item = try decoder.decode(RewardsActivityItemResponse.self, from: Data(json.utf8))
+
+        // Assert
+        XCTAssertEqual(item.kind, .rewardRefunded)
+        XCTAssertEqual(item.direction, .incoming)
+        XCTAssertEqual(item.investmentId, UUID(uuidString: "11223344-0000-0000-0000-000000000001"))
+        let property = try XCTUnwrap(item.relatedProperties?.first)
+        XCTAssertEqual(property.id, UUID(uuidString: "99887766-0000-0000-0000-000000000001"))
+        XCTAssertEqual(property.name, "Marina Tower")
+        XCTAssertEqual(property.bedsCount, 2)
+        XCTAssertEqual(property.sqMeters, 85.5, accuracy: 0.001)
+        XCTAssertNil(item.reason, "reason must be absent on REWARD_REFUNDED items")
+        XCTAssertNil(item.milestone, "milestone must be absent on non-ACHIEVEMENT items")
+        XCTAssertEqual(item.transactionId, UUID(uuidString: "ddccbbaa-0000-0000-0000-000000000002"))
     }
 }

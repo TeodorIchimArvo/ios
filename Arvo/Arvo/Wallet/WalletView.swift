@@ -81,7 +81,11 @@ struct WalletView: View {
                         }
                     )
                 case .rewards:
-                    RewardsView(path: $path)
+                    RewardsView(
+                        viewModel: RewardsViewModel(onAction: handleRewardsAction)
+                    )
+                case .orderInvestmentDetail(let orderId, let investmentId):
+                    OrderInvestmentDetailView(orderId: orderId, focusedInvestmentId: investmentId)
                 }
             }
         }
@@ -140,6 +144,20 @@ struct WalletView: View {
             guard !presented, awaitingVerificationResult else { return }
             awaitingVerificationResult = false
             Task { await viewModel.refresh() }
+        }
+    }
+
+    // MARK: - Rewards Navigation
+
+    /// Performs the navigation requested by the Rewards view model. The view
+    /// owns the navigation state (`path`, `generalSelectedTab`); the view model
+    /// only emits the intent.
+    private func handleRewardsAction(_ action: RewardsAction) {
+        switch action {
+        case .applyToInvestment:
+            generalSelectedTab = .properties
+        case .selectInvestment(let orderId, let investmentId):
+            path.append(.orderInvestmentDetail(orderId: orderId, investmentId: investmentId))
         }
     }
 
