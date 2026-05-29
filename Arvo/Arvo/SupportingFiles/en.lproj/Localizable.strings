@@ -160,3 +160,42 @@
 "wallet.toast.cardAdded.fallback" = "Your card";
 "wallet.toast.bankAdded.format" = "%@ has been added to Arvo Wallet";
 
+// Order / Investment Detail screen (order.detail.*)
+"order.detail.title" = "Investment Details";
+"order.detail.investmentTotal" = "Investment Total";
+"order.detail.properties" = "Properties";
+"order.detail.paymentMethod" = "Payment Method";
+"order.detail.paymentMethod.rewards" = "Rewards Balance";
+"order.detail.paymentMethod.wallet" = "Wallet Balance";
+"order.detail.paymentMethod.wire" = "Wire Transfer";
+"order.detail.paymentMethod.card" = "Debit / Credit Card";
+"order.detail.paymentMethod.applePay" = "Apple Pay";
+"order.detail.paymentMethod.googlePay" = "Google Pay";
+"order.detail.details" = "Details";
+"order.detail.investmentId" = "Investment ID";
+"order.detail.creationDate" = "Creation Date";
+"order.detail.transactions" = "Transactions";
+"order.detail.transaction.rewards" = "Investment Using Rewards";
+"order.detail.cancelNote" = "You can cancel your investment within 48 hours of the property being funded";
+"order.detail.cancel" = "Cancel Investment";
+"order.detail.status.pending" = "Pending";
+"order.detail.status.funded" = "Funded";
+"order.detail.status.completed" = "Completed";
+"order.detail.status.cancelled" = "Cancelled";
+"order.detail.status.awaitingPayment" = "Awaiting Payment";
+"order.detail.status.partiallyFunded" = "Partially Funded";
+"order.detail.wire.title" = "Wire Transfer Details";
+"order.detail.wire.referenceCode" = "Reference Code";
+"order.detail.wire.beneficiary" = "Beneficiary";
+"order.detail.wire.bankName" = "Bank Name";
+"order.detail.wire.accountNumber" = "Account Number";
+"order.detail.wire.iban" = "IBAN";
+"order.detail.wire.swiftCode" = "SWIFT Code";
+"order.detail.wire.branchName" = "Branch Name";
+"order.detail.wire.beneficiaryName" = "Beneficiary Name";
+"order.detail.wire.info" = "Include the reference code in your transfer so we can match the payment to this investment. Transfers may take 1–5 business days to arrive.";
+"order.detail.property.studio" = "Studio";
+"order.detail.property.beds.format" = "%d Bed";
+"order.detail.property.area.format" = "%@ sq. ft.";
+"order.detail.toast.cancelled" = "Investment cancelled successfully";
+

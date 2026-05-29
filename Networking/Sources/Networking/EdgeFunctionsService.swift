@@ -605,6 +605,13 @@ public class EdgeFunctionsService: ObservableObject {
         try await client.request(request: CancelOrderEndpoint(orderId: orderId))
     }
 
+    /// Cancel one completed investment in an order; 204 on success; idempotent;
+    /// 409 if the cancellation window is closed.
+    /// Mirrors `DELETE /api/v1/orders/{orderId}/investments/{investmentId}`.
+    public func cancelInvestment(orderId: UUID, investmentId: UUID) async throws {
+        try await client.request(request: CancelInvestmentEndpoint(orderId: orderId, investmentId: investmentId))
+    }
+
     /// Choose the funding route for a pending order and start checkout.
     /// Returns the order plus PSP or wire instructions when applicable.
     /// Mirrors `POST /api/v1/orders/{orderId}/checkout`.
